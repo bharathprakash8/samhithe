@@ -1,23 +1,22 @@
 # Samhithe health check
 
-**When:** Sat 12 Dec 2026, 11:19 AM IST  
+**When:** Sun 13 Dec 2026, 03:30 AM IST  
 **Trigger:** fix: admin session check
 
 | Check | Result |
 |---|---|
-| Booking engine (slots) | OK · 1428 ms |
-| Admin backend | OK · 1132 ms |
+| Booking engine (slots) | OK · 811 ms |
+| Admin backend | OK · 1242 ms |
 | Admin rejects bad session | OK |
-| www.samhithe.in/ | OK 200 · 0.174425s |
-| www.samhithe.in/booking/ | OK 200 · 0.222020s |
-| www.samhithe.in/admin/ | OK 200 · 0.161497s |
-| www.samhithe.in/admin/sw.js | OK 200 · 0.116595s |
+| www.samhithe.in/ | OK 200 · 0.239451s |
+| www.samhithe.in/booking/ | OK 200 · 0.158597s |
+| www.samhithe.in/admin/ | OK 200 · 0.208413s |
+| www.samhithe.in/admin/sw.js | OK 200 · 0.124399s |
 
 ## Bookable days (next 31 days) – session 60 min, ₹1000
 
 | Date | Day | Free slots |
 |---|---|---|
-| 2026-12-12 | Sat | **Full / not available** |
 | 2026-12-13 | Sun | **Full / not available** |
 | 2026-12-14 | Mon | 6:00 PM, 7:15 PM, 8:30 PM |
 | 2026-12-15 | Tue | 11:00 AM, 12:15 PM, 4:30 PM, 6:00 PM, 7:15 PM, 8:30 PM |
@@ -48,3 +47,4 @@
 | 2027-01-09 | Sat | 11:00 AM, 12:15 PM |
 | 2027-01-10 | Sun | **Full / not available** |
 | 2027-01-11 | Mon | 6:00 PM, 7:15 PM, 8:30 PM |
+| 2027-01-12 | Tue | 11:00 AM, 12:15 PM, 4:30 PM, 6:00 PM, 7:15 PM, 8:30 PM |
