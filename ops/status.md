@@ -1,17 +1,17 @@
 # Samhithe health check
 
-**When:** Sat 19 Dec 2026, 08:08 PM IST  
-**Trigger:** deploy skipped (not set up), success - Beta v8.2: Content Studio on /admin-beta, backend Studio actions
+**When:** Sat 19 Dec 2026, 10:19 PM IST  
+**Trigger:** deploy skipped (not set up), success - Beta: gallery thumbnails
 
 | Check | Result |
 |---|---|
-| Booking engine (slots) | OK · 1192 ms |
-| Admin backend | OK · 987 ms |
+| Booking engine (slots) | OK · 1051 ms |
+| Admin backend | OK · 1287 ms |
 | Admin rejects bad session | OK |
-| www.samhithe.in/ | OK 200 · 0.146400s |
-| www.samhithe.in/booking/ | OK 200 · 0.046785s |
-| www.samhithe.in/admin/ | OK 200 · 0.074159s |
-| www.samhithe.in/admin/sw.js | OK 200 · 0.051025s |
+| www.samhithe.in/ | OK 200 · 0.081864s |
+| www.samhithe.in/booking/ | OK 200 · 0.056595s |
+| www.samhithe.in/admin/ | OK 200 · 0.069389s |
+| www.samhithe.in/admin/sw.js | OK 200 · 0.058016s |
 
 ## Bookable days (next 31 days) – session 60 min, ₹1000
 
