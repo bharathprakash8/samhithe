@@ -118,7 +118,13 @@ var API = {
   schoolFollow:  { run: schoolFollow_ },
   saveWorkshop:  { run: saveWorkshop_ },
   driveCheck:    { run: driveCheck_, admin: true },
-  trashDupes:    { run: trashDupes_, admin: true }
+  trashDupes:    { run: trashDupes_, admin: true },
+  // Marketing (v8) – admin only
+  mkt:           { run: mkt_, admin: true },
+  mktSetPost:    { run: mktSetPost_, admin: true },
+  mktSaveSeed:   { run: mktSaveSeed_, admin: true },
+  mktSaveSignup: { run: mktSaveSignup_, admin: true },
+  mktDeleteSignup: { run: mktDeleteSignup_, admin: true }
 };
 
 /* ───────────────────────── Auth ───────────────────────── */
@@ -882,6 +888,169 @@ var DOC_TEMPLATES = {
   parent: { name: 'Parent summary', cat: 'reports' },
   school: { name: 'Letter to school', cat: 'reports' }
 };
+
+/* ───────────────────────── Marketing (v8) ─────────────────────────
+ * Admin-only. Reads the "Samhithe Marketing Content Master" folder in Nidhi's Drive (content library + the content
+ * calendar Google Sheet inside it) and keeps two new tabs in this spreadsheet: "Marketing seeds" (story ideas) and
+ * "Talk sign-ups" (parents who signed up at a talk, with their consent to receive tips).
+ * No IDs are written in this public code: the folder and calendar are found by name once and remembered in Script properties.
+ */
+var MKT_FOLDER_NAME = 'Samhithe Marketing Content Master';
+var MKT_CAL_SHEET = 'Calendar';
+var POST_STATUSES = ['Planned', 'Drafted', 'Approved', 'Designed', 'Posted', 'Skipped'];
+var SEED_HEADERS = ['ID', 'Added', 'Added by', 'Seed', 'Source', 'Branch', 'Audience', 'Status', 'Nidhi OK', 'Notes'];
+var SEED_STATUSES = ['Idea', 'Drafting', 'Ready', 'Used', 'Dropped'];
+var SEED_SOURCES = ['Parent talk question', 'Consultation theme', 'Team idea', 'Comment / DM', 'Calendar moment', 'Other'];
+var MKT_BRANCHES = ['Mirror Stories', 'Myth-busters', 'Everyday moments', 'Feelings and words', 'Family and generations', 'When to get support', 'Teachers', 'Principals and owners'];
+var MKT_AUDIENCES = ['Parents', 'Teachers', 'Principals'];
+var SIGNUP_HEADERS = ['ID', 'Added', 'Added by', 'Name', 'Phone', 'Email', 'Child age', 'School', 'Talk date', 'Consent to tips', 'Notes'];
+
+function mktFolder_() {
+  var p = PropertiesService.getScriptProperties(), f = folderById_(p.getProperty('MKT_FOLDER_ID'));
+  if (f) return f;
+  var it = DriveApp.getFoldersByName(MKT_FOLDER_NAME);
+  while (it.hasNext()) { var x = it.next(); if (!x.isTrashed()) { p.setProperty('MKT_FOLDER_ID', x.getId()); return x; } }
+  return null;
+}
+function mktCalendar_() {
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty('MKT_CAL_ID');
+  if (id) { var f0 = liveFile_(id); if (f0) return SpreadsheetApp.openById(id); }
+  var root = mktFolder_(); if (!root) return null;
+  var sub = [root];
+  var subs = root.getFolders(); while (subs.hasNext()) sub.push(subs.next());
+  for (var i = 0; i < sub.length; i++) {
+    var files = sub[i].getFilesByType(MimeType.GOOGLE_SHEETS);
+    while (files.hasNext()) {
+      var f = files.next();
+      if (!f.isTrashed() && /content calendar/i.test(f.getName())) { p.setProperty('MKT_CAL_ID', f.getId()); return SpreadsheetApp.openById(f.getId()); }
+    }
+  }
+  return null;
+}
+function mktCalRows_(ss) {
+  var sh = ss && ss.getSheetByName(MKT_CAL_SHEET);
+  if (!sh || sh.getLastRow() < 2) return [];
+  var vals = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues(), head = vals[0].map(String);
+  var col = function (name) { return head.indexOf(name); };
+  return vals.slice(1).map(function (r, i) {
+    var g = function (name) { var c = col(name); return c < 0 ? '' : r[c]; };
+    return { row: i + 2, week: Number(g('Week')) || 0, date: ymdStr_(g('Date')), campaign: String(g('Campaign')), theme: String(g('Theme')),
+      channel: String(g('Channel')), audience: String(g('Audience')), format: String(g('Format')), topic: String(g('Topic / hook')),
+      source: String(g('Source file in this repository')), owner: String(g('Owner')), approval: String(g('Nidhi approval')),
+      status: String(g('Status') || 'Planned'), link: String(g('Live link') || '') };
+  }).filter(function (x) { return x.date && x.channel; });
+}
+function mktLibrary_() {
+  var c = CacheService.getScriptCache(), hit = c.get('mkt_lib');
+  if (hit) return JSON.parse(hit);
+  var root = mktFolder_(); if (!root) return null;
+  var list = function (folder) {
+    var out = [], it = folder.getFiles();
+    while (it.hasNext()) { var f = it.next(); if (!f.isTrashed()) out.push({ name: f.getName(), url: f.getUrl(), mime: f.getMimeType(), updated: iso_(f.getLastUpdated()) }); }
+    return out.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+  };
+  var groups = [], subs = root.getFolders();
+  while (subs.hasNext()) { var s = subs.next(); if (!s.isTrashed()) groups.push({ name: s.getName(), url: s.getUrl(), files: list(s) }); }
+  groups.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+  var top = list(root); if (top.length) groups.unshift({ name: 'Main folder', url: root.getUrl(), files: top });
+  var lib = { url: root.getUrl(), groups: groups };
+  try { c.put('mkt_lib', JSON.stringify(lib), 600); } catch (x) {}
+  return lib;
+}
+function seedRows_() {
+  return rowsOf_('Marketing seeds', SEED_HEADERS).filter(function (r) { return r.ID; }).map(function (r) {
+    return { row: r._row, id: String(r.ID), added: iso_(r.Added), by: String(r['Added by'] || ''), seed: String(r.Seed || ''), source: String(r.Source || ''),
+      branch: String(r.Branch || ''), audience: String(r.Audience || 'Parents'), status: String(r.Status || 'Idea'),
+      ok: r['Nidhi OK'] === true || String(r['Nidhi OK']).toUpperCase() === 'TRUE', notes: String(r.Notes || '') };
+  });
+}
+function signupRows_() {
+  return rowsOf_('Talk sign-ups', SIGNUP_HEADERS).filter(function (r) { return r.ID; }).map(function (r) {
+    return { row: r._row, id: String(r.ID), added: iso_(r.Added), name: String(r.Name || ''), phone: String(r.Phone || ''), email: String(r.Email || ''),
+      childAge: String(r['Child age'] || ''), school: String(r.School || ''), talkDate: ymdStr_(r['Talk date']),
+      consent: r['Consent to tips'] === true || String(r['Consent to tips']).toUpperCase() === 'TRUE', notes: String(r.Notes || '') };
+  });
+}
+
+function mkt_(b, s) {
+  var root = mktFolder_(), cal = null, calErr = '';
+  try { cal = mktCalendar_(); } catch (x) { calErr = 'The content calendar could not be opened.'; }
+  var today = Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd'), schools = schoolRows_(), byKey = {};
+  schools.forEach(function (sc) { byKey[sc.key] = sc.name; });
+  return {
+    ok: true, today: today, folderUrl: root ? root.getUrl() : '', calendarUrl: cal ? cal.getUrl() : '', calendarError: calErr,
+    calendar: cal ? mktCalRows_(cal) : [], library: root ? mktLibrary_() : null,
+    seeds: seedRows_(), signups: signupRows_(),
+    schools: schools.map(function (sc) { return { key: sc.key, name: sc.name, type: sc.type, city: sc.city, status: sc.status, followUp: sc.followUp, followNote: sc.followNote }; }),
+    talks: workshopRows_().filter(function (w) { return w.date >= today && w.status !== 'Cancelled'; })
+      .map(function (w) { return { date: w.date, title: w.title, school: byKey[w.school] || '', schoolKey: w.school, status: w.status }; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : 1; }),
+    options: { postStatuses: POST_STATUSES, seedStatuses: SEED_STATUSES, seedSources: SEED_SOURCES, branches: MKT_BRANCHES, audiences: MKT_AUDIENCES, schoolStatuses: SCHOOL_STATUSES }
+  };
+}
+
+function mktSetPost_(b, s) {
+  var row = Number(b.row), status = String(b.status || ''), link = String(b.link || '').trim().slice(0, 500);
+  if (!(row >= 2)) return { ok: false, message: 'Post not found.' };
+  if (POST_STATUSES.indexOf(status) < 0) return { ok: false, message: 'Unknown status.' };
+  if (link && !/^https:\/\/[^\s]+$/i.test(link)) return { ok: false, message: 'The live link should start with https://' };
+  var ss = mktCalendar_(), sh = ss && ss.getSheetByName(MKT_CAL_SHEET);
+  if (!sh || row > sh.getLastRow()) return { ok: false, message: 'The content calendar could not be found.' };
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  var cs = head.indexOf('Status'), cl = head.indexOf('Live link');
+  if (cs < 0) return { ok: false, message: 'The calendar has no Status column.' };
+  sh.getRange(row, cs + 1).setValue(status);
+  if (cl >= 0) sh.getRange(row, cl + 1).setValue(link);
+  audit_(s.u, 'post-status', 'row ' + row + ' → ' + status);
+  return { ok: true, item: mktCalRows_(ss).filter(function (x) { return x.row === row; })[0] || null };
+}
+
+function mktSaveSeed_(b, s) {
+  var seed = String(b.seed || '').trim().slice(0, 1000);
+  if (!seed) return { ok: false, message: 'Please write the idea.' };
+  var pick = function (v, list, d) { return list.indexOf(String(v)) >= 0 ? String(v) : d; };
+  var obj = { Seed: seed, Source: pick(b.source, SEED_SOURCES, 'Other'), Branch: pick(b.branch, MKT_BRANCHES, ''), Audience: pick(b.audience, MKT_AUDIENCES, 'Parents'),
+    Status: pick(b.status, SEED_STATUSES, 'Idea'), 'Nidhi OK': b.ok === true, Notes: String(b.notes || '').trim().slice(0, 1000) };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var cur = b.id ? seedRows_().filter(function (x) { return x.id === String(b.id); })[0] : null;
+    if (b.id && !cur) return { ok: false, message: 'That idea was not found. Refresh and try again.' };
+    if (!cur) { obj.ID = rand_().slice(0, 10); obj.Added = new Date(); obj['Added by'] = s.u; }
+    writeRow_('Marketing seeds', SEED_HEADERS, cur ? cur.row : 0, obj);
+  } finally { lock.releaseLock(); }
+  audit_(s.u, b.id ? 'seed-update' : 'seed-add', seed.slice(0, 60));
+  return { ok: true, seeds: seedRows_() };
+}
+
+function mktSaveSignup_(b, s) {
+  var name = String(b.name || '').trim().slice(0, 80), phone = String(b.phone || '').trim().slice(0, 30), email = String(b.email || '').trim().toLowerCase().slice(0, 120);
+  if (!name) return { ok: false, message: 'Please enter the parent\'s name.' };
+  if (!phone && !email) return { ok: false, message: 'Please enter a phone number or an email address.' };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, message: 'That email address doesn\'t look right.' };
+  var talk = String(b.talkDate || ''); if (talk && !/^\d{4}-\d{2}-\d{2}$/.test(talk)) talk = '';
+  var obj = { Name: name, Phone: phone, Email: email, 'Child age': String(b.childAge || '').trim().slice(0, 20), School: String(b.school || '').trim().slice(0, 120),
+    'Talk date': talk, 'Consent to tips': b.consent === true, Notes: String(b.notes || '').trim().slice(0, 500) };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var cur = b.id ? signupRows_().filter(function (x) { return x.id === String(b.id); })[0] : null;
+    if (b.id && !cur) return { ok: false, message: 'That sign-up was not found. Refresh and try again.' };
+    if (!cur) { obj.ID = rand_().slice(0, 10); obj.Added = new Date(); obj['Added by'] = s.u; }
+    writeRow_('Talk sign-ups', SIGNUP_HEADERS, cur ? cur.row : 0, obj);
+  } finally { lock.releaseLock(); }
+  audit_(s.u, b.id ? 'signup-update' : 'signup-add', name);
+  return { ok: true, signups: signupRows_() };
+}
+
+function mktDeleteSignup_(b, s) {                          // a parent asked to be removed: delete the row entirely
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var cur = signupRows_().filter(function (x) { return x.id === String(b.id || ''); })[0];
+    if (!cur) return { ok: false, message: 'That sign-up was not found.' };
+    tab_('Talk sign-ups', SIGNUP_HEADERS).deleteRow(cur.row);
+  } finally { lock.releaseLock(); }
+  audit_(s.u, 'signup-delete', String(b.id));
+  return { ok: true, signups: signupRows_() };
+}
 
 /* ── sheet rows ── */
 
