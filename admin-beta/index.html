@@ -168,6 +168,24 @@ mark{background:#FFE9A8;padding:0 2px;border-radius:3px}
 .menu svg{width:22px;height:22px;color:var(--clay);flex:none}
 .ftype{flex:none;min-width:46px;height:36px;padding:0 6px;border-radius:10px;background:var(--paper-2);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;color:var(--ink-2);letter-spacing:.02em}
 .sub3{font-family:var(--sans);font-size:14px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);margin:18px 2px 8px}
+
+/* content studio */
+.ststeps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 14px}
+.stp{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 6px;border-radius:12px;background:#fff;border:1.5px solid var(--line);font-weight:600;font-size:14px;color:var(--ink-2)}
+.stp b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--paper-2);font-size:12px}
+.stp.on{border-color:var(--clay);color:var(--clay)}.stp.on b{background:var(--clay);color:#fff}
+.stp.done b{background:var(--leaf);color:#fff}.stp:disabled{opacity:.45;cursor:default}
+.chips.stwrap{flex-wrap:wrap;overflow:visible}
+.chips.stwrap .chip,#stideas{white-space:normal;text-align:left;max-width:100%;height:auto;line-height:1.3}
+.chip small{font-weight:400;font-size:11.5px}
+.stol{margin:0 0 10px 20px;display:grid;gap:10px}.stol li{padding-left:4px}
+.stpre{background:var(--paper-2);border-radius:12px;padding:12px;font-size:13px;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto;margin-top:8px;font-family:var(--sans)}
+.stprev{display:flex;gap:12px;overflow-x:auto;padding:12px 2px 6px;scroll-snap-type:x mandatory}
+.stcv{height:min(62vh,440px);width:auto;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.12);scroll-snap-align:start;flex:none}
+.stedit{display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--line)}.stedit:first-of-type{border-top:0}
+.stedit input,.stedit textarea{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper);width:100%}
+.stedit [data-del]{justify-self:start}
+@media(max-width:520px){.stp{flex-direction:column;gap:2px;font-size:12px}}
 .folderc{display:flex;align-items:center;gap:12px;width:100%;margin:0!important;cursor:pointer}
 .folderc:hover{border-color:#d9c6b6}
 .nudge .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--ink-2)}
@@ -1437,21 +1455,408 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   var POST_PILL = { Planned: "n", Drafted: "wait", Approved: "wait", Designed: "wait", Posted: "ok", Skipped: "bad" };
 
   function marketingView(tab) {
-    tab = tab || S.mktTab || "calendar"; S.mktTab = tab;
+    tab = tab || S.mktTab || "create"; S.mktTab = tab;
     loading("marketing");
     mktLoad().then(function (m) {
-      var tabs = [["calendar", "Calendar"], ["library", "Library"], ["seeds", "Seed bank"], ["leads", "Leads & talks"]];
-      var head = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Marketing</h1><p class="sub" style="margin-bottom:4px">Content calendar, library, story ideas, and the schools and parents we reach.</p></div>' +
+      var tabs = [["create", "✨ Create"], ["calendar", "Calendar"], ["library", "Library"], ["seeds", "Seed bank"], ["leads", "Leads & talks"]];
+      var head = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Marketing</h1><p class="sub" style="margin-bottom:4px">Make posts and Reels, plan the calendar, and keep track of the schools and parents we reach.</p></div>' +
         '<button class="btn o sm" id="mr">Refresh</button></div>' +
         '<div class="chips">' + tabs.map(function (t) { return '<a class="chip' + (t[0] === tab ? " on" : "") + '" href="#marketing/' + t[0] + '" style="text-decoration:none">' + t[1] + "</a>"; }).join("") + "</div>";
-      var body = tab === "library" ? mktLibraryHtml(m) : tab === "seeds" ? mktSeedsHtml(m) : tab === "leads" ? mktLeadsHtml(m) : mktCalendarHtml(m);
+      var body = tab === "create" ? studioHtml(m) : tab === "library" ? mktLibraryHtml(m) : tab === "seeds" ? mktSeedsHtml(m) : tab === "leads" ? mktLeadsHtml(m) : mktCalendarHtml(m);
       shell("marketing", head + '<div id="mb">' + body + "</div>");
       $("#mr").onclick = function () { S.mkt = null; marketingView(tab); };
+      if (tab === "create") studioWire(m);
       if (tab === "calendar") mktCalendarWire(m);
       if (tab === "library") mktLibraryWire();
       if (tab === "seeds") mktSeedsWire(m);
       if (tab === "leads") mktLeadsWire(m);
     }).catch(function (e) { fail("marketing", e); });
+  }
+
+  /* ── Content Studio (v8.2): Nidhi picks what to say → Gemini writes → branded images and a Reel are made right here ── */
+  var ST_AUD = [["parents", "Parents"], ["teachers", "Teachers"], ["principals", "Principals & owners"]];
+  var ST_BRANCH = {
+    parents: [["mirror", "Mirror Stories", "“Why am I like this?” — an adult habit traced back to childhood", ["I still spill food when I eat — I was always spoon-fed", "I can't say no to anyone — I was praised for being ‘adjust maadi’", "I panic before every review at work — marks meant love at home", "I can't sit with silence — the TV was always on", "I apologise for everything — mistakes meant shouting"]],
+      ["myth", "Myth-busters", "A common belief, gently corrected", ["“Children don't get stressed”", "“Seeing a psychologist means something is seriously wrong”", "“Boys don't cry”", "“They'll grow out of it”", "“Strict parents raise disciplined children”"]],
+      ["moments", "Everyday moments", "Small daily situations and what to try", ["Morning-rush meltdowns", "Dinner with the TV on", "Homework battles", "Sibling fights", "Bedtime that never ends"]],
+      ["feelings", "Feelings & words", "Helping children name and handle feelings", ["When your child says “I hate you”", "Naming feelings: big, small, mixed", "Saying sorry that actually repairs", "Anger is allowed, hitting is not"]],
+      ["family", "Family & generations", "Grandparents, comparison, and how we were raised", ["“We raised you fine without all this”", "Comparing with cousins", "Praise vs pressure", "When parents disagree in front of the child"]],
+      ["support", "When to get support", "Signs, first sessions, and how to talk about it", ["Signs your child may need a little extra support", "What happens in a first session with a child psychologist", "How to tell your child they're seeing a counsellor"]]],
+    teachers: [["classroom", "Classroom tips", "Simple things to try in class", ["A two-minute calm-down routine", "The quiet child who never asks for help", "Transitions without chaos", "Praise that builds effort, not fear"]],
+      ["spot", "Spotting early signs", "Noticing when a student is struggling", ["When a bright student suddenly slips", "Restless or upset? Reading the behaviour", "Exam-time worry in class"]],
+      ["parentsTalk", "Talking with parents", "Sharing concerns kindly", ["How to raise a concern without alarming parents", "What to say when a parent says “not my child”"]]],
+    principals: [["why", "Why school wellbeing", "The case for a wellbeing programme", ["What a school wellbeing programme looks like", "Teachers can't do it alone", "Calmer classrooms, better learning"]],
+      ["talks", "Parent talks & workshops", "Inviting Samhithe to the school", ["Book a free parent talk for your school", "Teacher workshop: understanding behaviour"]]]
+  };
+  var ST_FMT = [["carousel", "Carousel", "6–8 swipeable slides", 1080, 1350], ["post", "Single post", "one image", 1080, 1350], ["story", "Story", "1–3 tall frames", 1080, 1920],
+    ["reel", "Reel video", "15–25 s animated video", 1080, 1920], ["whatsapp", "WhatsApp", "message + square card", 1080, 1080], ["poster", "Poster", "A4, print or share", 1240, 1754]];
+  var ST_LANG = ["English", "Simple English + a few Kannada words", "Kannada", "Hindi"];
+  var ST_THEME = [["cream", "Calm cream"], ["leaf", "Leaf green"], ["clay", "Warm clay"], ["sky", "Soft sky"]];
+  var B = { g: "#4F7A5B", c: "#D9825B", ct: "#B5603A", cr: "#FBF5EC", ink: "#2E3440", sky: "#A9C8D6" };
+  var THEMES = {
+    cream: { bg: B.cr, head: B.g, body: B.ink, pill: B.c, pillFg: "#fff", m1: B.sky, m2: B.c, soft: "rgba(46,52,64,.55)" },
+    leaf: { bg: B.g, head: B.cr, body: "#EEF3EC", pill: B.cr, pillFg: B.g, m1: "#7FA088", m2: "#F3C9A9", soft: "rgba(251,245,236,.7)" },
+    clay: { bg: B.c, head: "#fff", body: "#FFF6EE", pill: "#fff", pillFg: B.ct, m1: "#E9A988", m2: "#FBF5EC", soft: "rgba(255,255,255,.75)" },
+    sky: { bg: "#E6F0F4", head: B.ink, body: B.ink, pill: B.g, pillFg: "#fff", m1: B.sky, m2: B.c, soft: "rgba(46,52,64,.55)" }
+  };
+  var SANS = '"Nunito","Noto Sans Kannada","Noto Sans Devanagari",system-ui,sans-serif', SERIF = '"Fraunces","Noto Sans Kannada","Noto Sans Devanagari",Georgia,serif';
+
+  function stState() {
+    if (!S.st) { try { S.st = JSON.parse(localStorage.getItem("samhithe_studio") || "null"); } catch (e) {} }
+    if (!S.st) S.st = { step: 1, aud: "parents", branch: "mirror", topic: "", fmt: "carousel", lang: "English", notes: "", theme: "cream", event: "", content: null };
+    return S.st;
+  }
+  function stSave() { try { var c = Object.assign({}, S.st); delete c.img; delete c.video; localStorage.setItem("samhithe_studio", JSON.stringify(c)); } catch (e) {} }
+  function stFmt(id) { return ST_FMT.filter(function (f) { return f[0] === id; })[0] || ST_FMT[0]; }
+  function stBranch(st) { var l = ST_BRANCH[st.aud] || []; return l.filter(function (b) { return b[0] === st.branch; })[0] || l[0]; }
+  function stSlideCount(fmt) { return { carousel: "6 to 7", post: "1", story: "2 to 3", reel: "5 to 6", whatsapp: "1", poster: "4" }[fmt] || "6"; }
+  function stCopy(text, btn) {
+    var done = function () { if (btn) { var t = btn.textContent; btn.textContent = "Copied ✓"; setTimeout(function () { btn.textContent = t; }, 1800); } else toast("Copied"); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, function () { stCopyFallback(text); done(); });
+    else { stCopyFallback(text); done(); }
+  }
+  function stCopyFallback(text) { var t = document.createElement("textarea"); t.value = text; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e) {} t.remove(); }
+
+  /* The long prompt Nidhi pastes into Gemini (or the Studio sends for her) */
+  function stPrompt(st) {
+    var f = stFmt(st.fmt), br = stBranch(st), aud = ST_AUD.filter(function (a) { return a[0] === st.aud; })[0][1];
+    return [
+      "You are the content writer for Samhithe – Child and Family Wellness (samhithe.in), a child psychology practice in Bengaluru run by Nidhi Rao, child psychologist.",
+      "Write ONE social media piece. Reply with ONLY a JSON object inside a ```json code block, nothing before or after it.",
+      "",
+      "WHO IT IS FOR: " + aud + (st.aud === "parents" ? " — urban Indian parents of children aged 2–14 in Bengaluru. Many grew up in families that never talked about feelings or mental health." : st.aud === "teachers" ? " — preschool and school teachers in Bengaluru, busy, practical, 30–50 children per class." : " — principals and owners of preschools and schools in Bengaluru who care about outcomes, parents' trust and their teachers' load."),
+      "CONTENT BRANCH: " + br[1] + " (" + br[2] + ")",
+      "TOPIC: " + (st.topic || br[3][0]),
+      st.notes ? "NIDHI'S NOTES (follow these closely): " + st.notes : "",
+      "FORMAT: " + f[1] + " — write " + stSlideCount(st.fmt) + " slide(s)" + (st.fmt === "reel" ? " (each slide is one scene of a short vertical video, about 3 seconds on screen, so keep each to one idea)" : "") + ".",
+      "LANGUAGE: " + st.lang + (st.lang === "English" ? " (Indian English, warm and simple)" : "") + ". Hashtags in English.",
+      st.fmt === "poster" && st.event ? "EVENT DETAILS to put on the poster: " + st.event : "",
+      "",
+      "VOICE AND RULES (very important):",
+      "- Warm, calm, simple. Short sentences. Sounds like a kind friend who happens to be a child psychologist.",
+      "- Relatable Indian family life: ajji and thatha, tiffin boxes, tuition, cousins, festivals, flats and apartments.",
+      st.branch === "mirror" ? "- Mirror Story shape: start with an adult habit the reader recognises in themselves → trace it gently to a childhood experience → show what the child needed instead → one small thing parents can do today. The adult is never blamed, and neither are their parents." : "",
+      "- Never diagnose, label or name disorders. Never promise cures or results. Say 'can' or 'may', never 'causes' or 'will'.",
+      "- No blame, guilt or fear. No made-up statistics, studies or testimonials. No real names of children.",
+      "- Each slide: headline at most 9 words; body at most 28 words. At most one emoji in the whole piece.",
+      "- The first slide must stop the scroll (a question or a 'that's me!' moment). The last content slide gives one small, practical step.",
+      "- Do not write a separate call-to-action slide; it is added automatically.",
+      "",
+      "JSON FORMAT:",
+      "{",
+      '  "title": "short internal title, max 6 words",',
+      '  "slides": [ { "label": "1–3 word tag, e.g. The habit", "headline": "...", "body": "..." } ],',
+      '  "cta": "one gentle closing line inviting them to talk to Samhithe, max 14 words",',
+      '  "caption": "Instagram/Facebook caption, 60–120 words, line breaks allowed, ends with a soft invitation to save or share",',
+      '  "hashtags": ["8 to 12 relevant hashtags without #"],',
+      '  "whatsapp": "a WhatsApp message version, 40–70 words, friendly, no hashtags",',
+      '  "image_prompt": "a detailed prompt for an AI image generator: warm flat illustration in soft cream, sage green, clay orange and sky blue; an Indian family scene that matches the first slide; no text or letters in the image; children shown from behind or as simple stylised figures, no realistic child faces; calm and hopeful; portrait 4:5",',
+      '  "video_prompt": "a detailed prompt for an 8-second AI video clip (vertical 9:16) showing the same scene with gentle motion; warm natural light; stylised animation, no realistic child faces, no text on screen"',
+      "}"
+    ].filter(function (l) { return l !== ""; }).join("\n").replace(/\n(VOICE|JSON)/g, "\n\n$1");
+  }
+  function stIdeasPrompt(st) {
+    var br = stBranch(st), aud = ST_AUD.filter(function (a) { return a[0] === st.aud; })[0][1];
+    return "You help Samhithe – Child and Family Wellness (a child psychology practice in Bengaluru run by child psychologist Nidhi Rao) plan social media.\n\nGive me 12 fresh post ideas for " + aud + " in the content branch \"" + br[1] + "\" (" + br[2] + ").\n\nMake them specific to Indian, especially Bengaluru, family and school life. No diagnosis or disorder labels, no blame, no fear. For each idea give: a one-line topic, the 'that's me!' hook, and the best format (carousel, reel, single post, story). Number them 1 to 12.";
+  }
+  function stParse(text) {
+    var t = String(text || "").trim(), m = t.match(/```(?:json)?\s*([\s\S]*?)```/i); if (m) t = m[1];
+    var a = t.indexOf("{"), b = t.lastIndexOf("}"); if (a < 0 || b < a) throw new Error("I couldn't find the reply's JSON. Copy Gemini's whole answer and paste it again.");
+    var j; try { j = JSON.parse(t.slice(a, b + 1)); } catch (e) { try { j = JSON.parse(t.slice(a, b + 1).replace(/[\u201C\u201D]/g, '"').replace(/,\s*([}\]])/g, "$1")); } catch (e2) { throw new Error("Gemini's reply was cut off or not in the right shape. Ask Gemini to “reply again with the full JSON”, then paste it."); } }
+    var slides = (Array.isArray(j.slides) ? j.slides : []).map(function (s) { return { label: String(s.label || "").slice(0, 40), headline: String(s.headline || "").slice(0, 140), body: String(s.body || "").slice(0, 320) }; }).filter(function (s) { return s.headline || s.body; });
+    if (!slides.length) throw new Error("The reply had no slides. Try again in Gemini.");
+    return { title: String(j.title || "").slice(0, 80), slides: slides.slice(0, 10), cta: String(j.cta || "").slice(0, 140), caption: String(j.caption || "").slice(0, 2200),
+      hashtags: (Array.isArray(j.hashtags) ? j.hashtags : String(j.hashtags || "").split(/[\s,]+/)).map(function (h) { return String(h).replace(/^#/, "").replace(/[^\w]/g, ""); }).filter(Boolean).slice(0, 15),
+      whatsapp: String(j.whatsapp || "").slice(0, 1000), image_prompt: String(j.image_prompt || "").slice(0, 2000), video_prompt: String(j.video_prompt || "").slice(0, 2000) };
+  }
+
+  /* ── drawing ── */
+  function stFonts() {
+    if (S.stFonts) return S.stFonts;
+    if (!document.getElementById("stfonts")) { var l = document.createElement("link"); l.id = "stfonts"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@400;600;700;800&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap"; document.head.appendChild(l); }
+    S.stFonts = new Promise(function (res) { setTimeout(res, 2500); var go = function () { Promise.all(["600 60px Fraunces", "500 60px Fraunces", "400 40px Nunito", "700 40px Nunito", "800 40px Nunito"].map(function (f) { return document.fonts.load(f); })).then(res, res); }; if (document.fonts) setTimeout(go, 50); else res(); });
+    return S.stFonts;
+  }
+  function wrapLines(ctx, text, maxW) {
+    var out = []; String(text || "").split(/\n/).forEach(function (para) {
+      var words = para.split(/\s+/).filter(Boolean), line = "";
+      words.forEach(function (w) { var t = line ? line + " " + w : w; if (ctx.measureText(t).width <= maxW || !line) line = t; else { out.push(line); line = w; } });
+      out.push(line);
+    });
+    return out;
+  }
+  function fitText(ctx, text, font, maxW, maxH, big, small, lh) {
+    for (var s = big; s >= small; s -= 2) { ctx.font = font.replace("{s}", s); var ls = wrapLines(ctx, text, maxW); if (ls.length * s * lh <= maxH) return { size: s, lines: ls }; }
+    ctx.font = font.replace("{s}", small); return { size: small, lines: wrapLines(ctx, text, maxW) };
+  }
+  function drawLines(ctx, fit, x, y, lh, align) { ctx.textAlign = align || "left"; ctx.textBaseline = "top"; fit.lines.forEach(function (l, i) { ctx.fillText(l, x, y + i * fit.size * lh); }); return fit.lines.length * fit.size * lh; }
+  function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function leaf(ctx, x, y, s, col) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s / 40, s / 40); ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(4, 36); ctx.bezierCurveTo(2, 14, 16, 2, 38, 2); ctx.bezierCurveTo(38, 24, 26, 38, 4, 36); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(6, 34); ctx.quadraticCurveTo(18, 20, 32, 8); ctx.stroke(); ctx.restore();
+  }
+  function motif(ctx, W, H, th) { ctx.save(); ctx.globalAlpha = .32; ctx.fillStyle = th.m1; ctx.beginPath(); ctx.arc(W - 80, H - 110, 190, 0, 7); ctx.fill(); ctx.globalAlpha = .26; ctx.fillStyle = th.m2; ctx.beginPath(); ctx.arc(W - 250, H - 40, 150, 0, 7); ctx.fill(); ctx.restore(); }
+  function coverImg(ctx, img, x, y, w, h, r, zoom) {
+    ctx.save(); rr(ctx, x, y, w, h, r); ctx.clip(); var z = zoom || 1, s = Math.max(w / img.width, h / img.height) * z, iw = img.width * s, ih = img.height * s;
+    ctx.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); ctx.restore();
+  }
+  /* one frame. kind: cover | slide | cta | poster | card. p = 0..1 entrance progress (video), 1 for stills */
+  function stDraw(ctx, W, H, opt) {
+    var th = THEMES[opt.theme] || THEMES.cream, k = opt.kind, p = opt.p == null ? 1 : opt.p, e = 1 - Math.pow(1 - Math.min(1, p), 3);
+    if (k === "cta" && opt.theme !== "leaf") th = THEMES.leaf;
+    var tall = H / W > 1.5, pad = Math.round(W * .085), cw = W - pad * 2;
+    ctx.fillStyle = th.bg; ctx.fillRect(0, 0, W, H); motif(ctx, W, H, th);
+    // header
+    leaf(ctx, pad, pad - 6, 46, k === "cta" || opt.theme === "leaf" || opt.theme === "clay" ? th.head : B.g);
+    ctx.fillStyle = th.head; ctx.font = "800 34px " + SANS; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("samhithe", pad + 58, pad + 17);
+    if (opt.count) { ctx.textAlign = "right"; ctx.font = "700 28px " + SANS; ctx.fillStyle = th.soft; ctx.fillText(opt.count, W - pad, pad + 17); }
+    var top = pad + 90, bottom = H - pad - 70;
+    ctx.save(); ctx.globalAlpha = e; ctx.translate(0, (1 - e) * 40);
+    if (k === "cover") {
+      var y = top;
+      if (opt.img) { var ih = Math.round((bottom - top) * (tall ? .5 : .5)); coverImg(ctx, opt.img, pad, y, cw, ih, 36, 1 + .05 * (opt.t || 0)); y += ih + (opt.label ? 100 : 50); }
+      var room = bottom - y - 20, hf = fitText(ctx, opt.headline, "600 {s}px " + SERIF, cw, room * (opt.body ? .58 : .9), tall ? 124 : 112, 46, 1.1);
+      var bf = null; if (opt.body) { bf = fitText(ctx, opt.body, "400 {s}px " + SANS, cw, room * .36, tall ? 56 : 50, 26, 1.38); }
+      var total = hf.lines.length * hf.size * 1.12 + (bf ? 30 + bf.lines.length * bf.size * 1.38 : 0);
+      if (!opt.img) y = top + Math.max(opt.label ? 70 : 0, (bottom - top - total) / 2 - 40);
+      if (opt.label) { ctx.font = "800 26px " + SANS; var lw = ctx.measureText(opt.label.toUpperCase()).width + 44; ctx.fillStyle = th.pill; rr(ctx, pad, y - 64, lw, 46, 23); ctx.fill(); ctx.fillStyle = th.pillFg; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(opt.label.toUpperCase(), pad + 22, y - 40); }
+      ctx.fillStyle = th.head; ctx.font = "600 " + hf.size + "px " + SERIF; y += drawLines(ctx, hf, pad, y, 1.12);
+      if (bf) { ctx.fillStyle = th.body; ctx.font = "400 " + bf.size + "px " + SANS; drawLines(ctx, bf, pad, y + 30, 1.38); }
+    } else if (k === "slide") {
+      var room2 = bottom - top - 40, lab = opt.label ? 86 : 0;
+      var h2 = fitText(ctx, opt.headline, "600 {s}px " + SERIF, cw, room2 * .45, tall ? 128 : 108, 44, 1.12);
+      var hh = h2.lines.length * h2.size * 1.12;
+      var b2 = fitText(ctx, opt.body, "400 {s}px " + SANS, cw, room2 - lab - hh - 80, tall ? 66 : 58, 26, 1.4);
+      var bh = opt.body ? b2.lines.length * b2.size * 1.4 : 0, blockH = lab + hh + (opt.body ? 80 + bh : 0);
+      var y2 = top + Math.max(20, (bottom - top - blockH) * .42);
+      if (opt.label) { ctx.font = "800 26px " + SANS; var lw2 = ctx.measureText(opt.label.toUpperCase()).width + 44; ctx.fillStyle = th.pill; rr(ctx, pad, y2, lw2, 46, 23); ctx.fill(); ctx.fillStyle = th.pillFg; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(opt.label.toUpperCase(), pad + 22, y2 + 24); y2 += lab; }
+      ctx.fillStyle = th.head; ctx.font = "600 " + h2.size + "px " + SERIF; y2 += drawLines(ctx, h2, pad, y2, 1.12) + 34;
+      if (opt.body) { ctx.fillStyle = th.pill; ctx.fillRect(pad, y2, 90, 7); y2 += 46; ctx.fillStyle = th.body; ctx.font = "400 " + b2.size + "px " + SANS; drawLines(ctx, b2, pad, y2, 1.4); }
+    } else if (k === "cta") {
+      var y3 = top + (bottom - top) * (tall ? .24 : .14);
+      var h3 = fitText(ctx, opt.headline || "Want to talk it through?", "600 {s}px " + SERIF, cw, (bottom - top) * .34, 92, 48, 1.12);
+      ctx.fillStyle = th.head; ctx.font = "600 " + h3.size + "px " + SERIF; y3 += drawLines(ctx, h3, pad, y3, 1.12) + 36;
+      var b3 = fitText(ctx, "Book a calm, private conversation with Nidhi Rao, child psychologist, at Samhithe – Child and Family Wellness.", "400 {s}px " + SANS, cw, 220, 44, 28, 1.4);
+      ctx.fillStyle = th.body; ctx.font = "400 " + b3.size + "px " + SANS; y3 += drawLines(ctx, b3, pad, y3, 1.4) + 54;
+      ctx.fillStyle = th.pill; rr(ctx, pad, y3, Math.min(cw, 520), 96, 48); ctx.fill(); ctx.fillStyle = th.pillFg; ctx.font = "800 44px " + SANS; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("samhithe.in", pad + Math.min(cw, 520) / 2, y3 + 50);
+      if (opt.extra) { ctx.fillStyle = th.body; ctx.font = "600 32px " + SANS; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText(opt.extra, pad, y3 + 130); }
+    } else if (k === "poster") {
+      var y4 = top + 20, list = opt.points || [];
+      if (opt.img) { var ph = Math.round((bottom - top) * .24); coverImg(ctx, opt.img, pad, y4, cw, ph, 36); y4 += ph + 46; }
+      var h4 = fitText(ctx, opt.headline, "600 {s}px " + SERIF, cw, (bottom - y4) * .3, 104, 52, 1.1); ctx.fillStyle = th.head; ctx.font = "600 " + h4.size + "px " + SERIF; y4 += drawLines(ctx, h4, pad, y4, 1.1) + 40;
+      var each = (bottom - 260 - y4) / Math.max(1, list.length), psz = list.reduce(function (mn, pt) { return Math.min(mn, fitText(ctx, pt, "600 {s}px " + SANS, cw - 76, each - 24, 42, 22, 1.3).size); }, 42);
+      list.forEach(function (pt, i) {
+        ctx.fillStyle = th.pill; ctx.beginPath(); ctx.arc(pad + 22, y4 + 26, 22, 0, 7); ctx.fill(); ctx.fillStyle = th.pillFg; ctx.font = "800 26px " + SANS; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(i + 1), pad + 22, y4 + 27);
+        var f4 = fitText(ctx, pt, "600 {s}px " + SANS, cw - 76, 9999, psz, psz, 1.3); ctx.fillStyle = th.body; ctx.font = "600 " + f4.size + "px " + SANS; drawLines(ctx, f4, pad + 70, y4 + 4, 1.3); y4 += each;
+      });
+      ctx.fillStyle = THEMES.leaf.bg; rr(ctx, pad, bottom - 210, cw, 230, 30); ctx.fill();
+      ctx.fillStyle = B.cr; ctx.textAlign = "left"; ctx.textBaseline = "top"; var f5 = fitText(ctx, opt.extra || (opt.cta || "Talk to Nidhi Rao, child psychologist"), "700 {s}px " + SANS, cw - 80, 120, 40, 24, 1.3); ctx.font = "700 " + f5.size + "px " + SANS; drawLines(ctx, f5, pad + 40, bottom - 180, 1.3);
+      ctx.font = "800 40px " + SANS; ctx.fillStyle = "#F3C9A9"; ctx.fillText("samhithe.in", pad + 40, bottom - 50);
+    }
+    ctx.restore();
+    // footer
+    ctx.fillStyle = th.soft; ctx.font = "700 27px " + SANS; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText("@samhithe.wellness", pad, H - pad + 4);
+    if (opt.swipe) { ctx.textAlign = "right"; ctx.fillText("swipe →", W - pad, H - pad + 4); }
+  }
+  /* the list of frames for this piece */
+  function stFrames(st) {
+    var c = st.content, f = stFmt(st.fmt), s = c.slides, fr = [];
+    if (st.fmt === "poster") return [{ kind: "poster", headline: s[0].headline, points: s.length > 1 ? s.slice(1, 6).map(function (x) { return x.headline + (x.body ? " — " + x.body : ""); }) : [s[0].body], extra: st.event, cta: c.cta }];
+    if (st.fmt === "post" || st.fmt === "whatsapp") return [{ kind: "cover", label: s[0].label, headline: s[0].headline, body: st.img && st.fmt === "whatsapp" ? "" : s[0].body }];
+    s.forEach(function (x, i) { fr.push(i === 0 ? { kind: "cover", label: x.label, headline: x.headline, body: st.img ? "" : x.body } : { kind: "slide", label: x.label, headline: x.headline, body: x.body }); });
+    if (st.fmt !== "story") fr.push({ kind: "cta", headline: c.cta || "Want to talk it through?" });
+    var n = fr.length; fr.forEach(function (x, i) { if (st.fmt === "carousel") { x.count = (i + 1) + "/" + n; x.swipe = i < n - 1; } });
+    return fr;
+  }
+  function stRender(st, fr) { var f = stFmt(st.fmt), cv = document.createElement("canvas"); cv.width = f[3]; cv.height = f[4]; stDraw(cv.getContext("2d"), f[3], f[4], Object.assign({ theme: st.theme, img: fr.kind === "cover" || fr.kind === "poster" ? st.img : null }, fr)); return cv; }
+
+  /* Reel: animate the frames on a canvas and record it */
+  function stRecord(st, onProgress) {
+    var W = 1080, H = 1920, cv = document.createElement("canvas"); cv.width = W; cv.height = H; var ctx = cv.getContext("2d");
+    var frames = stFrames(st).map(function (x) { return Object.assign({ theme: st.theme, img: x.kind === "cover" ? st.img : null }, x); });
+    var durs = frames.map(function (x, i) { return x.kind === "cover" ? 3.2 : x.kind === "cta" ? 3.4 : Math.min(4.6, 2.4 + (x.headline.length + x.body.length) / 55); });
+    var total = durs.reduce(function (a, b) { return a + b; }, 0), XF = .45;
+    var mime = ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"].filter(function (m) { return window.MediaRecorder && MediaRecorder.isTypeSupported(m); })[0];
+    if (!mime || !cv.captureStream) return Promise.reject(new Error("This browser can't record video. Please use Chrome on a laptop or Android phone."));
+    var stream = cv.captureStream(30), rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 }), chunks = [];
+    rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+    var snap = {}; function still(i) { if (!snap[i]) { var c2 = document.createElement("canvas"); c2.width = W; c2.height = H; stDraw(c2.getContext("2d"), W, H, Object.assign({}, frames[i], { p: 1, t: 1 })); snap[i] = c2; } return snap[i]; }
+    return new Promise(function (res, rej) {
+      rec.onstop = function () { res({ blob: new Blob(chunks, { type: mime.split(";")[0] }), ext: mime.indexOf("mp4") >= 0 ? "mp4" : "webm" }); };
+      rec.onerror = function (e) { rej(e.error || new Error("Recording failed")); };
+      var t0 = null; rec.start(250);
+      function tick(now) {
+        if (t0 === null) t0 = now; var t = (now - t0) / 1000;
+        if (t >= total + .3) { rec.stop(); return; }
+        var acc = 0, i = 0; while (i < frames.length - 1 && t >= acc + durs[i]) { acc += durs[i]; i++; }
+        var local = t - acc; stDraw(ctx, W, H, Object.assign({}, frames[i], { p: Math.min(1, local / .7), t: local / durs[i] }));
+        if (i > 0 && local < XF) { ctx.globalAlpha = 1 - local / XF; ctx.drawImage(still(i - 1), 0, 0); ctx.globalAlpha = 1; }
+        if (onProgress) onProgress(Math.min(1, t / total));
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+  function blobToDataUrl(b) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = rej; r.readAsDataURL(b); }); }
+  function stDownload(href, name) { var a = document.createElement("a"); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+  function stName(st) { return ((st.content && st.content.title) || st.topic || "Samhithe post").replace(/[^\w \-]/g, "").trim().slice(0, 60) || "Samhithe post"; }
+
+  /* ── the screen ── */
+  function studioHtml(m) {
+    var st = stState(), step = !st.content && st.step > 2 ? 1 : st.step || 1;
+    var bar = '<div class="ststeps">' + [["1", "Choose"], ["2", "Write"], ["3", "Design"], ["4", "Post"]].map(function (s, i) {
+      var n = i + 1, can = n === 1 || (n === 2) || !!st.content; return '<button class="stp' + (n === step ? " on" : "") + (n < step ? " done" : "") + '" data-step="' + n + '"' + (can ? "" : " disabled") + '><b>' + s[0] + "</b>" + s[1] + "</button>";
+    }).join("") + "</div>";
+    var body = step === 1 ? stChooseHtml(st, m) : step === 2 ? stWriteHtml(st) : step === 3 ? stDesignHtml(st) : stPostHtml(st, m);
+    return bar + '<div id="stb">' + body + "</div>";
+  }
+  function chipRow(name, list, cur) { return '<div class="chips stwrap">' + list.map(function (x) { return '<button type="button" class="chip' + (x[0] === cur ? " on" : "") + '" data-' + name + '="' + esc(x[0]) + '">' + esc(x[1]) + (x[2] && name === "fmt" ? ' <small class="muted">' + esc(x[2]) + "</small>" : "") + "</button>"; }).join("") + "</div>"; }
+  function stChooseHtml(st, m) {
+    var branches = ST_BRANCH[st.aud], br = stBranch(st);
+    var seeds = ((m && m.seeds) || []).filter(function (s) { return s.status !== "Used" && s.status !== "Dropped" && s.seed; }).slice(0, 8);
+    return '<div class="card"><p class="sub3" style="margin-top:0">1 · Who is it for?</p>' + chipRow("aud", ST_AUD, st.aud) +
+      '<p class="sub3">2 · Which space?</p>' + chipRow("branch", branches.map(function (b) { return [b[0], b[1]]; }), br[0]) + '<p class="small muted" style="margin:-4px 2px 6px">' + esc(br[2]) + "</p>" +
+      '<p class="sub3">3 · What about?</p><input class="search" id="sttopic" placeholder="Type a topic, or tap an idea below" value="' + esc(st.topic) + '" style="margin:0 0 10px" />' +
+      '<div class="chips stwrap">' + br[3].map(function (t) { return '<button type="button" class="chip" data-idea="' + esc(t) + '">' + esc(t) + "</button>"; }).join("") +
+      seeds.map(function (s) { var t = s.seed; return '<button type="button" class="chip" data-idea="' + esc(t) + '">🌱 ' + esc(t.slice(0, 60)) + "</button>"; }).join("") + "</div>" +
+      '<button class="btn o sm" id="stideas" style="margin-top:4px">Need more ideas? Copy an ideas prompt for Gemini</button>' +
+      '<p class="sub3">4 · Format</p>' + chipRow("fmt", ST_FMT, st.fmt) +
+      (st.fmt === "poster" ? '<div class="field"><label>Event details for the poster (optional)</label><input id="stevent" placeholder="e.g. Free parent talk · Sat 17 Jan, 10 am · Little Oaks Preschool" value="' + esc(st.event) + '" /></div>' : "") +
+      '<p class="sub3">5 · Language</p>' + chipRow("lang", ST_LANG.map(function (l) { return [l, l]; }), st.lang) +
+      '<div class="field" style="margin-top:14px"><label>Anything you want it to say? (optional)</label><textarea id="stnotes" rows="3" placeholder="e.g. Mention that grandparents mean well. Keep it light.">' + esc(st.notes) + "</textarea></div>" +
+      '<div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn p" id="stnext1">Next: write it →</button></div></div>';
+  }
+  function stWriteHtml(st) {
+    var auto = S.stStatus && S.stStatus.hasKey;
+    var html = '<div class="card"><h3 style="font-size:22px">Let Gemini write it</h3><p class="small muted" style="margin:4px 0 14px">' + esc(stFmt(st.fmt)[1]) + " for " + esc(ST_AUD.filter(function (a) { return a[0] === st.aud; })[0][1].toLowerCase()) + " · " + esc(st.topic || stBranch(st)[3][0]) + "</p>" +
+      (auto ? '<button class="btn p" id="stauto" style="width:100%;margin-bottom:12px">✨ Write it for me</button><p class="small muted" style="text-align:center;margin-bottom:12px">— or do it by hand —</p>' : "") +
+      '<ol class="stol"><li><button class="btn p sm" id="stcopy">Copy the prompt</button></li>' +
+      '<li><a class="btn o sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Open Gemini ↗</a> <span class="small muted">signed in as nidhi@samhithe.in, paste, and send</span></li>' +
+      '<li>Copy Gemini\'s whole answer and paste it here:</li></ol>' +
+      '<textarea id="streply" rows="6" placeholder="Paste Gemini\'s answer here…" style="width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:var(--paper)"></textarea>' +
+      '<div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn g sm" data-step="1">← Back</button><button class="btn p" id="stuse">Use this →</button></div>' +
+      '<details style="margin-top:14px"><summary class="small muted">See the prompt</summary><pre class="stpre">' + esc(stPrompt(st)) + "</pre></details></div>";
+    if (st.content) html += '<div class="card"><p class="small">You already have a draft: <b>' + esc(st.content.title || "Untitled") + '</b>. <button class="btn o sm" data-step="3">Keep it and go to Design →</button></p></div>';
+    html += '<details class="card"><summary style="font-weight:600">Settings: write automatically (optional)</summary><p class="small muted" style="margin:8px 0">With a free Gemini API key from Google AI Studio, the “Write it for me” button writes without copy-paste. It uses Google\'s free tier. Google may use free-tier prompts to improve its products, so never put a family\'s details in the topic or notes.</p>' +
+      '<div class="row" style="flex-wrap:wrap"><input id="stkey" type="password" autocomplete="off" placeholder="' + (auto ? "A key is saved. Paste a new one to replace it" : "Paste the API key") + '" style="flex:1;min-width:220px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper)" /><button class="btn o sm" id="stsavekey">Save key</button>' + (auto ? '<button class="btn g sm" id="stdelkey">Remove</button>' : "") + "</div></details>";
+    return html;
+  }
+  function stDesignHtml(st) {
+    var c = st.content, f = stFmt(st.fmt);
+    var html = '<div class="card"><div class="row" style="flex-wrap:wrap;align-items:center"><h3 class="grow" style="font-size:22px">' + esc(c.title || "Your post") + '</h3><div class="chips" style="margin:0">' + ST_THEME.map(function (t) { return '<button class="chip' + (t[0] === st.theme ? " on" : "") + '" data-theme="' + t[0] + '">' + t[1] + "</button>"; }).join("") + "</div></div>" +
+      '<div class="stprev" id="stprev"></div>' +
+      '<p class="small muted" style="margin-top:8px">Change any words below and the design updates.</p></div>';
+    html += '<div class="card"><p class="sub3" style="margin-top:0">Picture (optional)</p><p class="small muted">Copy this, paste it into Gemini, download the picture it makes, then add it here. It goes on the first ' + (st.fmt === "poster" ? "part of the poster" : "slide") + '.</p>' +
+      '<div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn o sm" id="stimgp">Copy picture prompt</button><a class="btn o sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Open Gemini ↗</a><label class="btn p sm" style="cursor:pointer">Add picture<input type="file" id="stimg" accept="image/*" hidden /></label>' + (st.img ? '<button class="btn g sm" id="stimgx">Remove picture</button>' : "") + "</div>" +
+      (st.fmt === "reel" ? '<p class="small muted" style="margin-top:12px">Want a moving clip too? <button class="btn o sm" id="stvidp">Copy video-clip prompt</button> Gemini can make a short clip you can add in Instagram\'s editor before or after this Reel.</p>' : "") + "</div>";
+    html += '<div class="card"><p class="sub3" style="margin-top:0">Words</p>' + c.slides.map(function (s, i) {
+      return '<div class="stedit" data-i="' + i + '"><div class="small muted" style="font-weight:700">' + (st.fmt === "poster" ? (i ? "Point " + i : "Title") : "Slide " + (i + 1)) + '</div><input data-f="label" value="' + esc(s.label) + '" placeholder="Tag" /><input data-f="headline" value="' + esc(s.headline) + '" placeholder="Headline" /><textarea data-f="body" rows="2" placeholder="Text">' + esc(s.body) + "</textarea>" +
+        (c.slides.length > 1 ? '<button class="btn g sm" data-del="' + i + '">Remove</button>' : "") + "</div>";
+    }).join("") + '<div class="stedit"><div class="small muted" style="font-weight:700">Closing line</div><input id="stcta" value="' + esc(c.cta) + '" placeholder="Want to talk it through?" /></div>' +
+      '<div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn g sm" data-step="2">← Back</button><button class="btn p" data-step="4">Next: get the files →</button></div></div>';
+    return html;
+  }
+  function stPostHtml(st, m) {
+    var c = st.content, isReel = st.fmt === "reel", n = stFrames(st).length;
+    var tags = c.hashtags.map(function (h) { return "#" + h; }).join(" "), caption = c.caption + (tags ? "\n\n" + tags : "");
+    var html = '<div class="card"><h3 style="font-size:22px">' + (isReel ? "Make the Reel" : "Your files") + '</h3>' +
+      (isReel ? '<p class="small muted" style="margin:4px 0 10px">The video plays and records here, so keep this tab open for about ' + Math.round(n * 3.3) + ' seconds.</p><button class="btn p" id="strec">🎬 Make the video</button><div id="stvid" style="margin-top:12px"></div>' :
+        '<p class="small muted" style="margin:4px 0 10px">' + n + " image" + (n > 1 ? "s" : "") + ', ready for Instagram, Facebook and WhatsApp.</p><div class="row" style="flex-wrap:wrap"><button class="btn p" id="stdl">⬇ Download ' + (n > 1 ? "all " + n : "") + "</button></div>") +
+      '<div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="btn o" id="stdrive"' + (isReel && !st.video ? " disabled" : "") + '>Save to Drive</button><span class="small muted" id="stdrivemsg"></span></div></div>';
+    html += '<div class="card"><div class="row"><p class="sub3 grow" style="margin:0">Caption</p><button class="btn o sm" id="stcap">Copy caption</button></div><pre class="stpre" style="white-space:pre-wrap">' + esc(caption) + "</pre>" +
+      (c.whatsapp ? '<div class="row" style="margin-top:12px"><p class="sub3 grow" style="margin:0">WhatsApp message</p><button class="btn o sm" id="stwa">Copy</button></div><pre class="stpre" style="white-space:pre-wrap">' + esc(c.whatsapp) + "</pre>" : "") + "</div>";
+    html += '<div class="card"><p class="sub3" style="margin-top:0">Put it on the calendar</p><div class="row" style="flex-wrap:wrap"><input type="date" id="stdate" value="' + esc((m && m.today) || "") + '" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper)" />' +
+      '<select id="stch" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper)"><option>Instagram</option><option>Facebook</option><option>Instagram + Facebook</option><option>WhatsApp</option><option>Print</option></select><button class="btn p sm" id="stcal">Add to calendar</button></div>' +
+      '<p class="small muted" style="margin-top:8px">It goes in as “Designed” and still needs your OK before posting.</p></div>' +
+      '<div class="row" style="justify-content:space-between"><button class="btn g sm" data-step="3">← Back to design</button><button class="btn o sm" id="stnew">Start a new post</button></div>';
+    return html;
+  }
+
+  function studioWire(m) {
+    var st = stState(), box = $("#mb");
+    if (!S.stStatus) api("studioStatus").then(function (r) { if (r.ok) { S.stStatus = r; if ($("#streply") && r.hasKey && !$("#stauto")) marketingView("create"); } }).catch(function () {});
+    var go = function (n) { st.step = n; stSave(); marketingView("create"); window.scrollTo(0, 0); };
+    [].forEach.call(box.querySelectorAll("[data-step]"), function (b) { b.onclick = function () { var n = +b.dataset.step; if (n === 2 && $("#sttopic")) st.topic = $("#sttopic").value.trim(); go(n); }; });
+    if ($("#sttopic")) {
+      var keep = function () { st.topic = $("#sttopic").value.trim(); if ($("#stnotes")) st.notes = $("#stnotes").value.trim(); if ($("#stevent")) st.event = $("#stevent").value.trim(); stSave(); };
+      [["aud", function (v) { st.aud = v; st.branch = ST_BRANCH[v][0][0]; }], ["branch", function (v) { st.branch = v; }], ["fmt", function (v) { st.fmt = v; }], ["lang", function (v) { st.lang = v; }]].forEach(function (p) {
+        [].forEach.call(box.querySelectorAll("[data-" + p[0] + "]"), function (b) { b.onclick = function () { keep(); p[1](b.getAttribute("data-" + p[0])); stSave(); marketingView("create"); }; });
+      });
+      [].forEach.call(box.querySelectorAll("[data-idea]"), function (b) { b.onclick = function () { $("#sttopic").value = b.dataset.idea; keep(); [].forEach.call(box.querySelectorAll("[data-idea]"), function (x) { x.classList.toggle("on", x === b); }); }; });
+      ["#sttopic", "#stnotes", "#stevent"].forEach(function (id) { if ($(id)) $(id).oninput = keep; });
+      $("#stideas").onclick = function () { keep(); stCopy(stIdeasPrompt(st), this); };
+      $("#stnext1").onclick = function () { keep(); if (!st.topic) st.topic = stBranch(st)[3][0]; go(2); };
+    }
+    if ($("#stcopy")) {
+      $("#stcopy").onclick = function () { stCopy(stPrompt(st), this); };
+      $("#stuse").onclick = function () { try { st.content = stParse($("#streply").value); st.step = 3; stSave(); marketingView("create"); window.scrollTo(0, 0); } catch (e) { toast(e.message); } };
+      if ($("#stauto")) $("#stauto").onclick = function () {
+        var b = this; b.disabled = true; b.textContent = "Writing… (about 15 seconds)";
+        api("studioWrite", { prompt: stPrompt(st), topic: st.topic }).then(function (r) { if (!r.ok) throw new Error(r.message); st.content = stParse(r.text); go(3); })
+          .catch(function (e) { b.disabled = false; b.textContent = "✨ Write it for me"; toast(e.message); });
+      };
+      $("#stsavekey").onclick = function () { var k = $("#stkey").value.trim(); if (!k) { toast("Paste the key first"); return; } api("studioSetKey", { key: k }).then(function (r) { if (!r.ok) throw new Error(r.message); S.stStatus = Object.assign(S.stStatus || {}, { hasKey: true }); toast("Key saved"); marketingView("create"); }).catch(function (e) { toast(e.message); }); };
+      if ($("#stdelkey")) $("#stdelkey").onclick = function () { api("studioSetKey", { key: "" }).then(function (r) { S.stStatus = Object.assign(S.stStatus || {}, { hasKey: false }); toast("Key removed"); marketingView("create"); }); };
+    }
+    if ($("#stprev")) {
+      var paint = function () {
+        stFonts().then(function () {
+          var prev = $("#stprev"); if (!prev) return; prev.innerHTML = "";
+          stFrames(st).forEach(function (fr) { var cv = stRender(st, fr); cv.className = "stcv"; prev.appendChild(cv); });
+        });
+      };
+      paint(); var tm;
+      [].forEach.call(box.querySelectorAll("[data-theme]"), function (b) { b.onclick = function () { st.theme = b.dataset.theme; stSave(); [].forEach.call(box.querySelectorAll("[data-theme]"), function (x) { x.classList.toggle("on", x === b); }); paint(); }; });
+      [].forEach.call(box.querySelectorAll(".stedit [data-f]"), function (el) { el.oninput = function () { var i = +el.closest("[data-i]").dataset.i; st.content.slides[i][el.dataset.f] = el.value; stSave(); clearTimeout(tm); tm = setTimeout(paint, 250); }; });
+      $("#stcta").oninput = function () { st.content.cta = this.value; stSave(); clearTimeout(tm); tm = setTimeout(paint, 250); };
+      [].forEach.call(box.querySelectorAll("[data-del]"), function (b) { b.onclick = function () { st.content.slides.splice(+b.dataset.del, 1); stSave(); marketingView("create"); }; });
+      $("#stimgp").onclick = function () { stCopy(st.content.image_prompt || "Warm flat illustration of an Indian family moment, soft cream, sage green, clay orange and sky blue, no text, no realistic child faces, portrait 4:5", this); };
+      if ($("#stvidp")) $("#stvidp").onclick = function () { stCopy(st.content.video_prompt || "", this); };
+      $("#stimg").onchange = function () {
+        var file = this.files[0]; if (!file) return; if (file.size > 15e6) { toast("That picture is too big (max 15 MB)"); return; }
+        var url = URL.createObjectURL(file), im = new Image(); im.onload = function () { st.img = im; marketingView("create"); }; im.onerror = function () { toast("Couldn't open that picture"); }; im.src = url;
+      };
+      if ($("#stimgx")) $("#stimgx").onclick = function () { st.img = null; marketingView("create"); };
+    }
+    if ($("#stcap")) {
+      var c = st.content, tags = c.hashtags.map(function (h) { return "#" + h; }).join(" ");
+      $("#stcap").onclick = function () { stCopy(c.caption + (tags ? "\n\n" + tags : ""), this); };
+      if ($("#stwa")) $("#stwa").onclick = function () { stCopy(c.whatsapp, this); };
+      var name = stName(st), files = function () {
+        return stFonts().then(function () {
+          if (st.fmt === "reel") return st.video ? [{ name: name + "." + st.video.ext, blob: st.video.blob }] : [];
+          var fr = stFrames(st); return Promise.all(fr.map(function (x, i) { return new Promise(function (res) { stRender(st, x).toBlob(function (b) { res({ name: name + (fr.length > 1 ? " " + String(i + 1).padStart(2, "0") : "") + ".png", blob: b }); }, "image/png"); }); }));
+        });
+      };
+      if ($("#stdl")) $("#stdl").onclick = function () { files().then(function (fs) { fs.forEach(function (f, i) { setTimeout(function () { var u = URL.createObjectURL(f.blob); stDownload(u, f.name); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }, i * 350); }); }); };
+      if ($("#strec")) $("#strec").onclick = function () {
+        var b = this; b.disabled = true;
+        stFonts().then(function () { return stRecord(st, function (p) { b.textContent = "Recording… " + Math.round(p * 100) + "%"; }); }).then(function (v) {
+          st.video = v; S.st.video = v; b.disabled = false; b.textContent = "🎬 Make it again";
+          var u = URL.createObjectURL(v.blob);
+          $("#stvid").innerHTML = '<video src="' + u + '" controls playsinline style="width:100%;max-width:300px;border-radius:14px;display:block"></video><div class="row" style="margin-top:8px"><a class="btn p sm" href="' + u + '" download="' + esc(name) + "." + v.ext + '">⬇ Download video</a></div>' +
+            (v.ext !== "mp4" ? '<p class="small" style="color:var(--clay);margin-top:6px">This browser saved a WebM video. Instagram prefers MP4; for MP4, make it in Chrome (version 126 or newer) or Safari.</p>' : "");
+          $("#stdrive").disabled = false;
+        }).catch(function (e) { b.disabled = false; b.textContent = "🎬 Make the video"; toast(e.message); });
+      };
+      $("#stdrive").onclick = function () {
+        var b = this; b.disabled = true; var msg = $("#stdrivemsg");
+        files().then(function (fs) {
+          if (!fs.length) throw new Error("Make the video first");
+          var i = 0, last = null;
+          return fs.reduce(function (pr, f) { return pr.then(function () { msg.textContent = "Saving " + (++i) + " of " + fs.length + "…"; return blobToDataUrl(f.blob).then(function (d) { return api("studioSave", { piece: name, file: f.name, data: d }); }).then(function (r) { if (!r.ok) throw new Error(r.message); last = r; }); }); }, Promise.resolve()).then(function () { return last; });
+        }).then(function (r) { st.folderUrl = r.folderUrl; stSave(); b.disabled = false; msg.innerHTML = 'Saved ✓ <a href="' + esc(safeUrl(r.folderUrl)) + '" target="_blank" rel="noopener">Open folder ↗</a>'; S.mkt && (S.mkt.libStale = true); })
+          .catch(function (e) { b.disabled = false; msg.textContent = ""; toast(e.message); });
+      };
+      $("#stcal").onclick = function () {
+        var b = this, d = $("#stdate").value; if (!d) { toast("Pick a date"); return; } b.disabled = true;
+        var fmtName = stFmt(st.fmt)[1], audName = ST_AUD.filter(function (a) { return a[0] === st.aud; })[0][1];
+        api("studioAddPost", { date: d, channel: $("#stch").value, audience: audName, format: fmtName, theme: stBranch(st)[1], topic: (c.title ? c.title + " — " : "") + (st.topic || ""), folderUrl: st.folderUrl || "" })
+          .then(function (r) { if (!r.ok) throw new Error(r.message); S.mkt = null; b.textContent = "Added ✓"; toast("Added to the calendar"); }).catch(function (e) { b.disabled = false; toast(e.message); });
+      };
+      $("#stnew").onclick = function () { if (!confirm("Start a new post? This draft will be cleared.")) return; S.st = { step: 1, aud: st.aud, branch: st.branch, topic: "", fmt: st.fmt, lang: st.lang, notes: "", theme: st.theme, event: "", content: null }; stSave(); marketingView("create"); };
+    }
   }
 
   /* Calendar: one week at a time, each post with its status and live link */

@@ -124,7 +124,12 @@ var API = {
   mktSetPost:    { run: mktSetPost_, admin: true },
   mktSaveSeed:   { run: mktSaveSeed_, admin: true },
   mktSaveSignup: { run: mktSaveSignup_, admin: true },
-  mktDeleteSignup: { run: mktDeleteSignup_, admin: true }
+  mktDeleteSignup: { run: mktDeleteSignup_, admin: true },
+  studioStatus:  { run: studioStatus_, admin: true },
+  studioSetKey:  { run: studioSetKey_, admin: true },
+  studioWrite:   { run: studioWrite_, admin: true },
+  studioSave:    { run: studioSave_, admin: true },
+  studioAddPost: { run: studioAddPost_, admin: true }
 };
 
 /* ───────────────────────── Auth ───────────────────────── */
@@ -1058,6 +1063,73 @@ function mktDeleteSignup_(b, s) {                          // a parent asked to 
   } finally { lock.releaseLock(); }
   audit_(s.u, 'signup-delete', String(b.id));
   return { ok: true, signups: signupRows_() };
+}
+
+
+/* ── Content Studio (v8.2) ── admin only. Gemini text on the free API tier (key in Script property GEMINI_API_KEY, never sent to
+ *  the browser); finished images/videos saved to Drive under "06 Ready to Post/Studio/<piece>"; posts appended to the calendar. */
+function studioStatus_(b, s) {
+  var p = PropertiesService.getScriptProperties();
+  return { ok: true, hasKey: !!p.getProperty('GEMINI_API_KEY'), model: p.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash' };
+}
+function studioSetKey_(b, s) {
+  var k = String(b.key || '').trim();
+  if (k && !/^[A-Za-z0-9_\-]{20,80}$/.test(k)) return { ok: false, message: 'That doesn\'t look like a Gemini API key.' };
+  var p = PropertiesService.getScriptProperties();
+  if (k) p.setProperty('GEMINI_API_KEY', k); else p.deleteProperty('GEMINI_API_KEY');
+  audit_(s.u, 'studio-key', k ? 'set' : 'removed');
+  return { ok: true, hasKey: !!k };
+}
+function studioWrite_(b, s) {
+  var p = PropertiesService.getScriptProperties(), key = p.getProperty('GEMINI_API_KEY');
+  if (!key) return { ok: false, message: 'Add a Gemini API key first (Settings in the Create screen), or use “Copy prompt”.' };
+  var prompt = String(b.prompt || '').slice(0, 20000);
+  if (!prompt) return { ok: false, message: 'Nothing to send.' };
+  var model = p.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash';
+  var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.8 } })
+  });
+  var code = res.getResponseCode(), body = {};
+  try { body = JSON.parse(res.getContentText()); } catch (x) {}
+  if (code === 429) return { ok: false, message: 'Gemini\'s free limit is used up for the moment. Try again in a minute, or use “Copy prompt”.' };
+  if (code !== 200) return { ok: false, message: 'Gemini said: ' + String((body.error && body.error.message) || code).slice(0, 200) };
+  var text = (((body.candidates || [])[0] || {}).content || { parts: [] }).parts.map(function (x) { return x.text || ''; }).join('');
+  audit_(s.u, 'studio-write', String(b.topic || '').slice(0, 60));
+  return { ok: true, text: text };
+}
+function studioFolder_(name) {
+  var root = mktFolder_(); if (!root) throw new Error('Marketing folder not found.');
+  var sub = function (parent, n) { var it = parent.getFoldersByName(n); while (it.hasNext()) { var f = it.next(); if (!f.isTrashed()) return f; } return parent.createFolder(n); };
+  return sub(sub(sub(root, '06 Ready to Post'), 'Studio'), name);
+}
+function studioSave_(b, s) {
+  var name = String(b.piece || '').replace(/[^\w \-().,&']/g, '').trim().slice(0, 80) || 'Untitled';
+  var file = String(b.file || '').replace(/[^\w \-().]/g, '').trim().slice(0, 80);
+  var m = String(b.data || '').match(/^data:(image\/png|image\/jpeg|video\/mp4|video\/webm);base64,([A-Za-z0-9+\/=]+)$/);
+  if (!m || !file) return { ok: false, message: 'Nothing to save.' };
+  if (m[2].length > 40 * 1024 * 1024) return { ok: false, message: 'That file is too large to save here.' };
+  var folder = studioFolder_(name);
+  var old = folder.getFilesByName(file); while (old.hasNext()) old.next().setTrashed(true);
+  var f = folder.createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], file));
+  try { CacheService.getScriptCache().remove('mkt_lib2'); } catch (x) {}
+  return { ok: true, url: f.getUrl(), folderUrl: folder.getUrl() };
+}
+function studioAddPost_(b, s) {
+  var ss = mktCalendar_(), sh = ss && ss.getSheetByName(MKT_CAL_SHEET);
+  if (!sh) return { ok: false, message: 'The content calendar could not be found.' };
+  var d = String(b.date || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return { ok: false, message: 'Pick a date.' };
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), row = head.map(function () { return ''; });
+  var dt = new Date(d + 'T12:00:00'), wk = new Date(dt); wk.setDate(dt.getDate() - ((dt.getDay() + 6) % 7));
+  var put = function (h, v) { var i = head.indexOf(h); if (i >= 0) row[i] = v; };
+  put('Week', ''); put('Week of', wk); put('Date', dt); put('Day', Utilities.formatDate(dt, tz_(), 'EEE'));
+  put('Campaign', String(b.campaign || 'Studio').slice(0, 60)); put('Theme', String(b.theme || '').slice(0, 60));
+  put('Channel', String(b.channel || 'Instagram').slice(0, 30)); put('Audience', String(b.audience || '').slice(0, 30));
+  put('Format', String(b.format || '').slice(0, 30)); put('Topic / hook', String(b.topic || '').slice(0, 200));
+  put('Source file in this repository', String(b.folderUrl || '').slice(0, 300)); put('Owner', s.u);
+  put('Nidhi approval', 'Required'); put('Status', 'Designed'); put('Live link', '');
+  sh.appendRow(row);
+  return { ok: true };
 }
 
 /* ── sheet rows ── */
