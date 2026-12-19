@@ -93,6 +93,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.2}
 .btn.o{border-color:var(--line);background:#fff;color:var(--ink)}
 .btn.o:hover{border-color:var(--ink)}
 .btn.g{background:#25D366;color:#fff}
+.btn.q{background:transparent;color:var(--ink-2);border:1.5px solid transparent}.btn.q:hover{background:var(--paper-2)}
 .btn.sm{padding:7px 13px;font-size:13.5px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
@@ -170,6 +171,60 @@ mark{background:#FFE9A8;padding:0 2px;border-radius:3px}
 .ftype{flex:none;min-width:46px;height:36px;padding:0 6px;border-radius:10px;background:var(--paper-2);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;color:var(--ink-2);letter-spacing:.02em}
 .sub3{font-family:var(--sans);font-size:14px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);margin:18px 2px 8px}
 
+
+/* apps */
+.appsw-wrap{position:relative}
+.appsw{display:flex;align-items:center;gap:10px;padding:7px 12px 7px 7px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font-weight:700;text-align:left}
+.appsw:hover{border-color:var(--clay)}
+.appnm{display:flex;flex-direction:column;line-height:1.1;font-size:16px}.appnm small{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);font-weight:700}
+.caret{color:var(--ink-2);font-size:12px;margin-left:auto}
+.appdot{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;color:#fff;flex:none}.appdot svg{width:19px;height:19px}
+.appdot.practice{background:#4D7A2E}.appdot.sales{background:#2F6F8F}.appdot.marketing{background:#CB5521}
+.appdot.big{width:56px;height:56px;border-radius:16px}.appdot.big svg{width:30px;height:30px}
+.appmenu{position:absolute;z-index:60;top:calc(100% + 6px);left:0;width:300px;max-width:calc(100vw - 24px);background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.14);padding:6px}
+.appmenu a{display:flex;gap:12px;align-items:center;padding:10px;border-radius:12px;text-decoration:none;color:var(--ink)}
+.appmenu a:hover,.appmenu a.on{background:var(--paper-2)}
+.appmenu b{display:block;font-size:15px}.appmenu small{display:block;font-size:12.5px;color:var(--ink-2)}
+.appmenu a.all{justify-content:center;font-size:13px;color:var(--ink-2);border-top:1px solid var(--line);border-radius:0 0 12px 12px;margin-top:4px}
+.side .appsw-wrap{margin:0 2px 16px}.side .appsw{width:100%}
+.top .brand.mini img{width:32px;height:32px}.top .brand.mini{display:flex!important}
+.top .appsw{padding:5px 10px 5px 5px}.top .appdot{width:30px;height:30px}.top .appnm{font-size:15px}
+@media(min-width:900px){.top{display:none}}
+.navl{display:flex;flex-direction:column;gap:4px}
+.apphome{max-width:820px;margin:4vh auto 0}
+.apptiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:8px}
+.apptile{display:flex;flex-direction:column;gap:8px;padding:22px;border-radius:20px;background:#fff;border:1.5px solid var(--line);text-decoration:none;color:var(--ink);transition:transform .15s,box-shadow .15s}
+.apptile:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.08)}
+.apptile b{font-family:var(--serif);font-weight:400;font-size:28px;margin-top:6px}.apptile span{color:var(--ink-2)}.apptile .go{margin-top:auto;font-weight:700;color:var(--clay)}
+.apptile.sales .go{color:#2F6F8F}.apptile.practice .go{color:#4D7A2E}
+/* sales */
+.kanban.sales{grid-auto-columns:minmax(220px,1fr)}
+.kact{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.kact .btn{padding:5px 10px;font-size:12.5px}
+.kempty{font-size:13px;color:var(--ink-2);text-align:center;padding:18px 0;border:1.5px dashed var(--line);border-radius:12px}
+.card.fu{margin-bottom:10px}
+/* marketing */
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.gtile{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--ink)}
+.gimg{position:relative;display:block;aspect-ratio:4/5;border-radius:14px;overflow:hidden;background:var(--paper-2);border:1px solid var(--line)}
+.gimg img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .2s}.gtile:hover img{transform:scale(1.04)}
+.gbadge{position:absolute;left:8px;bottom:8px;background:rgba(43,38,34,.78);color:#fff;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px}
+.gt{font-weight:600;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.gs{font-size:12px;color:var(--ink-2)}
+.wknav{margin:10px 0 6px}.prog{height:8px;background:var(--paper-2);border-radius:99px;overflow:hidden}.prog span{display:block;height:100%;background:var(--leaf);border-radius:99px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{background:var(--paper-2);border-radius:14px;padding:8px;min-height:180px;display:flex;flex-direction:column;gap:6px}
+.day.today{background:var(--clay-soft);outline:2px solid var(--clay)}
+.dh{font-size:13px;color:var(--ink-2);padding:2px 4px}.dh b{color:var(--ink)}
+.post{display:flex;flex-direction:column;gap:3px;text-align:left;background:#fff;border-radius:10px;padding:8px 9px;border-left:4px solid #B9AFA6;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.post:hover{box-shadow:0 3px 10px rgba(0,0,0,.1)}
+.pch{font-size:11.5px;color:var(--ink-2);font-weight:600}.ptp{font-size:13px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pst{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2)}
+.post.st-drafted,.post.st-approved{border-left-color:var(--warn)}.post.st-designed{border-left-color:#2F6F8F}.post.st-posted{border-left-color:var(--leaf)}.post.st-posted .pst{color:var(--leaf)}
+.post.st-skipped{opacity:.55}.post.over{border-left-color:var(--bad)}.post.over .pst{color:var(--bad)}
+@media(max-width:899px){.week{grid-template-columns:1fr}.day{min-height:0}.day.empty{padding:6px 10px;flex-direction:row}}
+.ideabox textarea{width:100%;border:0;resize:vertical;font-size:17px;background:transparent;outline:none}
+.ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.idea{background:#FFF8E7;border:1px solid #F1E2B8;border-radius:16px;padding:14px;display:flex;flex-direction:column}
+.idea p{font-size:16px;font-weight:600;line-height:1.4;margin-bottom:6px}.idea .btns{margin-top:auto!important;padding-top:10px}.idea.used{background:#fff;border-color:var(--line);opacity:.75}
 /* content studio */
 .ststeps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 14px}
 .stp{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 6px;border-radius:12px;background:#fff;border:1.5px solid var(--line);font-weight:600;font-size:14px;color:var(--ink-2)}
@@ -262,6 +317,13 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   function statusPill(s) { var c = s === "Verified" ? "ok" : s === "Problem" ? "bad" : "wait"; return '<span class="pill ' + c + '">' + esc(s || "To verify") + "</span>"; }
   function isAdmin() { return S.user && S.user.role === "admin"; }
   var ICON = {
+    sales: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/></svg>',
+    followups: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
+    talks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>',
+    create: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
+    gallery: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>',
+    plan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18M8 14h2M14 14h2M8 18h2"/></svg>',
+    ideas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>',
     today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>',
     bookings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
     families: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3.5"/><path d="M2.5 20c.7-3.6 3.4-5.5 6.5-5.5s5.8 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.3.2 4 1.8 4.5 4.5"/></svg>',
@@ -308,7 +370,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   function strip(d) { var x = Object.assign({}, d); delete x.now; return x; }
   function signOut(silent) {
     if (!silent && S.token) api("logout").catch(function () {});
-    S.token = null; S.user = null; S.d = null; S.cache = {}; S.prefetched = false; S.crm = null; S.sRes = null; S.mkt = null;
+    S.token = null; S.user = null; S.d = null; S.cache = {}; S.prefetched = false; S.crm = null; S.sRes = null; S.mkt = null; S.sch = null;
     try { [localStorage, sessionStorage].forEach(function (x) { ["sam_admin_t", "sam_admin_u", "sam_admin_d"].forEach(function (k) { x.removeItem(k); }); }); } catch (e) {}
     if (!silent) location.hash = "";
     route();
@@ -370,37 +432,74 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       st.setItem("sam_admin_t", r.token); st.setItem("sam_admin_u", JSON.stringify(r.user));
       if (r.data && r.data.ok) { S.d = r.data; st.setItem("sam_admin_d", JSON.stringify(r.data)); }
     } catch (e) { if (r.data && r.data.ok) S.d = r.data; }
-    if (!location.hash || /reset=/.test(location.hash)) location.hash = "#today"; else route();
+    if (!location.hash || /reset=/.test(location.hash)) location.hash = "#apps"; else route();
   }
 
-  /* ── app shell ── */
-  function navItems(full) {
+  /* ── app shell: three apps — Practice, Sales, Marketing — chosen top left ── */
+  var APPS = {
+    practice: { name: "Practice", sub: "Sessions, clients and bookings", home: "today", icon: "families" },
+    sales: { name: "Sales", sub: "Schools, follow-ups, talks and enquiries", home: "sales", icon: "sales" },
+    marketing: { name: "Marketing", sub: "Make posts and Reels, plan, collect ideas", home: "create", icon: "create" }
+  };
+  var APP_OF = { today: "practice", families: "practice", pipeline: "practice", bookings: "practice", transcripts: "practice", tofile: "practice", availability: "practice", templates: "practice", users: "practice", drivecheck: "practice", search: "practice", more: "practice",
+    sales: "sales", schools: "sales", followups: "sales", talks: "sales", enquiries: "sales",
+    create: "marketing", gallery: "marketing", plan: "marketing", ideas: "marketing" };
+  function appList() { return ["practice", "sales"].concat(isAdmin() ? ["marketing"] : []); }
+  function curApp(cur) {
+    var a = APP_OF[cur] || S.app; if (!a) { try { a = localStorage.getItem("sam_app"); } catch (e) {} }
+    return appList().indexOf(a) >= 0 ? a : "practice";
+  }
+  function navItems(full, app) {
+    app = app || curApp();
+    if (app === "sales") return [["sales", "Pipeline"], ["followups", "Follow-ups"]].concat(isAdmin() ? [["talks", "Talks"]] : [], [["enquiries", "Enquiries"]]);
+    if (app === "marketing") return [["create", "Create"], ["gallery", "Ready to post"], ["plan", "Calendar"], ["ideas", "Ideas"]];
     var items = [["today", "Today"], ["families", "Clients"]];
-    if (full) items.push(["pipeline", "Pipeline"], ["schools", "Schools"]);
-    if (full && isAdmin()) items.push(["marketing", "Marketing"]);
+    if (full) items.push(["pipeline", "Client pipeline"]);
     items.push(["bookings", "Bookings"]);
     if (isAdmin()) items.push(["transcripts", "Transcripts"]);
-    if (!full) { items.push(["more", "More"]); return items; }
+    if (!full) { items.push(["more", "More"]); return items.filter(function (i) { return i[0] !== "transcripts"; }); }
     items.push(["search", "Search"]);
     if (isAdmin()) items.push(["tofile", "To file"]);
-    items.push(["availability", "Availability"], ["enquiries", "School enquiries"]);
+    items.push(["availability", "Availability"]);
     if (isAdmin()) items.push(["templates", "Message templates"], ["users", "Users"], ["drivecheck", "Drive check"]);
     return items;
   }
-  var MORE = ["more", "pipeline", "schools", "marketing", "search", "tofile", "availability", "enquiries", "templates", "users", "drivecheck"];
-  function nav(cur, full) {
-    return navItems(full).map(function (i) {
-      var on = cur === i[0] || (!full && i[0] === "more" && MORE.indexOf(cur) >= 0);
+  var MORE = ["more", "pipeline", "transcripts", "search", "tofile", "availability", "templates", "users", "drivecheck"];
+  function nav(cur, full, app) {
+    return navItems(full, app).map(function (i) {
+      var on = cur === i[0] || (!full && i[0] === "more" && MORE.indexOf(cur) >= 0) || (cur === "school" && i[0] === "sales");
       return '<a href="#' + i[0] + '" class="' + (on ? "on" : "") + '">' + ICON[i[0]] + "<span>" + i[1] + "</span></a>"; }).join("");
   }
+  function appSwitch(app) {
+    var a = APPS[app];
+    return '<div class="appsw-wrap"><button class="appsw" data-act="apps" aria-haspopup="true" aria-expanded="false"><span class="appdot ' + app + '">' + ICON[a.icon] + '</span><span class="appnm"><small>App</small>' + a.name + '</span><span class="caret">▾</span></button>' +
+      '<div class="appmenu" hidden>' + appList().map(function (k) {
+        return '<a href="#' + APPS[k].home + '" class="' + (k === app ? "on" : "") + '"><span class="appdot ' + k + '">' + ICON[APPS[k].icon] + '</span><span><b>' + APPS[k].name + "</b><small>" + APPS[k].sub + "</small></span></a>";
+      }).join("") + '<a href="#apps" class="all">All apps</a></div></div>';
+  }
   function shell(cur, inner) {
-    var brand = '<a class="brand" href="#today"><img src="../blog/assets/mark.webp" alt="" /><span><b>Samhithe</b><span>ADMIN</span></span></a>';
-    root.innerHTML = '<div class="shell"><aside class="side">' + brand + nav(cur, true) +
+    var app = curApp(cur); S.app = app; try { localStorage.setItem("sam_app", app); } catch (e) {}
+    var mark = '<a class="brand" href="#apps"><img src="../blog/assets/mark.webp" alt="Samhithe" /><span><b>Samhithe</b><span>ADMIN</span></span></a>';
+    var bn = navItems(false, app);
+    root.innerHTML = '<div class="shell app-' + app + '"><aside class="side">' + mark + appSwitch(app) + '<div class="navl">' + nav(cur, true, app) + "</div>" +
       '<div class="foot">Signed in as <b>' + esc(S.user.name) + '</b><br><button class="linkbtn" data-act="pw">Change password</button> · <button class="linkbtn" data-act="out">Sign out</button></div></aside>' +
-      '<div><header class="top">' + brand + '<span class="sp"></span><a class="btn o sm" href="#search" aria-label="Search">' + ICON.search.replace("<svg", '<svg width="18" height="18"') + '</a><span class="who">' + esc(first(S.user.name)) + '</span><button class="btn o sm" data-act="out">Sign out</button></header>' +
-      '<main class="main" id="main">' + inner + '</main></div></div><nav class="bnav" style="grid-template-columns:repeat(' + navItems(false).length + ',1fr)">' + nav(cur, false) + "</nav>";
+      '<div><header class="top"><a class="brand mini" href="#apps"><img src="../blog/assets/mark.webp" alt="Samhithe" /></a>' + appSwitch(app) + '<span class="sp"></span>' +
+      (app === "practice" ? '<a class="btn o sm" href="#search" aria-label="Search">' + ICON.search.replace("<svg", '<svg width="18" height="18"') + "</a>" : "") + '<button class="btn o sm" data-act="out">Sign out</button></header>' +
+      '<main class="main" id="main">' + inner + '</main></div></div><nav class="bnav" style="grid-template-columns:repeat(' + bn.length + ',1fr)">' + nav(cur, false, app) + "</nav>";
     [].forEach.call(root.querySelectorAll('[data-act="out"]'), function (b) { b.onclick = function () { signOut(); }; });
     [].forEach.call(root.querySelectorAll('[data-act="pw"]'), function (b) { b.onclick = changePw; });
+    [].forEach.call(root.querySelectorAll('[data-act="apps"]'), function (b) {
+      b.onclick = function (e) { e.stopPropagation(); var m = b.nextElementSibling, open = m.hidden; root.querySelectorAll(".appmenu").forEach(function (x) { x.hidden = true; }); m.hidden = !open; b.setAttribute("aria-expanded", open ? "true" : "false"); };
+    });
+    if (!S.appDocClick) { S.appDocClick = true; document.addEventListener("click", function (e) { if (!e.target.closest || !e.target.closest(".appsw-wrap")) document.querySelectorAll(".appmenu").forEach(function (x) { x.hidden = true; }); }); }
+  }
+  /* the first screen after sign-in: pick an app */
+  function appsView() {
+    var h = new Date().getHours(), hi = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+    shell("apps", '<div class="apphome"><h1 class="h1">' + hi + ", " + esc(first(S.user.name)) + '</h1><p class="sub">What are you working on?</p><div class="apptiles">' + appList().map(function (k) {
+      var a = APPS[k]; return '<a class="apptile ' + k + '" href="#' + a.home + '"><span class="appdot big ' + k + '">' + ICON[a.icon] + "</span><b>" + a.name + "</b><span>" + a.sub + '</span><span class="go">Open →</span></a>';
+    }).join("") + "</div></div>");
+    root.querySelector(".bnav").style.display = "none";
   }
   function loading(cur) { shell(cur, '<div class="spin"></div>'); }
   function fail(cur, e) { shell(cur, '<div class="err">' + esc(e.message || e) + '</div><p style="margin-top:12px"><button class="btn o" onclick="location.reload()">Try again</button></p>'); }
@@ -858,7 +957,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
 
   /* ── More ── */
   function moreView() {
-    var items = navItems(true).filter(function (i) { return MORE.indexOf(i[0]) >= 0; });
+    var items = navItems(true, "practice").filter(function (i) { return MORE.indexOf(i[0]) >= 0; });
     shell("more", '<h1 class="h1">More</h1><p class="sub">Signed in as ' + esc(S.user.name) + " (" + esc(S.user.role) + ")</p>" +
       '<div class="menu">' + items.map(function (i) { return '<a class="item" href="#' + i[0] + '">' + ICON[i[0]] + '<span class="grow t">' + i[1] + "</span><span class=\"muted\">›</span></a>"; }).join("") +
       '<a class="item" href="../booking/" target="_blank" rel="noopener">' + ICON.bookings + '<span class="grow t">Open the public booking page</span><span class="muted">↗</span></a></div>' +
@@ -1267,20 +1366,6 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   }
 
   /* ── Schools ── */
-  function schoolsView() {
-    loading("schools");
-    api("schools").then(function (r) {
-      if (!r.ok) throw new Error(r.message);
-      var html = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Schools</h1><p class="sub" style="margin-bottom:8px">Partner schools and preschools: contacts, workshops, invoices and documents.</p></div><button class="btn p sm" id="ns">+ Add school</button></div>';
-      var td = today10();
-      html += r.schools.length ? r.schools.sort(function (a, b) { return a.name < b.name ? -1 : 1; }).map(function (s) {
-        return '<a class="item" href="#school/' + esc(s.key) + '"><div class="grow"><div class="t">' + esc(s.name) + '</div><div class="s">' + esc(s.status) + (s.city ? " · " + esc(s.city) : "") + " · " + s.workshops + " workshop" + (s.workshops === 1 ? "" : "s") +
-          (s.outstanding ? " · ₹" + s.outstanding.toLocaleString("en-IN") + " outstanding" : "") + "</div></div>" + (s.followUp ? '<span class="pill ' + (s.followUp <= td ? "bad" : "n") + '">Follow up ' + ymdLabel(s.followUp) + "</span>" : "") + "</a>";
-      }).join("") : '<p class="empty">No schools yet. Add one, or turn a school enquiry into a school (More → School enquiries).</p>';
-      shell("schools", html);
-      $("#ns").onclick = function () { schoolForm(null); };
-    }).catch(function (e) { fail("schools", e); });
-  }
   function schoolForm(sc) {
     sc = sc || { contacts: [], status: "Lead" };
     var contacts = (sc.contacts && sc.contacts.length ? sc.contacts : [{}]).concat([{}]);
@@ -1327,7 +1412,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       if (!r.ok) throw new Error(r.message);
       var sc = r.school, td = today10();
       function draw() {
-        var html = '<a class="back" href="#schools">← Schools</a><div class="row" style="flex-wrap:wrap;align-items:flex-end"><div class="grow"><h1 class="h1">' + esc(sc.name) + '</h1><p class="sub" style="margin-bottom:6px">' +
+        var html = '<a class="back" href="#sales">← Schools pipeline</a><div class="row" style="flex-wrap:wrap;align-items:flex-end"><div class="grow"><h1 class="h1">' + esc(sc.name) + '</h1><p class="sub" style="margin-bottom:6px">' +
           [sc.type, sc.city, sc.since ? "partner since " + ymdLabel(sc.since) : ""].filter(String).map(esc).join(" · ") + "</p></div>" +
           '<div class="btns">' + (isAdmin() ? '<button class="btn o sm" id="up">Upload</button>' : "") + '<button class="btn o sm" id="ed">Edit</button><button class="btn p sm" id="aw">+ Log workshop</button></div></div>' +
           '<div class="grid three" style="margin-top:12px"><div class="card stat"><b>' + esc(sc.status) + '</b><span>Status</span></div><div class="card stat"><b>' + r.workshops.length + '</b><span>Workshops · ' + r.workshops.reduce(function (a, w) { return a + w.teachers; }, 0) + ' people reached</span></div>' +
@@ -1455,24 +1540,6 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   function addDays(ymd, n) { var d = new Date(ymd + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
   var POST_PILL = { Planned: "n", Drafted: "wait", Approved: "wait", Designed: "wait", Posted: "ok", Skipped: "bad" };
 
-  function marketingView(tab) {
-    tab = tab || S.mktTab || "create"; S.mktTab = tab;
-    loading("marketing");
-    mktLoad().then(function (m) {
-      var tabs = [["create", "✨ Create"], ["calendar", "Calendar"], ["library", "Library"], ["seeds", "Seed bank"], ["leads", "Leads & talks"]];
-      var head = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Marketing</h1><p class="sub" style="margin-bottom:4px">Make posts and Reels, plan the calendar, and keep track of the schools and parents we reach.</p></div>' +
-        '<button class="btn o sm" id="mr">Refresh</button></div>' +
-        '<div class="chips">' + tabs.map(function (t) { return '<a class="chip' + (t[0] === tab ? " on" : "") + '" href="#marketing/' + t[0] + '" style="text-decoration:none">' + t[1] + "</a>"; }).join("") + "</div>";
-      var body = tab === "create" ? studioHtml(m) : tab === "library" ? mktLibraryHtml(m) : tab === "seeds" ? mktSeedsHtml(m) : tab === "leads" ? mktLeadsHtml(m) : mktCalendarHtml(m);
-      shell("marketing", head + '<div id="mb">' + body + "</div>");
-      $("#mr").onclick = function () { S.mkt = null; marketingView(tab); };
-      if (tab === "create") studioWire(m);
-      if (tab === "calendar") mktCalendarWire(m);
-      if (tab === "library") mktLibraryWire();
-      if (tab === "seeds") mktSeedsWire(m);
-      if (tab === "leads") mktLeadsWire(m);
-    }).catch(function (e) { fail("marketing", e); });
-  }
 
   /* ── Content Studio (v8.2): Nidhi picks what to say → Gemini writes → branded images and a Reel are made right here ── */
   var ST_AUD = [["parents", "Parents"], ["teachers", "Teachers"], ["principals", "Principals & owners"]];
@@ -1736,11 +1803,11 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       '<li><a class="btn o sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Open Gemini ↗</a> <span class="small muted">signed in as nidhi@samhithe.in, paste, and send</span></li>' +
       '<li>Copy Gemini\'s whole answer and paste it here:</li></ol>' +
       '<textarea id="streply" rows="6" placeholder="Paste Gemini\'s answer here…" style="width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:var(--paper)"></textarea>' +
-      '<div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn g sm" data-step="1">← Back</button><button class="btn p" id="stuse">Use this →</button></div>' +
+      '<div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn q sm" data-step="1">← Back</button><button class="btn p" id="stuse">Use this →</button></div>' +
       '<details style="margin-top:14px"><summary class="small muted">See the prompt</summary><pre class="stpre">' + esc(stPrompt(st)) + "</pre></details></div>";
     if (st.content) html += '<div class="card"><p class="small">You already have a draft: <b>' + esc(st.content.title || "Untitled") + '</b>. <button class="btn o sm" data-step="3">Keep it and go to Design →</button></p></div>';
     html += '<details class="card"><summary style="font-weight:600">Settings: write automatically (optional)</summary><p class="small muted" style="margin:8px 0">With a free Gemini API key from Google AI Studio, the “Write it for me” button writes without copy-paste. It uses Google\'s free tier. Google may use free-tier prompts to improve its products, so never put a family\'s details in the topic or notes.</p>' +
-      '<div class="row" style="flex-wrap:wrap"><input id="stkey" type="password" autocomplete="off" placeholder="' + (auto ? "A key is saved. Paste a new one to replace it" : "Paste the API key") + '" style="flex:1;min-width:220px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper)" /><button class="btn o sm" id="stsavekey">Save key</button>' + (auto ? '<button class="btn g sm" id="stdelkey">Remove</button>' : "") + "</div></details>";
+      '<div class="row" style="flex-wrap:wrap"><input id="stkey" type="password" autocomplete="off" placeholder="' + (auto ? "A key is saved. Paste a new one to replace it" : "Paste the API key") + '" style="flex:1;min-width:220px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper)" /><button class="btn o sm" id="stsavekey">Save key</button>' + (auto ? '<button class="btn q sm" id="stdelkey">Remove</button>' : "") + "</div></details>";
     return html;
   }
   function stDesignHtml(st) {
@@ -1749,13 +1816,13 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       '<div class="stprev" id="stprev"></div>' +
       '<p class="small muted" style="margin-top:8px">Change any words below and the design updates.</p></div>';
     html += '<div class="card"><p class="sub3" style="margin-top:0">Picture (optional)</p><p class="small muted">Copy this, paste it into Gemini, download the picture it makes, then add it here. It goes on the first ' + (st.fmt === "poster" ? "part of the poster" : "slide") + '.</p>' +
-      '<div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn o sm" id="stimgp">Copy picture prompt</button><a class="btn o sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Open Gemini ↗</a><label class="btn p sm" style="cursor:pointer">Add picture<input type="file" id="stimg" accept="image/*" hidden /></label>' + (st.img ? '<button class="btn g sm" id="stimgx">Remove picture</button>' : "") + "</div>" +
+      '<div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn o sm" id="stimgp">Copy picture prompt</button><a class="btn o sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Open Gemini ↗</a><label class="btn p sm" style="cursor:pointer">Add picture<input type="file" id="stimg" accept="image/*" hidden /></label>' + (st.img ? '<button class="btn q sm" id="stimgx">Remove picture</button>' : "") + "</div>" +
       (st.fmt === "reel" ? '<p class="small muted" style="margin-top:12px">Want a moving clip too? <button class="btn o sm" id="stvidp">Copy video-clip prompt</button> Gemini can make a short clip you can add in Instagram\'s editor before or after this Reel.</p>' : "") + "</div>";
     html += '<div class="card"><p class="sub3" style="margin-top:0">Words</p>' + c.slides.map(function (s, i) {
       return '<div class="stedit" data-i="' + i + '"><div class="small muted" style="font-weight:700">' + (st.fmt === "poster" ? (i ? "Point " + i : "Title") : "Slide " + (i + 1)) + '</div><input data-f="label" value="' + esc(s.label) + '" placeholder="Tag" /><input data-f="headline" value="' + esc(s.headline) + '" placeholder="Headline" /><textarea data-f="body" rows="2" placeholder="Text">' + esc(s.body) + "</textarea>" +
-        (c.slides.length > 1 ? '<button class="btn g sm" data-del="' + i + '">Remove</button>' : "") + "</div>";
+        (c.slides.length > 1 ? '<button class="btn q sm" data-del="' + i + '">Remove</button>' : "") + "</div>";
     }).join("") + '<div class="stedit"><div class="small muted" style="font-weight:700">Closing line</div><input id="stcta" value="' + esc(c.cta) + '" placeholder="Want to talk it through?" /></div>' +
-      '<div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn g sm" data-step="2">← Back</button><button class="btn p" data-step="4">Next: get the files →</button></div></div>';
+      '<div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn q sm" data-step="2">← Back</button><button class="btn p" data-step="4">Next: get the files →</button></div></div>';
     return html;
   }
   function stPostHtml(st, m) {
@@ -1768,21 +1835,21 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
     html += '<div class="card"><div class="row"><p class="sub3 grow" style="margin:0">Caption</p><button class="btn o sm" id="stcap">Copy caption</button></div><pre class="stpre" style="white-space:pre-wrap">' + esc(caption) + "</pre>" +
       (c.whatsapp ? '<div class="row" style="margin-top:12px"><p class="sub3 grow" style="margin:0">WhatsApp message</p><button class="btn o sm" id="stwa">Copy</button></div><pre class="stpre" style="white-space:pre-wrap">' + esc(c.whatsapp) + "</pre>" : "") + "</div>";
     html += '<div class="card"><p class="sub3" style="margin-top:0">Put it on the calendar</p><div class="row" style="flex-wrap:wrap"><input type="date" id="stdate" value="' + esc((m && m.today) || "") + '" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper)" />' +
-      '<select id="stch" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper)"><option>Instagram</option><option>Facebook</option><option>Instagram + Facebook</option><option>WhatsApp</option><option>Print</option></select><button class="btn p sm" id="stcal">Add to calendar</button></div>' +
+      '<select id="stch" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper)"><option>Instagram</option><option>Facebook</option><option>Instagram + Facebook</option><option>WhatsApp</option><option>Print</option></select>' + '<button class="btn p sm" id="stcal">' + (st.calRow ? "Mark it Designed on the calendar" : "Add to calendar") + '</button></div>' +
       '<p class="small muted" style="margin-top:8px">It goes in as “Designed” and still needs your OK before posting.</p></div>' +
-      '<div class="row" style="justify-content:space-between"><button class="btn g sm" data-step="3">← Back to design</button><button class="btn o sm" id="stnew">Start a new post</button></div>';
+      '<div class="row" style="justify-content:space-between"><button class="btn q sm" data-step="3">← Back to design</button><button class="btn o sm" id="stnew">Start a new post</button></div>';
     return html;
   }
 
   function studioWire(m) {
     var st = stState(), box = $("#mb");
-    if (!S.stStatus) api("studioStatus").then(function (r) { if (r.ok) { S.stStatus = r; if ($("#streply") && r.hasKey && !$("#stauto")) marketingView("create"); } }).catch(function () {});
-    var go = function (n) { st.step = n; stSave(); marketingView("create"); window.scrollTo(0, 0); };
+    if (!S.stStatus) api("studioStatus").then(function (r) { if (r.ok) { S.stStatus = r; if ($("#streply") && r.hasKey && !$("#stauto")) createView(); } }).catch(function () {});
+    var go = function (n) { st.step = n; stSave(); createView(); window.scrollTo(0, 0); };
     [].forEach.call(box.querySelectorAll("[data-step]"), function (b) { b.onclick = function () { var n = +b.dataset.step; if (n === 2 && $("#sttopic")) st.topic = $("#sttopic").value.trim(); go(n); }; });
     if ($("#sttopic")) {
       var keep = function () { st.topic = $("#sttopic").value.trim(); if ($("#stnotes")) st.notes = $("#stnotes").value.trim(); if ($("#stevent")) st.event = $("#stevent").value.trim(); stSave(); };
       [["aud", function (v) { st.aud = v; st.branch = ST_BRANCH[v][0][0]; }], ["branch", function (v) { st.branch = v; }], ["fmt", function (v) { st.fmt = v; }], ["lang", function (v) { st.lang = v; }]].forEach(function (p) {
-        [].forEach.call(box.querySelectorAll("[data-" + p[0] + "]"), function (b) { b.onclick = function () { keep(); p[1](b.getAttribute("data-" + p[0])); stSave(); marketingView("create"); }; });
+        [].forEach.call(box.querySelectorAll("[data-" + p[0] + "]"), function (b) { b.onclick = function () { keep(); p[1](b.getAttribute("data-" + p[0])); stSave(); createView(); }; });
       });
       [].forEach.call(box.querySelectorAll("[data-idea]"), function (b) { b.onclick = function () { $("#sttopic").value = b.dataset.idea; keep(); [].forEach.call(box.querySelectorAll("[data-idea]"), function (x) { x.classList.toggle("on", x === b); }); }; });
       ["#sttopic", "#stnotes", "#stevent"].forEach(function (id) { if ($(id)) $(id).oninput = keep; });
@@ -1791,14 +1858,14 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
     }
     if ($("#stcopy")) {
       $("#stcopy").onclick = function () { stCopy(stPrompt(st), this); };
-      $("#stuse").onclick = function () { try { st.content = stParse($("#streply").value); st.step = 3; stSave(); marketingView("create"); window.scrollTo(0, 0); } catch (e) { toast(e.message); } };
+      $("#stuse").onclick = function () { try { st.content = stParse($("#streply").value); st.step = 3; stSave(); createView(); window.scrollTo(0, 0); } catch (e) { toast(e.message); } };
       if ($("#stauto")) $("#stauto").onclick = function () {
         var b = this; b.disabled = true; b.textContent = "Writing… (about 15 seconds)";
         api("studioWrite", { prompt: stPrompt(st), topic: st.topic }).then(function (r) { if (!r.ok) throw new Error(r.message); st.content = stParse(r.text); go(3); })
           .catch(function (e) { b.disabled = false; b.textContent = "✨ Write it for me"; toast(e.message); });
       };
-      $("#stsavekey").onclick = function () { var k = $("#stkey").value.trim(); if (!k) { toast("Paste the key first"); return; } api("studioSetKey", { key: k }).then(function (r) { if (!r.ok) throw new Error(r.message); S.stStatus = Object.assign(S.stStatus || {}, { hasKey: true }); toast("Key saved"); marketingView("create"); }).catch(function (e) { toast(e.message); }); };
-      if ($("#stdelkey")) $("#stdelkey").onclick = function () { api("studioSetKey", { key: "" }).then(function (r) { S.stStatus = Object.assign(S.stStatus || {}, { hasKey: false }); toast("Key removed"); marketingView("create"); }); };
+      $("#stsavekey").onclick = function () { var k = $("#stkey").value.trim(); if (!k) { toast("Paste the key first"); return; } api("studioSetKey", { key: k }).then(function (r) { if (!r.ok) throw new Error(r.message); S.stStatus = Object.assign(S.stStatus || {}, { hasKey: true }); toast("Key saved"); createView(); }).catch(function (e) { toast(e.message); }); };
+      if ($("#stdelkey")) $("#stdelkey").onclick = function () { api("studioSetKey", { key: "" }).then(function (r) { S.stStatus = Object.assign(S.stStatus || {}, { hasKey: false }); toast("Key removed"); createView(); }); };
     }
     if ($("#stprev")) {
       var paint = function () {
@@ -1811,14 +1878,14 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       [].forEach.call(box.querySelectorAll("[data-theme]"), function (b) { b.onclick = function () { st.theme = b.dataset.theme; stSave(); [].forEach.call(box.querySelectorAll("[data-theme]"), function (x) { x.classList.toggle("on", x === b); }); paint(); }; });
       [].forEach.call(box.querySelectorAll(".stedit [data-f]"), function (el) { el.oninput = function () { var i = +el.closest("[data-i]").dataset.i; st.content.slides[i][el.dataset.f] = el.value; stSave(); clearTimeout(tm); tm = setTimeout(paint, 250); }; });
       $("#stcta").oninput = function () { st.content.cta = this.value; stSave(); clearTimeout(tm); tm = setTimeout(paint, 250); };
-      [].forEach.call(box.querySelectorAll("[data-del]"), function (b) { b.onclick = function () { st.content.slides.splice(+b.dataset.del, 1); stSave(); marketingView("create"); }; });
+      [].forEach.call(box.querySelectorAll("[data-del]"), function (b) { b.onclick = function () { st.content.slides.splice(+b.dataset.del, 1); stSave(); createView(); }; });
       $("#stimgp").onclick = function () { stCopy(st.content.image_prompt || "Warm flat illustration of an Indian family moment, soft cream, sage green, clay orange and sky blue, no text, no realistic child faces, portrait 4:5", this); };
       if ($("#stvidp")) $("#stvidp").onclick = function () { stCopy(st.content.video_prompt || "", this); };
       $("#stimg").onchange = function () {
         var file = this.files[0]; if (!file) return; if (file.size > 15e6) { toast("That picture is too big (max 15 MB)"); return; }
-        var url = URL.createObjectURL(file), im = new Image(); im.onload = function () { st.img = im; marketingView("create"); }; im.onerror = function () { toast("Couldn't open that picture"); }; im.src = url;
+        var url = URL.createObjectURL(file), im = new Image(); im.onload = function () { st.img = im; createView(); }; im.onerror = function () { toast("Couldn't open that picture"); }; im.src = url;
       };
-      if ($("#stimgx")) $("#stimgx").onclick = function () { st.img = null; marketingView("create"); };
+      if ($("#stimgx")) $("#stimgx").onclick = function () { st.img = null; createView(); };
     }
     if ($("#stcap")) {
       var c = st.content, tags = c.hashtags.map(function (h) { return "#" + h; }).join(" ");
@@ -1852,157 +1919,250 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       };
       $("#stcal").onclick = function () {
         var b = this, d = $("#stdate").value; if (!d) { toast("Pick a date"); return; } b.disabled = true;
+        if (st.calRow) { api("mktSetPost", { row: st.calRow, status: "Designed", link: "" }).then(function (r) { if (!r.ok) throw new Error(r.message); S.mkt = null; b.textContent = "Marked ✓"; toast("Marked as Designed on the calendar"); }).catch(function (e) { b.disabled = false; toast(e.message); }); return; }
         var fmtName = stFmt(st.fmt)[1], audName = ST_AUD.filter(function (a) { return a[0] === st.aud; })[0][1];
         api("studioAddPost", { date: d, channel: $("#stch").value, audience: audName, format: fmtName, theme: stBranch(st)[1], topic: (c.title ? c.title + " — " : "") + (st.topic || ""), folderUrl: st.folderUrl || "" })
           .then(function (r) { if (!r.ok) throw new Error(r.message); S.mkt = null; b.textContent = "Added ✓"; toast("Added to the calendar"); }).catch(function (e) { b.disabled = false; toast(e.message); });
       };
-      $("#stnew").onclick = function () { if (!confirm("Start a new post? This draft will be cleared.")) return; S.st = { step: 1, aud: st.aud, branch: st.branch, topic: "", fmt: st.fmt, lang: st.lang, notes: "", theme: st.theme, event: "", content: null }; stSave(); marketingView("create"); };
+      $("#stnew").onclick = function () { if (!confirm("Start a new post? This draft will be cleared.")) return; S.st = { step: 1, aud: st.aud, branch: st.branch, topic: "", fmt: st.fmt, lang: st.lang, notes: "", theme: st.theme, event: "", content: null }; stSave(); createView(); };
     }
   }
 
   /* Calendar: one week at a time, each post with its status and live link */
-  function mktCalendarHtml(m) {
-    if (m.calendarError) return '<div class="err">' + esc(m.calendarError) + "</div>";
-    if (!m.calendar.length) return '<p class="empty">No content calendar found. It should be a Google Sheet named “Content Calendar…” inside the “Samhithe Marketing Content Master” folder in Drive.</p>';
-    var weeks = {}; m.calendar.forEach(function (p) { var w = mondayOf(p.date); (weeks[w] = weeks[w] || []).push(p); });
-    var keys = Object.keys(weeks).sort(), cur = mondayOf(m.today);
-    var wk = S.mktWeek && weeks[S.mktWeek] ? S.mktWeek : weeks[cur] ? cur : (keys.filter(function (k) { return k > cur; })[0] || keys[keys.length - 1]);
-    S.mktWeek = wk;
-    var i = keys.indexOf(wk), list = weeks[wk].slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.channel < b.channel ? -1 : 1; });
-    var all = m.calendar, posted = all.filter(function (p) { return p.status === "Posted"; }).length;
-    var due = all.filter(function (p) { return p.date <= m.today && p.status !== "Posted" && p.status !== "Skipped"; }).length;
-    var html = '<div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
-      '<div class="card stat"><b>' + posted + "/" + all.length + "</b><span>posted so far</span></div>" +
-      '<div class="card stat"><b>' + due + '</b><span>due or overdue</span></div>' +
-      '<div class="card stat"><b>' + weeks[wk].length + "</b><span>this week's pieces</span></div></div>";
-    html += '<div class="row" style="margin:18px 0 8px"><button class="btn o sm" id="wp"' + (i <= 0 ? " disabled" : "") + '>‹ Previous</button><div class="grow" style="text-align:center;font-weight:600">Week of ' +
-      esc(ymdLabel(wk)) + (wk === cur ? ' <span class="pill ok">This week</span>' : "") + '</div><button class="btn o sm" id="wn"' + (i >= keys.length - 1 ? " disabled" : "") + ">Next ›</button></div>";
-    html += list.map(function (p) {
-      var over = p.date < m.today && p.status !== "Posted" && p.status !== "Skipped";
-      return '<div class="card" data-post="' + p.row + '"><div class="row" style="align-items:flex-start"><div class="when"><b>' + esc(p.date.slice(8)) + "</b><small>" + esc(fmt(p.date + "T12:00:00+05:30", { weekday: "short" })) + "</small></div>" +
-        '<div class="grow"><div style="font-weight:600">' + esc(p.topic) + '</div><div class="small muted" style="margin-top:2px">' + esc(p.channel) + " · " + esc(p.format) + " · for " + esc(p.audience) +
-        (p.campaign ? " · " + esc(p.campaign) : "") + "</div>" + (p.source ? '<div class="small muted">Source: ' + esc(p.source) + "</div>" : "") +
-        (p.approval === "Required" && ["Planned", "Drafted"].indexOf(p.status) >= 0 ? '<div class="small" style="color:var(--clay);margin-top:2px">Needs Nidhi’s approval before posting</div>' : "") + "</div>" +
-        '<span class="pill ' + (over ? "bad" : POST_PILL[p.status] || "n") + '">' + esc(over ? "Overdue" : p.status) + "</span></div>" +
-        '<div class="row" style="flex-wrap:wrap;margin-top:10px"><select data-k="status" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper)">' + opts(m.options.postStatuses, p.status) + "</select>" +
-        '<input data-k="link" class="grow" placeholder="Live link (https://…)" value="' + esc(p.link) + '" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper);min-width:180px" />' +
-        '<button class="btn p sm" data-save="' + p.row + '">Save</button>' + (safeUrl(p.link) ? '<a class="btn o sm" href="' + esc(safeUrl(p.link)) + '" target="_blank" rel="noopener">Open ↗</a>' : "") + "</div></div>";
-    }).join("");
-    if (m.calendarUrl) html += '<p class="small muted" style="margin-top:14px">The calendar lives in Google Sheets: <a href="' + esc(safeUrl(m.calendarUrl)) + '" target="_blank" rel="noopener">open the full calendar ↗</a>. Changes there show here after Refresh.</p>';
-    return html;
-  }
-  function mktCalendarWire(m) {
-    var weeksSorted = Object.keys(m.calendar.reduce(function (a, p) { a[mondayOf(p.date)] = 1; return a; }, {})).sort(), i = weeksSorted.indexOf(S.mktWeek);
-    if ($("#wp")) $("#wp").onclick = function () { if (i > 0) { S.mktWeek = weeksSorted[i - 1]; marketingView("calendar"); } };
-    if ($("#wn")) $("#wn").onclick = function () { if (i < weeksSorted.length - 1) { S.mktWeek = weeksSorted[i + 1]; marketingView("calendar"); } };
-    [].forEach.call(root.querySelectorAll("[data-save]"), function (btn) {
-      btn.onclick = function () {
-        var card = btn.closest("[data-post]"), row = +btn.dataset.save;
-        var status = card.querySelector('[data-k="status"]').value, link = card.querySelector('[data-k="link"]').value.trim();
-        if (link && !safeUrl(link)) { toast("The link should start with https://"); return; }
-        btn.disabled = true; btn.textContent = "Saving…";
-        api("mktSetPost", { row: row, status: status, link: link }).then(function (r) {
-          if (!r.ok) throw new Error(r.message);
-          if (r.item) m.calendar = m.calendar.map(function (p) { return p.row === row ? r.item : p; });
-          toast("Saved"); marketingView("calendar");
-        }).catch(function (e) { btn.disabled = false; btn.textContent = "Save"; toast(e.message); });
-      };
-    });
-  }
 
   /* Library: ready-to-post collateral as a visual gallery, documents as a list */
-  function mktLibraryHtml(m) {
-    var lib = m.library;
-    if (!lib) return '<p class="empty">The “Samhithe Marketing Content Master” folder was not found in Drive.</p>';
-    var view = S.mktLib || "ready", isReady = function (g) { return /^06 /.test(g.name); };
-    var kind = function (mime) { return /spreadsheet/.test(mime) ? "Sheet" : /document/.test(mime) ? "Doc" : /presentation/.test(mime) ? "Slides" : /pdf/.test(mime) ? "PDF" : /image/.test(mime) ? "Image" : /video/.test(mime) ? "Video" : "File"; };
-    var groups = lib.groups.filter(function (g) { return view === "ready" ? isReady(g) : !isReady(g); });
-    var nReady = lib.groups.filter(isReady).reduce(function (a, g) { return a + g.files.length; }, 0);
-    var html = '<div class="chips" style="margin-top:4px"><button class="chip' + (view === "ready" ? " on" : "") + '" data-lv="ready">Ready to post (' + nReady + ')</button><button class="chip' + (view === "docs" ? " on" : "") + '" data-lv="docs">Plans and scripts</button>' +
-      '<a class="chip" style="text-decoration:none" href="' + esc(safeUrl(lib.url)) + '" target="_blank" rel="noopener">Open in Drive ↗</a></div>';
-    if (view === "ready") html += '<p class="small muted" style="margin:2px 0 6px">Tap a picture to open it in Drive, then Download (computer) or Share → Instagram / WhatsApp (phone). Carousel slides are in order: 01 is the cover.</p>';
-    if (!groups.length) return html + '<p class="empty">Nothing here yet. Add files to the folder in Drive.</p>';
-    return html + groups.map(function (g) {
-      var title = g.name.replace(/^06 Ready to Post \/ ?/, "") || "Ready to post";
-      var head = '<div class="row" style="margin:24px 0 10px"><h2 class="sec grow" style="margin:0">' + esc(title) + '</h2><a class="btn o sm" href="' + esc(safeUrl(g.url)) + '" target="_blank" rel="noopener">Folder ↗</a></div>';
-      if (!g.files.length) return "";
-      if (view === "ready") {
-        var media = g.files.filter(function (f) { return /image|video|pdf/.test(f.mime) && !(/pdf/.test(f.mime) && g.files.some(function (o) { return o !== f && /image/.test(o.mime) && o.name.replace(/\.[^.]+$/, "") === f.name.replace(/\.[^.]+$/, ""); })); });
-        return head + '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">' + media.map(function (f) {
-          var vid = /video/.test(f.mime), pdfTwin = g.files.filter(function (o) { return /pdf/.test(o.mime) && o.name.replace(/\.[^.]+$/, "") === f.name.replace(/\.[^.]+$/, ""); })[0];
-          return '<div style="background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden"><a href="' + esc(safeUrl(f.url)) + '" target="_blank" rel="noopener" style="display:block;position:relative;aspect-ratio:' + (/Stories|Videos|Reels/.test(title) ? "9/16" : /Posters/.test(title) ? "210/297" : /Carousels|Mirror/.test(title) ? "4/5" : "1/1") + ';background:var(--paper-2)">' +
-            '<img loading="lazy" alt="' + esc(f.name) + '" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(f.id) + '&sz=w400" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.style.display=\'none\'" />' +
-            (vid ? '<span style="position:absolute;inset:auto 8px 8px auto;background:rgba(0,0,0,.65);color:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700">▶ Video</span>' : "") + "</a>" +
-            '<div style="padding:8px 10px;font-size:12.5px;line-height:1.3"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(f.name.replace(/\.[^.]+$/, "")) + "</div>" +
-            (pdfTwin ? '<a class="small" href="' + esc(safeUrl(pdfTwin.url)) + '" target="_blank" rel="noopener">Print PDF ↗</a>' : '<span class="muted">' + kind(f.mime) + "</span>") + "</div></div>";
-        }).join("") + "</div>";
-      }
-      return head + g.files.map(function (f) {
-        return '<a class="item" href="' + esc(safeUrl(f.url)) + '" target="_blank" rel="noopener"><div class="grow"><div class="t">' + esc(f.name) + '</div><div class="s">' + kind(f.mime) +
-          (f.updated ? " · updated " + esc(dDate(f.updated)) : "") + '</div></div><span class="muted">↗</span></a>';
-      }).join("");
-    }).join("");
-  }
-  function mktLibraryWire() {
-    [].forEach.call(root.querySelectorAll("[data-lv]"), function (b) { b.onclick = function () { S.mktLib = b.dataset.lv; marketingView("library"); }; });
-  }
 
   /* Seed bank: story ideas and parent questions, with Nidhi's OK */
-  function mktSeedsHtml(m) {
-    var o = m.options, filt = S.mktSeedF || "Open";
-    var seeds = m.seeds.slice().sort(function (a, b) { return a.added < b.added ? 1 : -1; }).filter(function (x) {
-      return filt === "All" ? true : filt === "Needs OK" ? !x.ok && x.status !== "Dropped" : filt === "Open" ? ["Used", "Dropped"].indexOf(x.status) < 0 : x.status === filt;
-    });
-    var html = '<div class="card"><h2 style="font-family:var(--serif);font-weight:400;font-size:20px">Add an idea</h2>' +
-      '<div class="field"><label for="sd">The idea, in the parent’s words if you have them</label><textarea id="sd" rows="3" placeholder="e.g. “Why does my son only eat with the TV on?” (question at the Jayanagar talk)"></textarea></div>' +
-      '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><div class="field"><label for="ss">Source</label><select id="ss">' + opts(o.seedSources, "Parent talk question") + '</select></div>' +
-      '<div class="field"><label for="sb">Branch</label><select id="sb">' + opts(o.branches, "Mirror Stories") + '</select></div>' +
-      '<div class="field"><label for="sa">Audience</label><select id="sa">' + opts(o.audiences, "Parents") + '</select></div></div>' +
-      '<div class="btns" style="margin-top:14px"><button class="btn p" id="sadd">Add idea</button></div></div>';
-    html += '<div class="chips" style="margin-top:18px">' + ["Open", "Needs OK", "Ready", "Used", "Dropped", "All"].map(function (f) { return '<button class="chip' + (f === filt ? " on" : "") + '" data-sf="' + f + '">' + f + "</button>"; }).join("") + "</div>";
-    html += seeds.length ? seeds.map(function (x) {
-      return '<div class="card" data-seed="' + esc(x.id) + '"><div style="font-weight:600;white-space:pre-wrap">' + esc(x.seed) + '</div><div class="small muted" style="margin-top:4px">' + esc(x.branch || "No branch") + " · " + esc(x.audience) + " · " + esc(x.source) +
-        (x.added ? " · " + esc(dDate(x.added)) : "") + (x.by ? " · " + esc(x.by) : "") + "</div>" +
-        '<div class="row" style="flex-wrap:wrap;margin-top:10px"><select data-k="status" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper)">' + opts(o.seedStatuses, x.status) + "</select>" +
-        '<label class="row" style="gap:6px;font-weight:600;font-size:14px"><input type="checkbox" data-k="ok"' + (x.ok ? " checked" : "") + ' /> Nidhi OK</label>' +
-        '<span class="grow"></span><button class="btn o sm" data-supd="' + esc(x.id) + '">Save</button></div></div>';
-    }).join("") : '<p class="empty">No ideas in this list.</p>';
-    return html;
+
+  /* Leads & talks: schools by stage, upcoming talks/workshops, parent sign-ups */
+  /* ── SALES ── */
+  function schoolsLoad(force) {
+    if (S.sch && !force) return Promise.resolve(S.sch);
+    return api("schools").then(function (r) { if (!r.ok) throw new Error(r.message); S.sch = r; return r; });
   }
-  function mktSeedsWire(m) {
-    [].forEach.call(root.querySelectorAll("[data-sf]"), function (b) { b.onclick = function () { S.mktSeedF = b.dataset.sf; marketingView("seeds"); }; });
-    $("#sadd").onclick = function () {
-      var btn = this, seed = $("#sd").value.trim();
-      if (!seed) { toast("Please write the idea."); return; }
-      btn.disabled = true; btn.textContent = "Adding…";
-      api("mktSaveSeed", { seed: seed, source: $("#ss").value, branch: $("#sb").value, audience: $("#sa").value }).then(function (r) {
-        if (!r.ok) throw new Error(r.message); m.seeds = r.seeds; toast("Idea added"); marketingView("seeds");
-      }).catch(function (e) { btn.disabled = false; btn.textContent = "Add idea"; toast(e.message); });
-    };
-    [].forEach.call(root.querySelectorAll("[data-supd]"), function (btn) {
-      btn.onclick = function () {
-        var id = btn.dataset.supd, card = btn.closest("[data-seed]"), x = m.seeds.filter(function (s) { return s.id === id; })[0];
-        if (!x) return;
-        btn.disabled = true;
-        api("mktSaveSeed", { id: id, seed: x.seed, source: x.source, branch: x.branch, audience: x.audience, notes: x.notes,
-          status: card.querySelector('[data-k="status"]').value, ok: card.querySelector('[data-k="ok"]').checked }).then(function (r) {
-          if (!r.ok) throw new Error(r.message); m.seeds = r.seeds; toast("Saved"); marketingView("seeds");
-        }).catch(function (e) { btn.disabled = false; toast(e.message); });
+  function phoneOf(s) { var c = (s.contacts || []).filter(function (x) { return x.phone; })[0]; return c ? c : null; }
+  function waMsg(s, c) { return "Hi " + (c && c.name ? first(c.name) : "") + ", this is Nidhi from Samhithe – Child and Family Wellness. "; }
+  function contactBtns(s) {
+    var c = phoneOf(s); if (!c) return "";
+    return '<a class="btn g sm" target="_blank" rel="noopener" href="https://wa.me/' + waNumber(c.phone) + "?text=" + encodeURIComponent(waMsg(s, c)) + '">WhatsApp</a><a class="btn o sm" href="tel:' + esc(c.phone) + '">Call</a>';
+  }
+  var STAGE_NOTE = { "Lead": "Schools to reach", "In talks": "Talking with them", "Partner": "Working together", "Past": "Not active now" };
+  function salesBoardView() {
+    if (!S.sch) loading("sales");
+    schoolsLoad().then(function (r) {
+      var q = (S.sq || "").toLowerCase(), td = today10();
+      var list = r.schools.filter(function (s) { return !q || (s.name + " " + s.city + " " + s.type).toLowerCase().indexOf(q) >= 0; });
+      var html = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Schools pipeline</h1><p class="sub" style="margin-bottom:8px">Drag a school to the next column as things move.</p></div><button class="btn p sm" id="ns">+ Add school</button></div>' +
+        '<input class="search" id="q" placeholder="Search schools" value="' + esc(S.sq || "") + '" />' +
+        '<div class="kanban sales">' + r.statuses.map(function (st) {
+          var cards = list.filter(function (s) { return s.status === st; }).sort(function (a, b) { return (a.followUp || "9") < (b.followUp || "9") ? -1 : 1; });
+          return '<section class="kcol" data-stage="' + esc(st) + '"><h2>' + esc(st) + ' <span class="pill n">' + cards.length + '</span></h2><p class="small muted" style="margin:-6px 4px 2px">' + esc(STAGE_NOTE[st] || "") + "</p>" + cards.map(function (s) {
+            var due = s.followUp && s.followUp <= td;
+            return '<div class="kcard" draggable="true" data-key="' + esc(s.key) + '"><a class="t" href="#school/' + esc(s.key) + '">' + esc(s.name) + '</a><span class="s">' + esc([s.type, s.city].filter(String).join(" · ")) + "</span>" +
+              (s.followUp ? '<span class="pill ' + (due ? "bad" : "n") + '" style="margin-top:6px">' + (due ? "Follow up now" : "Follow up " + ymdLabel(s.followUp)) + "</span>" : "") +
+              (s.followNote ? '<span class="s" style="margin-top:4px">' + esc(s.followNote) + "</span>" : "") +
+              '<div class="kact">' + contactBtns(s) + "</div>" +
+              '<select class="kmove" data-move="' + esc(s.key) + '" aria-label="Move ' + esc(s.name) + '"><option value="">Move to…</option>' + r.statuses.filter(function (o) { return o !== st; }).map(function (o) { return "<option>" + esc(o) + "</option>"; }).join("") + "</select></div>";
+          }).join("") + (cards.length ? "" : '<p class="kempty">Nothing here</p>') + "</section>";
+        }).join("") + "</div>";
+      shell("sales", html);
+      $("#ns").onclick = function () { schoolForm(null); };
+      var qi = $("#q"); qi.oninput = function () { S.sq = qi.value; clearTimeout(S.t); S.t = setTimeout(function () { salesBoardView(); var n = $("#q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
+      var moveTo = function (key, st) {
+        var s = r.schools.filter(function (x) { return x.key === key; })[0]; if (!s || s.status === st) return;
+        var was = s.status; s.status = st; salesBoardView();
+        api("schoolFollow", { key: key, status: st }).then(function (x) { if (!x.ok) throw new Error(x.message); toast(s.name + " → " + st); })
+          .catch(function (e) { s.status = was; salesBoardView(); toast(e.message); });
       };
+      [].forEach.call(root.querySelectorAll("[data-move]"), function (sel) { sel.onchange = function () { if (sel.value) moveTo(sel.dataset.move, sel.value); }; });
+      [].forEach.call(root.querySelectorAll(".kcard"), function (c) {
+        c.ondragstart = function (e) { e.dataTransfer.setData("text/plain", c.dataset.key); c.classList.add("drag"); };
+        c.ondragend = function () { c.classList.remove("drag"); };
+      });
+      [].forEach.call(root.querySelectorAll(".kcol"), function (col) {
+        col.ondragover = function (e) { e.preventDefault(); col.classList.add("over"); };
+        col.ondragleave = function () { col.classList.remove("over"); };
+        col.ondrop = function (e) { e.preventDefault(); col.classList.remove("over"); moveTo(e.dataTransfer.getData("text/plain"), col.dataset.stage); };
+      });
+    }).catch(function (e) { fail("sales", e); });
+  }
+  function followupsView() {
+    if (!S.sch) loading("followups");
+    schoolsLoad().then(function (r) {
+      var td = today10(), wk = addDays(td, 7);
+      var act = r.schools.filter(function (s) { return s.status !== "Past"; });
+      var withF = act.filter(function (s) { return s.followUp; }).sort(function (a, b) { return a.followUp < b.followUp ? -1 : 1; });
+      var groups = [["Overdue", withF.filter(function (s) { return s.followUp < td; }), "bad"], ["Today", withF.filter(function (s) { return s.followUp === td; }), "wait"],
+        ["This week", withF.filter(function (s) { return s.followUp > td && s.followUp <= wk; }), "n"], ["Later", withF.filter(function (s) { return s.followUp > wk; }), "n"]];
+      var none = act.filter(function (s) { return !s.followUp && s.status === "Lead"; });
+      var nDue = groups[0][1].length + groups[1][1].length;
+      var html = '<h1 class="h1">Follow-ups</h1><p class="sub">' + (nDue ? "<b>" + nDue + "</b> school" + (nDue === 1 ? "" : "s") + " to contact today." : "You're all caught up for today. 🎉") + "</p>";
+      var card = function (s, tone) {
+        return '<div class="card fu" data-k="' + esc(s.key) + '"><div class="row" style="align-items:flex-start;flex-wrap:wrap"><div class="grow" style="min-width:200px"><a class="t" href="#school/' + esc(s.key) + '" style="font-weight:700;font-size:17px;color:var(--ink);text-decoration:none">' + esc(s.name) + '</a>' +
+          '<div class="small muted">' + esc(s.status) + (s.city ? " · " + esc(s.city) : "") + "</div>" + (s.followNote ? '<div style="margin-top:6px">' + esc(s.followNote) + "</div>" : "") + "</div>" +
+          (s.followUp ? '<span class="pill ' + tone + '">' + esc(s.followUp === td ? "Today" : ymdLabel(s.followUp)) + "</span>" : "") + "</div>" +
+          '<div class="btns" style="margin-top:10px">' + contactBtns(s) + (s.followUp ? '<button class="btn p sm" data-done="' + esc(s.key) + '">✓ Done</button><button class="btn o sm" data-snooze="' + esc(s.key) + '">+3 days</button>' : "") +
+          '<label class="btn o sm" style="position:relative">📅 ' + (s.followUp ? "Change date" : "Set date") + '<input type="date" data-date="' + esc(s.key) + '" style="position:absolute;inset:0;opacity:0;cursor:pointer" /></label></div></div>';
+      };
+      groups.forEach(function (g) { if (g[1].length) html += '<h2 class="sec">' + g[0] + ' <span class="pill ' + g[2] + '">' + g[1].length + "</span></h2>" + g[1].map(function (s) { return card(s, g[2]); }).join(""); });
+      if (none.length) html += '<h2 class="sec">New leads with no follow-up date <span class="pill n">' + none.length + '</span></h2><p class="small muted" style="margin:-4px 2px 8px">Pick a date so they don\'t slip.</p>' + none.map(function (s) { return card(s, "n"); }).join("");
+      if (!withF.length && !none.length) html += '<p class="empty">No schools yet. Add them on the <a href="#sales">Pipeline</a>.</p>';
+      shell("followups", html);
+      var save = function (key, b, msg) {
+        var s = r.schools.filter(function (x) { return x.key === key; })[0];
+        api("schoolFollow", Object.assign({ key: key }, b)).then(function (x) { if (!x.ok) throw new Error(x.message); Object.assign(s, { followUp: x.school.followUp, followNote: x.school.followNote, notes: x.school.notes }); toast(msg); followupsView(); }).catch(function (e) { toast(e.message); });
+      };
+      [].forEach.call(root.querySelectorAll("[data-done]"), function (b) { b.onclick = function () { b.disabled = true; save(b.dataset.done, { done: true, followUp: "", followNote: "" }, "Marked done"); }; });
+      [].forEach.call(root.querySelectorAll("[data-snooze]"), function (b) { b.onclick = function () { b.disabled = true; var s = r.schools.filter(function (x) { return x.key === b.dataset.snooze; })[0]; save(s.key, { followUp: addDays(s.followUp < td ? td : s.followUp, 3) }, "Moved by 3 days"); }; });
+      [].forEach.call(root.querySelectorAll("[data-date]"), function (i) { i.onchange = function () { if (i.value) save(i.dataset.date, { followUp: i.value }, "Follow-up set for " + ymdLabel(i.value)); }; });
+    }).catch(function (e) { fail("followups", e); });
+  }
+  function talksView() {
+    if (!S.mkt) loading("talks");
+    mktLoad().then(function (m) {
+      shell("talks", '<h1 class="h1">Talks & sign-ups</h1><p class="sub">Parent talks and workshops coming up, and the parents who signed up at them.</p><div id="mb">' + mktLeadsHtml(m) + "</div>");
+      mktLeadsWire(m);
+    }).catch(function (e) { fail("talks", e); });
+  }
+
+  /* ── MARKETING ── */
+  function mview(cur, draw) {
+    if (!S.mkt) loading(cur);
+    mktLoad().then(draw).catch(function (e) { fail(cur, e); });
+  }
+  function createView() {
+    mview("create", function (m) {
+      shell("create", '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Create</h1><p class="sub" style="margin-bottom:6px">Pick a topic, let Gemini write it, and get posts and Reels ready to share.</p></div></div><div id="mb">' + studioHtml(m) + "</div>");
+      studioWire(m);
+    });
+  }
+  /* open the studio with a topic already filled in (from the calendar or an idea) */
+  function openInStudio(p) {
+    var st = stState(), aud = /teach/i.test(p.audience || "") ? "teachers" : /princ|owner/i.test(p.audience || "") ? "principals" : "parents";
+    var f = String(p.format || "").toLowerCase(), fmt = /reel|video/.test(f) ? "reel" : /carousel/.test(f) ? "carousel" : /story|status/.test(f) ? "story" : /poster|print|flyer/.test(f) ? "poster" : /whatsapp/.test(f) ? "whatsapp" : f ? "post" : st.fmt;
+    var bl = ST_BRANCH[aud], b = bl.filter(function (x) { return p.branch && x[1].toLowerCase().replace(/&/g, "and").slice(0, 8) === String(p.branch).toLowerCase().replace(/&/g, "and").slice(0, 8); })[0] || bl[0];
+    S.st = { step: 1, aud: aud, branch: b[0], topic: p.topic || "", fmt: fmt, lang: st.lang || "English", notes: "", theme: st.theme || "cream", event: "", content: null, calRow: p.row || null };
+    stSave(); if (location.hash === "#create") createView(); else location.hash = "#create";
+  }
+  var GAL_CAT = { "Instagram Carousels": "Carousels", "Instagram Posts": "Posts", "Mirror Stories": "Mirror Stories", "Posters and Printables": "Posters", "Short Videos (Reels)": "Reels", "Stories and WhatsApp Status": "Stories", "Teacher Tip Cards": "Teacher cards", "Studio": "Made in Create" };
+  function galleryItems(m) {
+    var out = [];
+    ((m.library && m.library.groups) || []).forEach(function (g) {
+      var parts = String(g.name).split(" / "); if (parts[0] !== "06 Ready to Post" || parts.length < 2) return;
+      var cat = GAL_CAT[parts[1]] || parts[1], files = (g.files || []).filter(function (f) { return /^(image|video)\//.test(f.mime) || f.mime === "application/pdf"; });
+      if (!files.length) return;
+      var imgs = files.filter(function (f) { return /^image\//.test(f.mime); }).sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+      if (parts.length >= 3 && imgs.length > 1 && cat !== "Teacher cards") {   // a set (carousel / Studio piece): one tile
+        out.push({ cat: cat, title: parts[2].replace(/^\d+\s*/, ""), thumb: imgs[0].id, url: g.url, n: imgs.length, kind: "set", updated: files.map(function (f) { return f.updated || ""; }).sort().pop() });
+        files.filter(function (f) { return /^video\//.test(f.mime); }).forEach(function (f) { out.push({ cat: cat, title: parts[2].replace(/^\d+\s*/, ""), thumb: f.id, url: f.url, kind: "video", updated: f.updated }); });
+        return;
+      }
+      var pngNames = imgs.map(function (f) { return f.name.replace(/\.[^.]+$/, ""); });
+      files.forEach(function (f) {
+        var base = f.name.replace(/\.[^.]+$/, "");
+        if (f.mime === "application/pdf" && pngNames.indexOf(base) >= 0) return;
+        out.push({ cat: cat, title: base.replace(/^\d+\s*/, "").replace(/\s*\(.*?\)\s*$/, ""), thumb: f.id, url: f.url, kind: /^video\//.test(f.mime) ? "video" : f.mime === "application/pdf" ? "pdf" : "img", updated: f.updated,
+          pdf: files.filter(function (x) { return x.mime === "application/pdf" && x.name.replace(/\.[^.]+$/, "") === base; }).map(function (x) { return x.url; })[0] });
+      });
+    });
+    return out;
+  }
+  function galleryView() {
+    mview("gallery", function (m) {
+      var items = galleryItems(m), cats = []; items.forEach(function (i) { if (cats.indexOf(i.cat) < 0) cats.push(i.cat); });
+      var f = S.galF && (S.galF === "All" || cats.indexOf(S.galF) >= 0) ? S.galF : "All", show = items.filter(function (i) { return f === "All" || i.cat === f; });
+      if (f === "All") show.sort(function (a, b) { return (b.cat === "Made in Create") - (a.cat === "Made in Create"); });
+      var html = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Ready to post</h1><p class="sub" style="margin-bottom:6px">Everything finished and waiting to go out. Tap one to open it, download, and post.</p></div><a class="btn p sm" href="#create">✨ Make a new one</a></div>' +
+        '<div class="chips">' + ["All"].concat(cats).map(function (c) { var n = c === "All" ? items.length : items.filter(function (i) { return i.cat === c; }).length; return '<button class="chip' + (c === f ? " on" : "") + '" data-gf="' + esc(c) + '">' + esc(c) + " · " + n + "</button>"; }).join("") + "</div>";
+      html += show.length ? '<div class="gal">' + show.map(function (i) {
+        return '<a class="gtile" href="' + esc(safeUrl(i.url)) + '" target="_blank" rel="noopener"><span class="gimg"><img loading="lazy" alt="" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(i.thumb) + '&sz=w400" onerror="this.style.display=\'none\'" />' +
+          (i.kind === "video" ? '<span class="gbadge">▶ Reel</span>' : i.kind === "set" ? '<span class="gbadge">' + i.n + " slides</span>" : i.kind === "pdf" ? '<span class="gbadge">PDF</span>' : "") + "</span>" +
+          '<span class="gt">' + esc(i.title) + '</span><span class="gs">' + esc(i.cat) + "</span></a>";
+      }).join("") + "</div>" : '<p class="empty">Nothing here yet. <a href="#create">Make your first post →</a></p>';
+      html += '<p class="small muted" style="margin-top:16px">Files live in Google Drive → Samhithe Marketing Content Master → 06 Ready to Post. If you just saved something, tap Refresh.</p><button class="btn o sm" id="gr" style="margin-top:8px">Refresh</button>';
+      shell("gallery", html);
+      [].forEach.call(root.querySelectorAll("[data-gf]"), function (b) { b.onclick = function () { S.galF = b.dataset.gf; galleryView(); }; });
+      $("#gr").onclick = function () { S.mkt = null; galleryView(); };
+    });
+  }
+  var CH_ICON = { instagram: "📸", facebook: "👍", whatsapp: "💬", linkedin: "💼", print: "🖨", email: "✉️" };
+  function chIcon(ch) { var k = Object.keys(CH_ICON).filter(function (x) { return String(ch).toLowerCase().indexOf(x) >= 0; }); return k.map(function (x) { return CH_ICON[x]; }).join("") || "📣"; }
+  function planView() {
+    mview("plan", function (m) {
+      if (m.calendarError) { shell("plan", '<h1 class="h1">Calendar</h1><div class="err">' + esc(m.calendarError) + "</div>"); return; }
+      var td = m.today, wk = S.planWk || mondayOf(td); S.planWk = wk;
+      var days = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return addDays(wk, i); });
+      var posts = m.calendar.filter(function (p) { return p.date >= wk && p.date <= days[6]; });
+      var done = posts.filter(function (p) { return p.status === "Posted"; }).length;
+      var html = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Calendar</h1><p class="sub" style="margin-bottom:6px">Tap a post to update it or make it in Create.</p></div><a class="btn p sm" href="#create">✨ New post</a></div>' +
+        '<div class="row wknav"><button class="btn o sm" id="wp">‹</button><div class="grow" style="text-align:center"><b>' + esc(fmt(wk + "T12:00:00+05:30", { day: "numeric", month: "short" })) + " – " + esc(fmt(days[6] + "T12:00:00+05:30", { day: "numeric", month: "short" })) + "</b>" +
+        (wk !== mondayOf(td) ? ' <button class="linkbtn" id="wt">This week</button>' : "") + '</div><button class="btn o sm" id="wn">›</button></div>' +
+        (posts.length ? '<div class="prog"><span style="width:' + Math.round(done / posts.length * 100) + '%"></span></div><p class="small muted" style="margin:6px 2px 12px">' + done + " of " + posts.length + " posted this week</p>" : "");
+      html += '<div class="week">' + days.map(function (d) {
+        var dp = posts.filter(function (p) { return p.date === d; });
+        return '<div class="day' + (d === td ? " today" : "") + (dp.length ? "" : " empty") + '"><div class="dh"><b>' + esc(fmt(d + "T12:00:00+05:30", { weekday: "short" })) + "</b> " + esc(d.slice(8).replace(/^0/, "")) + "</div>" + dp.map(function (p) {
+          var over = p.date < td && p.status !== "Posted" && p.status !== "Skipped";
+          return '<button class="post st-' + esc(String(p.status).toLowerCase()) + (over ? " over" : "") + '" data-row="' + p.row + '"><span class="pch">' + chIcon(p.channel) + " " + esc(p.format) + '</span><span class="ptp">' + esc(p.topic) + '</span><span class="pst">' + esc(over ? "Overdue" : p.status) + "</span></button>";
+        }).join("") + "</div>";
+      }).join("") + "</div>";
+      shell("plan", html);
+      $("#wp").onclick = function () { S.planWk = addDays(wk, -7); planView(); };
+      $("#wn").onclick = function () { S.planWk = addDays(wk, 7); planView(); };
+      if ($("#wt")) $("#wt").onclick = function () { S.planWk = null; planView(); };
+      [].forEach.call(root.querySelectorAll("[data-row]"), function (b) { b.onclick = function () { planPost(m, +b.dataset.row); }; });
+    });
+  }
+  function planPost(m, row) {
+    var p = m.calendar.filter(function (x) { return x.row === row; })[0]; if (!p) return;
+    var md = modal('<p class="small muted">' + chIcon(p.channel) + " " + esc(p.channel) + " · " + esc(p.format) + " · for " + esc(p.audience) + " · " + esc(dDate(p.date + "T12:00:00+05:30")) + '</p><h3 style="font-size:22px;margin:6px 0 14px">' + esc(p.topic) + "</h3>" +
+      '<p class="sub3" style="margin-top:0">Status</p><div class="chips stwrap">' + m.options.postStatuses.map(function (s) { return '<button class="chip' + (s === p.status ? " on" : "") + '" data-ps="' + esc(s) + '">' + esc(s) + "</button>"; }).join("") + "</div>" +
+      '<p class="sub3">Link to the live post</p><div class="row"><input id="pl" class="grow" placeholder="https://instagram.com/p/…" value="' + esc(p.link) + '" style="border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--paper)" /></div>' +
+      '<div class="btns" style="margin-top:16px"><button class="btn p" id="pmk">✨ Make it in Create</button><button class="btn o" id="psv">Save</button>' + (safeUrl(p.link) ? '<a class="btn o" href="' + esc(safeUrl(p.link)) + '" target="_blank" rel="noopener">Open post ↗</a>' : "") + "</div>");
+    var status = p.status;
+    [].forEach.call(md.querySelectorAll("[data-ps]"), function (b) { b.onclick = function () { status = b.dataset.ps; md.querySelectorAll("[data-ps]").forEach(function (x) { x.classList.toggle("on", x === b); }); }; });
+    md.querySelector("#pmk").onclick = function () { md.remove(); openInStudio({ topic: p.topic, audience: p.audience, format: p.format, branch: p.theme, row: p.row }); };
+    md.querySelector("#psv").onclick = function () {
+      var b = this, link = md.querySelector("#pl").value.trim(); if (link && !safeUrl(link)) { toast("The link should start with https://"); return; }
+      b.disabled = true; api("mktSetPost", { row: row, status: status, link: link }).then(function (r) { if (!r.ok) throw new Error(r.message); if (r.item) m.calendar = m.calendar.map(function (x) { return x.row === row ? r.item : x; }); md.remove(); toast("Saved"); planView(); })
+        .catch(function (e) { b.disabled = false; toast(e.message); });
+    };
+  }
+  function ideasView() {
+    mview("ideas", function (m) {
+      var f = S.ideaF || "Open", open = function (s) { return s.status !== "Used" && s.status !== "Dropped"; };
+      var list = m.seeds.filter(function (s) { return f === "All" || (f === "Open" ? open(s) : s.status === f); }).sort(function (a, b) { return a.added < b.added ? 1 : -1; });
+      var aud = S.ideaAud || "Parents";
+      var html = '<h1 class="h1">Ideas</h1><p class="sub">Questions parents ask, things you notice in sessions, moments worth a post. Catch them here, then turn one into a post with a tap.</p>' +
+        '<div class="card ideabox"><textarea id="sd" rows="2" placeholder="Got an idea? e.g. “A mum asked why her son only eats with the TV on”"></textarea>' +
+        '<div class="row" style="flex-wrap:wrap;margin-top:8px"><div class="chips" style="margin:0">' + m.options.audiences.map(function (a) { return '<button class="chip' + (a === aud ? " on" : "") + '" data-ia="' + esc(a) + '">' + esc(a) + "</button>"; }).join("") + '</div><span class="sp" style="flex:1"></span><button class="btn p" id="sadd">Add idea</button></div></div>' +
+        '<div class="chips" style="margin-top:14px">' + ["Open", "Used", "All"].map(function (x) { var n = m.seeds.filter(function (s) { return x === "All" || (x === "Open" ? open(s) : s.status === x); }).length; return '<button class="chip' + (x === f ? " on" : "") + '" data-if="' + x + '">' + x + " · " + n + "</button>"; }).join("") + "</div>";
+      html += list.length ? '<div class="ideas">' + list.map(function (s) {
+        return '<div class="idea' + (open(s) ? "" : " used") + '"><p>' + esc(s.seed) + '</p><div class="small muted">' + esc([s.audience, s.branch].filter(String).join(" · ")) + "</div>" +
+          '<div class="btns" style="margin-top:10px">' + (open(s) ? '<button class="btn p sm" data-make="' + esc(s.id) + '">✨ Make it</button><button class="btn o sm" data-ist="' + esc(s.id) + '" data-v="Used">✓ Used</button><button class="btn q sm" data-ist="' + esc(s.id) + '" data-v="Dropped">Drop</button>' :
+            '<span class="pill n">' + esc(s.status) + '</span><button class="btn q sm" data-ist="' + esc(s.id) + '" data-v="Idea">Bring back</button>') + "</div></div>";
+      }).join("") + "</div>" : '<p class="empty">' + (f === "Open" ? "No open ideas. Add one above, or tap “Need more ideas?” in Create." : "Nothing here.") + "</p>";
+      shell("ideas", html);
+      [].forEach.call(root.querySelectorAll("[data-if]"), function (b) { b.onclick = function () { S.ideaF = b.dataset.if; ideasView(); }; });
+      [].forEach.call(root.querySelectorAll("[data-ia]"), function (b) { b.onclick = function () { S.ideaAud = b.dataset.ia; root.querySelectorAll("[data-ia]").forEach(function (x) { x.classList.toggle("on", x === b); }); }; });
+      $("#sadd").onclick = function () {
+        var b = this, seed = $("#sd").value.trim(); if (!seed) { toast("Write the idea first"); $("#sd").focus(); return; }
+        b.disabled = true; api("mktSaveSeed", { seed: seed, source: "Team idea", branch: "", audience: S.ideaAud || "Parents" }).then(function (r) { if (!r.ok) throw new Error(r.message); m.seeds = r.seeds; toast("Idea saved"); S.ideaF = "Open"; ideasView(); })
+          .catch(function (e) { b.disabled = false; toast(e.message); });
+      };
+      [].forEach.call(root.querySelectorAll("[data-ist]"), function (b) {
+        b.onclick = function () {
+          var x = m.seeds.filter(function (s) { return s.id === b.dataset.ist; })[0]; if (!x) return; b.disabled = true;
+          api("mktSaveSeed", { id: x.id, seed: x.seed, source: x.source, branch: x.branch, audience: x.audience, notes: x.notes, status: b.dataset.v, ok: x.ok }).then(function (r) { if (!r.ok) throw new Error(r.message); m.seeds = r.seeds; ideasView(); })
+            .catch(function (e) { b.disabled = false; toast(e.message); });
+        };
+      });
+      [].forEach.call(root.querySelectorAll("[data-make]"), function (b) { b.onclick = function () { var x = m.seeds.filter(function (s) { return s.id === b.dataset.make; })[0]; openInStudio({ topic: x.seed, audience: x.audience, branch: x.branch }); }; });
     });
   }
 
-  /* Leads & talks: schools by stage, upcoming talks/workshops, parent sign-ups */
   function mktLeadsHtml(m) {
-    var td = m.today, by = {}; m.options.schoolStatuses.forEach(function (s) { by[s] = 0; });
-    m.schools.forEach(function (s) { by[s.status] = (by[s.status] || 0) + 1; });
-    var html = '<div class="grid" style="grid-template-columns:repeat(' + m.options.schoolStatuses.length + ',minmax(0,1fr))">' + m.options.schoolStatuses.map(function (s) {
-      return '<a class="card stat" href="#schools"><b>' + (by[s] || 0) + "</b><span>" + esc(s) + "</span></a>"; }).join("") + "</div>";
-    var fol = m.schools.filter(function (s) { return s.followUp && s.followUp <= addDays(td, 7) && s.status !== "Past"; }).sort(function (a, b) { return a.followUp < b.followUp ? -1 : 1; });
-    html += '<h2 class="sec">School follow-ups (next 7 days)</h2>' + (fol.length ? fol.map(function (s) {
-      return '<a class="item" href="#school/' + esc(s.key) + '"><div class="grow"><div class="t">' + esc(s.name) + '</div><div class="s">' + esc(s.status) + (s.followNote ? " · " + esc(s.followNote) : "") + '</div></div><span class="pill ' + (s.followUp < td ? "bad" : "wait") + '">' + esc(ymdLabel(s.followUp)) + "</span></a>";
-    }).join("") : '<p class="empty">No school follow-ups due. Add schools and follow-up dates under Schools.</p>');
-    html += '<h2 class="sec">Upcoming talks and workshops</h2>' + (m.talks.length ? m.talks.map(function (t) {
+    var html = "";
+    html += '<h2 class="sec" style="margin-top:4px">Upcoming talks and workshops</h2>' + (m.talks.length ? m.talks.map(function (t) {
       return '<a class="item" href="#school/' + esc(t.schoolKey) + '"><div class="when"><b>' + esc(t.date.slice(8)) + "</b><small>" + esc(fmt(t.date + "T12:00:00+05:30", { month: "short" })) + '</small></div><div class="grow"><div class="t">' + esc(t.title || "Workshop") + '</div><div class="s">' + esc(t.school) + " · " + esc(t.status) + "</div></div></a>";
     }).join("") : '<p class="empty">Nothing scheduled. Add talks and workshops on a school’s page.</p>');
     var su = m.signups.slice().sort(function (a, b) { return a.added < b.added ? 1 : -1; }), yes = su.filter(function (x) { return x.consent; });
@@ -2026,7 +2186,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
     $("#uadd").onclick = function () {
       var btn = this, b = { name: $("#un").value, phone: $("#up").value, email: $("#ue").value, childAge: $("#ua").value, school: $("#us").value, talkDate: $("#ud").value, consent: $("#uc").checked };
       btn.disabled = true; btn.textContent = "Adding…";
-      api("mktSaveSignup", b).then(function (r) { if (!r.ok) throw new Error(r.message); m.signups = r.signups; toast("Sign-up added"); marketingView("leads"); })
+      api("mktSaveSignup", b).then(function (r) { if (!r.ok) throw new Error(r.message); m.signups = r.signups; toast("Sign-up added"); talksView(); })
         .catch(function (e) { btn.disabled = false; btn.textContent = "Add sign-up"; toast(e.message); });
     };
     if ($("#ucopy")) $("#ucopy").onclick = function () {
@@ -2038,7 +2198,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
         var x = m.signups.filter(function (s) { return s.id === btn.dataset.sdel; })[0];
         if (!x || !confirm("Remove " + x.name + " from the sign-up list? This deletes their details.")) return;
         btn.disabled = true;
-        api("mktDeleteSignup", { id: x.id }).then(function (r) { if (!r.ok) throw new Error(r.message); m.signups = r.signups; toast("Removed"); marketingView("leads"); })
+        api("mktDeleteSignup", { id: x.id }).then(function (r) { if (!r.ok) throw new Error(r.message); m.signups = r.signups; toast("Removed"); talksView(); })
           .catch(function (e) { btn.disabled = false; toast(e.message); });
       };
     });
@@ -2058,9 +2218,16 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
     if (p[0] === "booking") return bookingView(+id);
     if (p[0] === "families") return familiesView();
     if (p[0] === "family") return familyView(decodeURIComponent(p[1] || ""), p[2], p[3]);
+    if (p[0] === "apps" || p[0] === "") return appsView();
+    if (p[0] === "sales" || p[0] === "schools") { S.sch = null; return salesBoardView(); }
+    if (p[0] === "followups") { S.sch = null; return followupsView(); }
+    if (p[0] === "talks" && isAdmin()) return talksView();
+    if (p[0] === "create" && isAdmin()) return createView();
+    if (p[0] === "gallery" && isAdmin()) return galleryView();
+    if (p[0] === "plan" && isAdmin()) return planView();
+    if (p[0] === "ideas" && isAdmin()) return ideasView();
+    if (p[0] === "marketing" && isAdmin()) { location.replace("#" + ({ calendar: "plan", library: "gallery", seeds: "ideas", leads: "talks" }[p[1]] || "create")); return; }
     if (p[0] === "pipeline") return pipelineView();
-    if (p[0] === "schools") return schoolsView();
-    if (p[0] === "marketing" && isAdmin()) return marketingView(p[1]);
     if (p[0] === "school") return schoolView(id);
     if (p[0] === "search") return searchView();
     if (p[0] === "tofile" && isAdmin()) return toFileView();
