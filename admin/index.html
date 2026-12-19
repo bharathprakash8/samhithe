@@ -257,6 +257,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
     tofile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/></svg>',
     drivecheck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
+    marketing: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
     users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>'
   };
 
@@ -289,7 +290,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   function strip(d) { var x = Object.assign({}, d); delete x.now; return x; }
   function signOut(silent) {
     if (!silent && S.token) api("logout").catch(function () {});
-    S.token = null; S.user = null; S.d = null; S.cache = {}; S.prefetched = false; S.crm = null; S.sRes = null;
+    S.token = null; S.user = null; S.d = null; S.cache = {}; S.prefetched = false; S.crm = null; S.sRes = null; S.mkt = null;
     try { [localStorage, sessionStorage].forEach(function (x) { ["sam_admin_t", "sam_admin_u", "sam_admin_d"].forEach(function (k) { x.removeItem(k); }); }); } catch (e) {}
     if (!silent) location.hash = "";
     route();
@@ -358,6 +359,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   function navItems(full) {
     var items = [["today", "Today"], ["families", "Clients"]];
     if (full) items.push(["pipeline", "Pipeline"], ["schools", "Schools"]);
+    if (full && isAdmin()) items.push(["marketing", "Marketing"]);
     items.push(["bookings", "Bookings"]);
     if (isAdmin()) items.push(["transcripts", "Transcripts"]);
     if (!full) { items.push(["more", "More"]); return items; }
@@ -367,7 +369,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
     if (isAdmin()) items.push(["templates", "Message templates"], ["users", "Users"], ["drivecheck", "Drive check"]);
     return items;
   }
-  var MORE = ["more", "pipeline", "schools", "search", "tofile", "availability", "enquiries", "templates", "users", "drivecheck"];
+  var MORE = ["more", "pipeline", "schools", "marketing", "search", "tofile", "availability", "enquiries", "templates", "users", "drivecheck"];
   function nav(cur, full) {
     return navItems(full).map(function (i) {
       var on = cur === i[0] || (!full && i[0] === "more" && MORE.indexOf(cur) >= 0);
@@ -1424,6 +1426,196 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
     $("#dc").onclick = function () { var b = this; b.disabled = true; b.textContent = "Checking… (can take a minute)"; api("driveCheck").then(function (r) { if (!r.ok) throw new Error(r.message); b.disabled = false; b.textContent = "Check again"; show(r); }).catch(function (e) { b.disabled = false; b.textContent = "Check for duplicates"; toast(e.message); }); };
   }
 
+  /* ── Marketing (admin only) ── */
+  function safeUrl(u) { return /^https:\/\/[^\s"'<>]+$/i.test(String(u || "")) ? String(u) : ""; }
+  function mktLoad(force) {
+    if (S.mkt && !force) return Promise.resolve(S.mkt);
+    return api("mkt").then(function (r) { if (!r.ok) throw new Error(r.message); S.mkt = r; return r; });
+  }
+  function opts(list, cur) { return list.map(function (o) { return '<option' + (o === cur ? " selected" : "") + ">" + esc(o) + "</option>"; }).join(""); }
+  function mondayOf(ymd) { var d = new Date(ymd + "T12:00:00Z"), w = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - w); return d.toISOString().slice(0, 10); }
+  function addDays(ymd, n) { var d = new Date(ymd + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  var POST_PILL = { Planned: "n", Drafted: "wait", Approved: "wait", Designed: "wait", Posted: "ok", Skipped: "bad" };
+
+  function marketingView(tab) {
+    tab = tab || S.mktTab || "calendar"; S.mktTab = tab;
+    loading("marketing");
+    mktLoad().then(function (m) {
+      var tabs = [["calendar", "Calendar"], ["library", "Library"], ["seeds", "Seed bank"], ["leads", "Leads & talks"]];
+      var head = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Marketing</h1><p class="sub" style="margin-bottom:4px">Content calendar, library, story ideas, and the schools and parents we reach.</p></div>' +
+        '<button class="btn o sm" id="mr">Refresh</button></div>' +
+        '<div class="chips">' + tabs.map(function (t) { return '<a class="chip' + (t[0] === tab ? " on" : "") + '" href="#marketing/' + t[0] + '" style="text-decoration:none">' + t[1] + "</a>"; }).join("") + "</div>";
+      var body = tab === "library" ? mktLibraryHtml(m) : tab === "seeds" ? mktSeedsHtml(m) : tab === "leads" ? mktLeadsHtml(m) : mktCalendarHtml(m);
+      shell("marketing", head + '<div id="mb">' + body + "</div>");
+      $("#mr").onclick = function () { S.mkt = null; marketingView(tab); };
+      if (tab === "calendar") mktCalendarWire(m);
+      if (tab === "seeds") mktSeedsWire(m);
+      if (tab === "leads") mktLeadsWire(m);
+    }).catch(function (e) { fail("marketing", e); });
+  }
+
+  /* Calendar: one week at a time, each post with its status and live link */
+  function mktCalendarHtml(m) {
+    if (m.calendarError) return '<div class="err">' + esc(m.calendarError) + "</div>";
+    if (!m.calendar.length) return '<p class="empty">No content calendar found. It should be a Google Sheet named “Content Calendar…” inside the “Samhithe Marketing Content Master” folder in Drive.</p>';
+    var weeks = {}; m.calendar.forEach(function (p) { var w = mondayOf(p.date); (weeks[w] = weeks[w] || []).push(p); });
+    var keys = Object.keys(weeks).sort(), cur = mondayOf(m.today);
+    var wk = S.mktWeek && weeks[S.mktWeek] ? S.mktWeek : weeks[cur] ? cur : (keys.filter(function (k) { return k > cur; })[0] || keys[keys.length - 1]);
+    S.mktWeek = wk;
+    var i = keys.indexOf(wk), list = weeks[wk].slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.channel < b.channel ? -1 : 1; });
+    var all = m.calendar, posted = all.filter(function (p) { return p.status === "Posted"; }).length;
+    var due = all.filter(function (p) { return p.date <= m.today && p.status !== "Posted" && p.status !== "Skipped"; }).length;
+    var html = '<div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
+      '<div class="card stat"><b>' + posted + "/" + all.length + "</b><span>posted so far</span></div>" +
+      '<div class="card stat"><b>' + due + '</b><span>due or overdue</span></div>' +
+      '<div class="card stat"><b>' + weeks[wk].length + "</b><span>this week's pieces</span></div></div>";
+    html += '<div class="row" style="margin:18px 0 8px"><button class="btn o sm" id="wp"' + (i <= 0 ? " disabled" : "") + '>‹ Previous</button><div class="grow" style="text-align:center;font-weight:600">Week of ' +
+      esc(ymdLabel(wk)) + (wk === cur ? ' <span class="pill ok">This week</span>' : "") + '</div><button class="btn o sm" id="wn"' + (i >= keys.length - 1 ? " disabled" : "") + ">Next ›</button></div>";
+    html += list.map(function (p) {
+      var over = p.date < m.today && p.status !== "Posted" && p.status !== "Skipped";
+      return '<div class="card" data-post="' + p.row + '"><div class="row" style="align-items:flex-start"><div class="when"><b>' + esc(p.date.slice(8)) + "</b><small>" + esc(fmt(p.date + "T12:00:00+05:30", { weekday: "short" })) + "</small></div>" +
+        '<div class="grow"><div style="font-weight:600">' + esc(p.topic) + '</div><div class="small muted" style="margin-top:2px">' + esc(p.channel) + " · " + esc(p.format) + " · for " + esc(p.audience) +
+        (p.campaign ? " · " + esc(p.campaign) : "") + "</div>" + (p.source ? '<div class="small muted">Source: ' + esc(p.source) + "</div>" : "") +
+        (p.approval === "Required" && ["Planned", "Drafted"].indexOf(p.status) >= 0 ? '<div class="small" style="color:var(--clay);margin-top:2px">Needs Nidhi’s approval before posting</div>' : "") + "</div>" +
+        '<span class="pill ' + (over ? "bad" : POST_PILL[p.status] || "n") + '">' + esc(over ? "Overdue" : p.status) + "</span></div>" +
+        '<div class="row" style="flex-wrap:wrap;margin-top:10px"><select data-k="status" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper)">' + opts(m.options.postStatuses, p.status) + "</select>" +
+        '<input data-k="link" class="grow" placeholder="Live link (https://…)" value="' + esc(p.link) + '" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper);min-width:180px" />' +
+        '<button class="btn p sm" data-save="' + p.row + '">Save</button>' + (safeUrl(p.link) ? '<a class="btn o sm" href="' + esc(safeUrl(p.link)) + '" target="_blank" rel="noopener">Open ↗</a>' : "") + "</div></div>";
+    }).join("");
+    if (m.calendarUrl) html += '<p class="small muted" style="margin-top:14px">The calendar lives in Google Sheets: <a href="' + esc(safeUrl(m.calendarUrl)) + '" target="_blank" rel="noopener">open the full calendar ↗</a>. Changes there show here after Refresh.</p>';
+    return html;
+  }
+  function mktCalendarWire(m) {
+    var weeksSorted = Object.keys(m.calendar.reduce(function (a, p) { a[mondayOf(p.date)] = 1; return a; }, {})).sort(), i = weeksSorted.indexOf(S.mktWeek);
+    if ($("#wp")) $("#wp").onclick = function () { if (i > 0) { S.mktWeek = weeksSorted[i - 1]; marketingView("calendar"); } };
+    if ($("#wn")) $("#wn").onclick = function () { if (i < weeksSorted.length - 1) { S.mktWeek = weeksSorted[i + 1]; marketingView("calendar"); } };
+    [].forEach.call(root.querySelectorAll("[data-save]"), function (btn) {
+      btn.onclick = function () {
+        var card = btn.closest("[data-post]"), row = +btn.dataset.save;
+        var status = card.querySelector('[data-k="status"]').value, link = card.querySelector('[data-k="link"]').value.trim();
+        if (link && !safeUrl(link)) { toast("The link should start with https://"); return; }
+        btn.disabled = true; btn.textContent = "Saving…";
+        api("mktSetPost", { row: row, status: status, link: link }).then(function (r) {
+          if (!r.ok) throw new Error(r.message);
+          if (r.item) m.calendar = m.calendar.map(function (p) { return p.row === row ? r.item : p; });
+          toast("Saved"); marketingView("calendar");
+        }).catch(function (e) { btn.disabled = false; btn.textContent = "Save"; toast(e.message); });
+      };
+    });
+  }
+
+  /* Library: everything in the Drive marketing folder, by section */
+  function mktLibraryHtml(m) {
+    var lib = m.library;
+    if (!lib) return '<p class="empty">The “Samhithe Marketing Content Master” folder was not found in Drive.</p>';
+    var kind = function (mime) { return /spreadsheet/.test(mime) ? "Sheet" : /document/.test(mime) ? "Doc" : /presentation/.test(mime) ? "Slides" : /pdf/.test(mime) ? "PDF" : /image/.test(mime) ? "Image" : /video/.test(mime) ? "Video" : "File"; };
+    return '<p class="small muted" style="margin:4px 0 12px">Everything here opens in Google Drive. Add or edit files in Drive and they appear here (within 10 minutes, or press Refresh).</p>' +
+      '<p><a class="btn o sm" href="' + esc(safeUrl(lib.url)) + '" target="_blank" rel="noopener">Open the folder in Drive ↗</a></p>' +
+      lib.groups.map(function (g) {
+        return '<h2 class="sec">' + esc(g.name) + '</h2>' + (g.files.length ? g.files.map(function (f) {
+          return '<a class="item" href="' + esc(safeUrl(f.url)) + '" target="_blank" rel="noopener"><div class="grow"><div class="t">' + esc(f.name) + '</div><div class="s">' + kind(f.mime) +
+            (f.updated ? " · updated " + esc(dDate(f.updated)) : "") + '</div></div><span class="muted">↗</span></a>';
+        }).join("") : '<p class="empty">Nothing here yet. <a href="' + esc(safeUrl(g.url)) + '" target="_blank" rel="noopener">Add files in Drive ↗</a></p>');
+      }).join("");
+  }
+
+  /* Seed bank: story ideas and parent questions, with Nidhi's OK */
+  function mktSeedsHtml(m) {
+    var o = m.options, filt = S.mktSeedF || "Open";
+    var seeds = m.seeds.slice().sort(function (a, b) { return a.added < b.added ? 1 : -1; }).filter(function (x) {
+      return filt === "All" ? true : filt === "Needs OK" ? !x.ok && x.status !== "Dropped" : filt === "Open" ? ["Used", "Dropped"].indexOf(x.status) < 0 : x.status === filt;
+    });
+    var html = '<div class="card"><h2 style="font-family:var(--serif);font-weight:400;font-size:20px">Add an idea</h2>' +
+      '<div class="field"><label for="sd">The idea, in the parent’s words if you have them</label><textarea id="sd" rows="3" placeholder="e.g. “Why does my son only eat with the TV on?” (question at the Jayanagar talk)"></textarea></div>' +
+      '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><div class="field"><label for="ss">Source</label><select id="ss">' + opts(o.seedSources, "Parent talk question") + '</select></div>' +
+      '<div class="field"><label for="sb">Branch</label><select id="sb">' + opts(o.branches, "Mirror Stories") + '</select></div>' +
+      '<div class="field"><label for="sa">Audience</label><select id="sa">' + opts(o.audiences, "Parents") + '</select></div></div>' +
+      '<div class="btns" style="margin-top:14px"><button class="btn p" id="sadd">Add idea</button></div></div>';
+    html += '<div class="chips" style="margin-top:18px">' + ["Open", "Needs OK", "Ready", "Used", "Dropped", "All"].map(function (f) { return '<button class="chip' + (f === filt ? " on" : "") + '" data-sf="' + f + '">' + f + "</button>"; }).join("") + "</div>";
+    html += seeds.length ? seeds.map(function (x) {
+      return '<div class="card" data-seed="' + esc(x.id) + '"><div style="font-weight:600;white-space:pre-wrap">' + esc(x.seed) + '</div><div class="small muted" style="margin-top:4px">' + esc(x.branch || "No branch") + " · " + esc(x.audience) + " · " + esc(x.source) +
+        (x.added ? " · " + esc(dDate(x.added)) : "") + (x.by ? " · " + esc(x.by) : "") + "</div>" +
+        '<div class="row" style="flex-wrap:wrap;margin-top:10px"><select data-k="status" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper)">' + opts(o.seedStatuses, x.status) + "</select>" +
+        '<label class="row" style="gap:6px;font-weight:600;font-size:14px"><input type="checkbox" data-k="ok"' + (x.ok ? " checked" : "") + ' /> Nidhi OK</label>' +
+        '<span class="grow"></span><button class="btn o sm" data-supd="' + esc(x.id) + '">Save</button></div></div>';
+    }).join("") : '<p class="empty">No ideas in this list.</p>';
+    return html;
+  }
+  function mktSeedsWire(m) {
+    [].forEach.call(root.querySelectorAll("[data-sf]"), function (b) { b.onclick = function () { S.mktSeedF = b.dataset.sf; marketingView("seeds"); }; });
+    $("#sadd").onclick = function () {
+      var btn = this, seed = $("#sd").value.trim();
+      if (!seed) { toast("Please write the idea."); return; }
+      btn.disabled = true; btn.textContent = "Adding…";
+      api("mktSaveSeed", { seed: seed, source: $("#ss").value, branch: $("#sb").value, audience: $("#sa").value }).then(function (r) {
+        if (!r.ok) throw new Error(r.message); m.seeds = r.seeds; toast("Idea added"); marketingView("seeds");
+      }).catch(function (e) { btn.disabled = false; btn.textContent = "Add idea"; toast(e.message); });
+    };
+    [].forEach.call(root.querySelectorAll("[data-supd]"), function (btn) {
+      btn.onclick = function () {
+        var id = btn.dataset.supd, card = btn.closest("[data-seed]"), x = m.seeds.filter(function (s) { return s.id === id; })[0];
+        if (!x) return;
+        btn.disabled = true;
+        api("mktSaveSeed", { id: id, seed: x.seed, source: x.source, branch: x.branch, audience: x.audience, notes: x.notes,
+          status: card.querySelector('[data-k="status"]').value, ok: card.querySelector('[data-k="ok"]').checked }).then(function (r) {
+          if (!r.ok) throw new Error(r.message); m.seeds = r.seeds; toast("Saved"); marketingView("seeds");
+        }).catch(function (e) { btn.disabled = false; toast(e.message); });
+      };
+    });
+  }
+
+  /* Leads & talks: schools by stage, upcoming talks/workshops, parent sign-ups */
+  function mktLeadsHtml(m) {
+    var td = m.today, by = {}; m.options.schoolStatuses.forEach(function (s) { by[s] = 0; });
+    m.schools.forEach(function (s) { by[s.status] = (by[s.status] || 0) + 1; });
+    var html = '<div class="grid" style="grid-template-columns:repeat(' + m.options.schoolStatuses.length + ',minmax(0,1fr))">' + m.options.schoolStatuses.map(function (s) {
+      return '<a class="card stat" href="#schools"><b>' + (by[s] || 0) + "</b><span>" + esc(s) + "</span></a>"; }).join("") + "</div>";
+    var fol = m.schools.filter(function (s) { return s.followUp && s.followUp <= addDays(td, 7) && s.status !== "Past"; }).sort(function (a, b) { return a.followUp < b.followUp ? -1 : 1; });
+    html += '<h2 class="sec">School follow-ups (next 7 days)</h2>' + (fol.length ? fol.map(function (s) {
+      return '<a class="item" href="#school/' + esc(s.key) + '"><div class="grow"><div class="t">' + esc(s.name) + '</div><div class="s">' + esc(s.status) + (s.followNote ? " · " + esc(s.followNote) : "") + '</div></div><span class="pill ' + (s.followUp < td ? "bad" : "wait") + '">' + esc(ymdLabel(s.followUp)) + "</span></a>";
+    }).join("") : '<p class="empty">No school follow-ups due. Add schools and follow-up dates under Schools.</p>');
+    html += '<h2 class="sec">Upcoming talks and workshops</h2>' + (m.talks.length ? m.talks.map(function (t) {
+      return '<a class="item" href="#school/' + esc(t.schoolKey) + '"><div class="when"><b>' + esc(t.date.slice(8)) + "</b><small>" + esc(fmt(t.date + "T12:00:00+05:30", { month: "short" })) + '</small></div><div class="grow"><div class="t">' + esc(t.title || "Workshop") + '</div><div class="s">' + esc(t.school) + " · " + esc(t.status) + "</div></div></a>";
+    }).join("") : '<p class="empty">Nothing scheduled. Add talks and workshops on a school’s page.</p>');
+    var su = m.signups.slice().sort(function (a, b) { return a.added < b.added ? 1 : -1; }), yes = su.filter(function (x) { return x.consent; });
+    html += '<h2 class="sec">Parent sign-ups</h2><p class="small muted" style="margin-top:-4px">Parents who gave their details at a talk. Only those who agreed to tips go on the WhatsApp or email list.</p>' +
+      '<div class="card"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">' +
+      '<div class="field"><label for="un">Parent’s name</label><input id="un" /></div><div class="field"><label for="up">Phone</label><input id="up" inputmode="tel" /></div>' +
+      '<div class="field"><label for="ue">Email</label><input id="ue" type="email" /></div><div class="field"><label for="ua">Child’s age</label><input id="ua" /></div>' +
+      '<div class="field"><label for="us">School / where</label><input id="us" /></div><div class="field"><label for="ud">Talk date</label><input id="ud" type="date" /></div></div>' +
+      '<label class="row" style="gap:8px;margin-top:12px;font-size:15px"><input type="checkbox" id="uc" /> They agreed to receive Samhithe tips on WhatsApp / email</label>' +
+      '<div class="btns" style="margin-top:12px"><button class="btn p" id="uadd">Add sign-up</button>' + (yes.length ? '<button class="btn o" id="ucopy">Copy ' + yes.length + " consenting phone number" + (yes.length === 1 ? "" : "s") + "</button>" : "") + "</div></div>";
+    html += su.length ? su.map(function (x) {
+      return '<div class="item" data-su="' + esc(x.id) + '" style="flex-wrap:wrap"><div class="grow" style="flex:1 1 200px"><div class="t">' + esc(x.name) + (x.childAge ? ' <span class="muted small">(child ' + esc(x.childAge) + ")</span>" : "") + '</div><div class="s">' +
+        [x.phone, x.email, x.school, x.talkDate ? ymdLabel(x.talkDate) : ""].filter(String).map(esc).join(" · ") + "</div></div>" +
+        '<span class="pill ' + (x.consent ? "ok" : "n") + '">' + (x.consent ? "Tips: yes" : "No tips") + "</span>" +
+        (x.consent && x.phone ? '<a class="btn g sm" target="_blank" rel="noopener" href="https://wa.me/' + waNumber(x.phone) + '">WhatsApp</a>' : "") +
+        '<button class="btn o sm" data-sdel="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">Remove</button></div>';
+    }).join("") : '<p class="empty">No sign-ups yet.</p>';
+    return html;
+  }
+  function mktLeadsWire(m) {
+    $("#uadd").onclick = function () {
+      var btn = this, b = { name: $("#un").value, phone: $("#up").value, email: $("#ue").value, childAge: $("#ua").value, school: $("#us").value, talkDate: $("#ud").value, consent: $("#uc").checked };
+      btn.disabled = true; btn.textContent = "Adding…";
+      api("mktSaveSignup", b).then(function (r) { if (!r.ok) throw new Error(r.message); m.signups = r.signups; toast("Sign-up added"); marketingView("leads"); })
+        .catch(function (e) { btn.disabled = false; btn.textContent = "Add sign-up"; toast(e.message); });
+    };
+    if ($("#ucopy")) $("#ucopy").onclick = function () {
+      var t = m.signups.filter(function (x) { return x.consent && x.phone; }).map(function (x) { return x.phone; }).join("\n");
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast("Copied"); }, function () { toast("Couldn't copy"); });
+    };
+    [].forEach.call(root.querySelectorAll("[data-sdel]"), function (btn) {
+      btn.onclick = function () {
+        var x = m.signups.filter(function (s) { return s.id === btn.dataset.sdel; })[0];
+        if (!x || !confirm("Remove " + x.name + " from the sign-up list? This deletes their details.")) return;
+        btn.disabled = true;
+        api("mktDeleteSignup", { id: x.id }).then(function (r) { if (!r.ok) throw new Error(r.message); m.signups = r.signups; toast("Removed"); marketingView("leads"); })
+          .catch(function (e) { btn.disabled = false; toast(e.message); });
+      };
+    });
+  }
+
   /* ── router ── */
   function route() {
     var h = location.hash.slice(1);
@@ -1440,6 +1632,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
     if (p[0] === "family") return familyView(decodeURIComponent(p[1] || ""), p[2], p[3]);
     if (p[0] === "pipeline") return pipelineView();
     if (p[0] === "schools") return schoolsView();
+    if (p[0] === "marketing" && isAdmin()) return marketingView(p[1]);
     if (p[0] === "school") return schoolView(id);
     if (p[0] === "search") return searchView();
     if (p[0] === "tofile" && isAdmin()) return toFileView();
