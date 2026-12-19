@@ -2074,14 +2074,18 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       var html = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Ready to post</h1><p class="sub" style="margin-bottom:6px">Everything finished and waiting to go out. Tap one to open it, download, and post.</p></div><a class="btn p sm" href="#create">✨ Make a new one</a></div>' +
         '<div class="chips">' + ["All"].concat(cats).map(function (c) { var n = c === "All" ? items.length : items.filter(function (i) { return i.cat === c; }).length; return '<button class="chip' + (c === f ? " on" : "") + '" data-gf="' + esc(c) + '">' + esc(c) + " · " + n + "</button>"; }).join("") + "</div>";
       html += show.length ? '<div class="gal">' + show.map(function (i) {
-        return '<a class="gtile" href="' + esc(safeUrl(i.url)) + '" target="_blank" rel="noopener"><span class="gimg"><img loading="lazy" alt="" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(i.thumb) + '&sz=w400" onerror="this.style.display=\'none\'" />' +
+        return '<a class="gtile" href="' + esc(safeUrl(i.url)) + '" target="_blank" rel="noopener"><span class="gimg"><img loading="lazy" alt="" data-th="' + esc(i.thumb) + '"' + (S.thumbs && S.thumbs[i.thumb] ? ' src="' + esc(S.thumbs[i.thumb]) + '"' : "") + ' onerror="this.style.display=\'none\'" />' +
           (i.kind === "video" ? '<span class="gbadge">▶ Reel</span>' : i.kind === "set" ? '<span class="gbadge">' + i.n + " slides</span>" : i.kind === "pdf" ? '<span class="gbadge">PDF</span>' : "") + "</span>" +
           '<span class="gt">' + esc(i.title) + '</span><span class="gs">' + esc(i.cat) + "</span></a>";
       }).join("") + "</div>" : '<p class="empty">Nothing here yet. <a href="#create">Make your first post →</a></p>';
       html += '<p class="small muted" style="margin-top:16px">Files live in Google Drive → Samhithe Marketing Content Master → 06 Ready to Post. If you just saved something, tap Refresh.</p><button class="btn o sm" id="gr" style="margin-top:8px">Refresh</button>';
       shell("gallery", html);
       [].forEach.call(root.querySelectorAll("[data-gf]"), function (b) { b.onclick = function () { S.galF = b.dataset.gf; galleryView(); }; });
-      $("#gr").onclick = function () { S.mkt = null; galleryView(); };
+      $("#gr").onclick = function () { S.mkt = null; S.thumbs = null; galleryView(); };
+      if (!S.thumbs) api("mktThumbs").then(function (r) {
+        S.thumbs = (r && r.ok && r.thumbs) || {};
+        [].forEach.call(root.querySelectorAll("img[data-th]"), function (im) { var u = S.thumbs[im.dataset.th]; if (u && /^https:\/\//.test(u)) im.src = u; else im.src = "https://drive.google.com/thumbnail?id=" + encodeURIComponent(im.dataset.th) + "&sz=w400"; });
+      }).catch(function () {});
     });
   }
   var CH_ICON = { instagram: "📸", facebook: "👍", whatsapp: "💬", linkedin: "💼", print: "🖨", email: "✉️" };
