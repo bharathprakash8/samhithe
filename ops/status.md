@@ -1,17 +1,17 @@
 # Samhithe health check
 
-**When:** Sat 19 Dec 2026, 05:59 PM IST  
-**Trigger:** deploy skipped (not set up), success - Admin: stop hard-coding the first admin username (read FIRST_ADMIN_USE
+**When:** Sat 19 Dec 2026, 06:15 PM IST  
+**Trigger:** deploy skipped (not set up), success - Admin v8 beta preview at /admin-beta/ + Marketing backend (admin-only,
 
 | Check | Result |
 |---|---|
-| Booking engine (slots) | OK · 1951 ms |
-| Admin backend | OK · 621 ms |
+| Booking engine (slots) | OK · 956 ms |
+| Admin backend | OK · 1311 ms |
 | Admin rejects bad session | OK |
-| www.samhithe.in/ | OK 200 · 0.240250s |
-| www.samhithe.in/booking/ | OK 200 · 0.152621s |
-| www.samhithe.in/admin/ | OK 200 · 0.146193s |
-| www.samhithe.in/admin/sw.js | OK 200 · 0.110928s |
+| www.samhithe.in/ | OK 200 · 0.142825s |
+| www.samhithe.in/booking/ | OK 200 · 0.319931s |
+| www.samhithe.in/admin/ | OK 200 · 0.203814s |
+| www.samhithe.in/admin/sw.js | OK 200 · 0.075865s |
 
 ## Bookable days (next 31 days) – session 60 min, ₹1000
 
