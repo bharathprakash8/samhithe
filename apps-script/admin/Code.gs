@@ -941,20 +941,28 @@ function mktCalRows_(ss) {
   }).filter(function (x) { return x.date && x.channel; });
 }
 function mktLibrary_() {
-  var c = CacheService.getScriptCache(), hit = c.get('mkt_lib');
+  var c = CacheService.getScriptCache(), hit = c.get('mkt_lib2');
   if (hit) return JSON.parse(hit);
   var root = mktFolder_(); if (!root) return null;
-  var list = function (folder) {
-    var out = [], it = folder.getFiles();
-    while (it.hasNext()) { var f = it.next(); if (!f.isTrashed()) out.push({ name: f.getName(), url: f.getUrl(), mime: f.getMimeType(), updated: iso_(f.getLastUpdated()) }); }
-    return out.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+  var groups = [], count = 0;
+  var walk = function (folder, path, depth) {
+    var files = [], it = folder.getFiles();
+    while (it.hasNext() && count < 600) {
+      var f = it.next(); if (f.isTrashed()) continue; count++;
+      files.push({ id: f.getId(), name: f.getName(), url: f.getUrl(), mime: f.getMimeType(), updated: iso_(f.getLastUpdated()) });
+    }
+    files.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+    if (files.length || depth === 1) groups.push({ name: path, url: folder.getUrl(), depth: depth, files: files });
+    if (depth >= 3) return;
+    var subs = [], si = folder.getFolders();
+    while (si.hasNext()) { var x = si.next(); if (!x.isTrashed()) subs.push(x); }
+    subs.sort(function (a, b) { return a.getName() < b.getName() ? -1 : 1; });
+    subs.forEach(function (x) { walk(x, path ? path + ' / ' + x.getName() : x.getName(), depth + 1); });
   };
-  var groups = [], subs = root.getFolders();
-  while (subs.hasNext()) { var s = subs.next(); if (!s.isTrashed()) groups.push({ name: s.getName(), url: s.getUrl(), files: list(s) }); }
-  groups.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
-  var top = list(root); if (top.length) groups.unshift({ name: 'Main folder', url: root.getUrl(), files: top });
+  walk(root, '', 0);
+  groups = groups.filter(function (g) { return g.name; }).concat(groups.filter(function (g) { return !g.name; }).map(function (g) { g.name = 'Main folder'; return g; }));
   var lib = { url: root.getUrl(), groups: groups };
-  try { c.put('mkt_lib', JSON.stringify(lib), 600); } catch (x) {}
+  try { c.put('mkt_lib2', JSON.stringify(lib), 600); } catch (x) {}
   return lib;
 }
 function seedRows_() {
