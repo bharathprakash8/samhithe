@@ -282,8 +282,8 @@ function sha_(s) {
 
 function users_() {
   var sh = tab_('Users', USER_HEADERS), n = sh.getLastRow() - 1;
-  if (n < 1) {                                             // first run: create Nidhi's admin account (no password yet)
-    sh.appendRow(['nidhi', 'Nidhi Rao', 'nidhi@samhithe.in', 'admin', true, '', '', 0, '', '', new Date()]);
+  if (n < 1) {                                             // first run only: create the owner's admin account (no password yet)
+    sh.appendRow([firstAdmin_(), 'Nidhi Rao', 'nidhi@samhithe.in', 'admin', true, '', '', 0, '', '', new Date()]);
     n = 1;
   }
   return sh.getRange(2, 1, n, USER_HEADERS.length).getValues().map(function (r, i) {
@@ -295,6 +295,9 @@ function users_() {
     };
   });
 }
+/** Username for the very first admin account on a fresh install. Kept out of the code on purpose (the repo is public):
+ *  set Script property FIRST_ADMIN_USERNAME before running setup(), then rename/manage users in the portal's Users screen. */
+function firstAdmin_() { return String(PropertiesService.getScriptProperties().getProperty('FIRST_ADMIN_USERNAME') || 'owner-' + rand_().slice(0, 6)).trim().toLowerCase(); }
 function findUser_(name) {
   var n = String(name || '').trim().toLowerCase();
   if (!n) return null;
@@ -1744,7 +1747,7 @@ function setup() {
   console.log('CRM folder: ' + crmFolder_('').getUrl() + ' · Inbox: ' + crmFolder_('inbox').getUrl());
   templates_();
   var sh = tab_('Users', USER_HEADERS);
-  if (sh.getLastRow() < 2) sh.appendRow(['nidhi', 'Nidhi Rao', 'nidhi@samhithe.in', 'admin', true, '', '', 0, '', '', new Date()]);
+  if (sh.getLastRow() < 2) sh.appendRow([firstAdmin_(), 'Nidhi Rao', 'nidhi@samhithe.in', 'admin', true, '', '', 0, '', '', new Date()]);
   sh.getRange('E2:E200').insertCheckboxes();
   sh.getRange(2, 4, 199, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['admin', 'assistant'], true).build());
   sh.hideColumns(6, 2);                                     // Salt / Hash
