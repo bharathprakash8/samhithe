@@ -2051,7 +2051,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       var cat = GAL_CAT[parts[1]] || parts[1], files = (g.files || []).filter(function (f) { return /^(image|video)\//.test(f.mime) || f.mime === "application/pdf"; });
       if (!files.length) return;
       var imgs = files.filter(function (f) { return /^image\//.test(f.mime); }).sort(function (a, b) { return a.name < b.name ? -1 : 1; });
-      if (parts.length >= 3 && imgs.length > 1 && cat !== "Teacher cards") {   // a set (carousel / Studio piece): one tile
+      if (parts.length >= 3 && imgs.length > 1 && cat !== "Teacher cards" && cat !== "Posts") {   // a set (carousel / Studio piece): one tile
         out.push({ cat: cat, title: parts[2].replace(/^\d+\s*/, ""), thumb: imgs[0].id, url: g.url, n: imgs.length, kind: "set", updated: files.map(function (f) { return f.updated || ""; }).sort().pop() });
         files.filter(function (f) { return /^video\//.test(f.mime); }).forEach(function (f) { out.push({ cat: cat, title: parts[2].replace(/^\d+\s*/, ""), thumb: f.id, url: f.url, kind: "video", updated: f.updated }); });
         return;
