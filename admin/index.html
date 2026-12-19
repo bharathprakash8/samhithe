@@ -195,12 +195,17 @@ mark{background:#FFE9A8;padding:0 2px;border-radius:3px}
 .apptiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:8px}
 .apptile{display:flex;flex-direction:column;gap:8px;padding:22px;border-radius:20px;background:#fff;border:1.5px solid var(--line);text-decoration:none;color:var(--ink);transition:transform .15s,box-shadow .15s}
 .apptile:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.08)}
+.apptile .appdot{color:#fff}
 .apptile b{font-family:var(--serif);font-weight:400;font-size:28px;margin-top:6px}.apptile span{color:var(--ink-2)}.apptile .go{margin-top:auto;font-weight:700;color:var(--clay)}
 .apptile.sales .go{color:#2F6F8F}.apptile.practice .go{color:#4D7A2E}
 /* sales */
 .kanban.sales{grid-auto-columns:minmax(220px,1fr)}
 .kact{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.kact .btn{padding:5px 10px;font-size:12.5px}
+.stagetabs{display:none}
+@media(max-width:899px){.stagetabs{display:flex}.kanban.sales{display:block}.kanban.sales .kcol{display:none;min-height:0}.kanban.sales .kcol.show{display:flex}.kanban.sales .kcol h2,.kanban.sales .kcol>p.small{display:none}}
+@media(min-width:900px){.kanban.sales .kcol{max-height:calc(100vh - 230px);overflow-y:auto}}
 .kempty{font-size:13px;color:var(--ink-2);text-align:center;padding:18px 0;border:1.5px dashed var(--line);border-radius:12px}
+.fold{margin-top:18px}.fold>summary{cursor:pointer;font-family:var(--serif);font-size:20px;padding:6px 2px;list-style:none;display:flex;align-items:center;gap:8px}.fold>summary::before{content:'›';display:inline-block;transition:transform .15s;font-family:var(--sans);color:var(--ink-2)}.fold[open]>summary::before{transform:rotate(90deg)}.fold>summary::-webkit-details-marker{display:none}
 .card.fu{margin-bottom:10px}
 /* marketing */
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
@@ -1642,7 +1647,11 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   function stFonts() {
     if (S.stFonts) return S.stFonts;
     if (!document.getElementById("stfonts")) { var l = document.createElement("link"); l.id = "stfonts"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@400;600;700;800&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap"; document.head.appendChild(l); }
-    S.stFonts = new Promise(function (res) { setTimeout(res, 2500); var go = function () { Promise.all(["600 60px Fraunces", "500 60px Fraunces", "400 40px Nunito", "700 40px Nunito", "800 40px Nunito"].map(function (f) { return document.fonts.load(f); })).then(res, res); }; if (document.fonts) setTimeout(go, 50); else res(); });
+    S.stFonts = new Promise(function (res) {
+      setTimeout(res, 8000);
+      var go = function () { Promise.all(["600 60px Fraunces", "500 60px Fraunces", "400 40px Nunito", "600 40px Nunito", "700 40px Nunito", "800 40px Nunito"].map(function (f) { return document.fonts.load(f, "abc"); })).then(function () { return document.fonts.ready; }).then(res, res); };
+      var l = document.getElementById("stfonts"); if (!document.fonts) res(); else if (l.sheet) go(); else { l.onload = go; l.onerror = res; }
+    });
     return S.stFonts;
   }
   function wrapLines(ctx, text, maxW) {
@@ -1758,7 +1767,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
         if (t0 === null) t0 = now; var t = (now - t0) / 1000;
         if (t >= total + .3) { rec.stop(); return; }
         var acc = 0, i = 0; while (i < frames.length - 1 && t >= acc + durs[i]) { acc += durs[i]; i++; }
-        var local = t - acc; stDraw(ctx, W, H, Object.assign({}, frames[i], { p: Math.min(1, local / .7), t: local / durs[i] }));
+        var local = t - acc, enter = i > 0 ? Math.max(0, local - XF) : local; stDraw(ctx, W, H, Object.assign({}, frames[i], { p: Math.min(1, enter / .7), t: local / durs[i] }));
         if (i > 0 && local < XF) { ctx.globalAlpha = 1 - local / XF; ctx.drawImage(still(i - 1), 0, 0); ctx.globalAlpha = 1; }
         if (onProgress) onProgress(Math.min(1, t / total));
         requestAnimationFrame(tick);
@@ -1858,10 +1867,10 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
     }
     if ($("#stcopy")) {
       $("#stcopy").onclick = function () { stCopy(stPrompt(st), this); };
-      $("#stuse").onclick = function () { try { st.content = stParse($("#streply").value); st.step = 3; stSave(); createView(); window.scrollTo(0, 0); } catch (e) { toast(e.message); } };
+      $("#stuse").onclick = function () { try { st.content = stParse($("#streply").value); st.folderUrl = null; st.step = 3; stSave(); createView(); window.scrollTo(0, 0); } catch (e) { toast(e.message); } };
       if ($("#stauto")) $("#stauto").onclick = function () {
         var b = this; b.disabled = true; b.textContent = "Writing… (about 15 seconds)";
-        api("studioWrite", { prompt: stPrompt(st), topic: st.topic }).then(function (r) { if (!r.ok) throw new Error(r.message); st.content = stParse(r.text); go(3); })
+        api("studioWrite", { prompt: stPrompt(st), topic: st.topic }).then(function (r) { if (!r.ok) throw new Error(r.message); st.content = stParse(r.text); st.folderUrl = null; go(3); })
           .catch(function (e) { b.disabled = false; b.textContent = "✨ Write it for me"; toast(e.message); });
       };
       $("#stsavekey").onclick = function () { var k = $("#stkey").value.trim(); if (!k) { toast("Paste the key first"); return; } api("studioSetKey", { key: k }).then(function (r) { if (!r.ok) throw new Error(r.message); S.stStatus = Object.assign(S.stStatus || {}, { hasKey: true }); toast("Key saved"); createView(); }).catch(function (e) { toast(e.message); }); };
@@ -1912,8 +1921,14 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
         var b = this; b.disabled = true; var msg = $("#stdrivemsg");
         files().then(function (fs) {
           if (!fs.length) throw new Error("Make the video first");
-          var i = 0, last = null;
-          return fs.reduce(function (pr, f) { return pr.then(function () { msg.textContent = "Saving " + (++i) + " of " + fs.length + "…"; return blobToDataUrl(f.blob).then(function (d) { return api("studioSave", { piece: name, file: f.name, data: d }); }).then(function (r) { if (!r.ok) throw new Error(r.message); last = r; }); }); }, Promise.resolve()).then(function () { return last; });
+          var done = 0, last = null;
+          var one = function (f) { return blobToDataUrl(f.blob).then(function (d) { return api("studioSave", { piece: name, file: f.name, data: d }); }).then(function (r) { if (!r.ok) throw new Error(r.message); last = r; done++; msg.textContent = "Saving… " + done + " of " + fs.length; }); };
+          msg.textContent = "Saving… 0 of " + fs.length;
+          return one(fs[0]).then(function () {
+            var rest = fs.slice(1), lanes = [0, 1, 2].map(function () { return Promise.resolve(); });
+            rest.forEach(function (f, i) { lanes[i % 3] = lanes[i % 3].then(function () { return one(f); }); });
+            return Promise.all(lanes);
+          }).then(function () { return last; });
         }).then(function (r) { st.folderUrl = r.folderUrl; stSave(); b.disabled = false; msg.innerHTML = 'Saved ✓ <a href="' + esc(safeUrl(r.folderUrl)) + '" target="_blank" rel="noopener">Open folder ↗</a>'; S.mkt && (S.mkt.libStale = true); })
           .catch(function (e) { b.disabled = false; msg.textContent = ""; toast(e.message); });
       };
@@ -1954,9 +1969,10 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       var list = r.schools.filter(function (s) { return !q || (s.name + " " + s.city + " " + s.type).toLowerCase().indexOf(q) >= 0; });
       var html = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Schools pipeline</h1><p class="sub" style="margin-bottom:8px">Drag a school to the next column as things move.</p></div><button class="btn p sm" id="ns">+ Add school</button></div>' +
         '<input class="search" id="q" placeholder="Search schools" value="' + esc(S.sq || "") + '" />' +
+        '<div class="chips stagetabs">' + r.statuses.map(function (st) { var n = list.filter(function (s) { return s.status === st; }).length; return '<button class="chip' + (st === (S.stage || r.statuses[0]) ? " on" : "") + '" data-stab="' + esc(st) + '">' + esc(st) + " · " + n + "</button>"; }).join("") + "</div>" +
         '<div class="kanban sales">' + r.statuses.map(function (st) {
           var cards = list.filter(function (s) { return s.status === st; }).sort(function (a, b) { return (a.followUp || "9") < (b.followUp || "9") ? -1 : 1; });
-          return '<section class="kcol" data-stage="' + esc(st) + '"><h2>' + esc(st) + ' <span class="pill n">' + cards.length + '</span></h2><p class="small muted" style="margin:-6px 4px 2px">' + esc(STAGE_NOTE[st] || "") + "</p>" + cards.map(function (s) {
+          return '<section class="kcol' + (st === (S.stage || r.statuses[0]) ? " show" : "") + '" data-stage="' + esc(st) + '"><h2>' + esc(st) + ' <span class="pill n">' + cards.length + '</span></h2><p class="small muted" style="margin:-6px 4px 2px">' + esc(STAGE_NOTE[st] || "") + "</p>" + cards.map(function (s) {
             var due = s.followUp && s.followUp <= td;
             return '<div class="kcard" draggable="true" data-key="' + esc(s.key) + '"><a class="t" href="#school/' + esc(s.key) + '">' + esc(s.name) + '</a><span class="s">' + esc([s.type, s.city].filter(String).join(" · ")) + "</span>" +
               (s.followUp ? '<span class="pill ' + (due ? "bad" : "n") + '" style="margin-top:6px">' + (due ? "Follow up now" : "Follow up " + ymdLabel(s.followUp)) + "</span>" : "") +
@@ -1967,6 +1983,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
         }).join("") + "</div>";
       shell("sales", html);
       $("#ns").onclick = function () { schoolForm(null); };
+      [].forEach.call(root.querySelectorAll("[data-stab]"), function (b) { b.onclick = function () { S.stage = b.dataset.stab; salesBoardView(); }; });
       var qi = $("#q"); qi.oninput = function () { S.sq = qi.value; clearTimeout(S.t); S.t = setTimeout(function () { salesBoardView(); var n = $("#q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
       var moveTo = function (key, st) {
         var s = r.schools.filter(function (x) { return x.key === key; })[0]; if (!s || s.status === st) return;
@@ -2004,10 +2021,16 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
           '<div class="btns" style="margin-top:10px">' + contactBtns(s) + (s.followUp ? '<button class="btn p sm" data-done="' + esc(s.key) + '">✓ Done</button><button class="btn o sm" data-snooze="' + esc(s.key) + '">+3 days</button>' : "") +
           '<label class="btn o sm" style="position:relative">📅 ' + (s.followUp ? "Change date" : "Set date") + '<input type="date" data-date="' + esc(s.key) + '" style="position:absolute;inset:0;opacity:0;cursor:pointer" /></label></div></div>';
       };
-      groups.forEach(function (g) { if (g[1].length) html += '<h2 class="sec">' + g[0] + ' <span class="pill ' + g[2] + '">' + g[1].length + "</span></h2>" + g[1].map(function (s) { return card(s, g[2]); }).join(""); });
-      if (none.length) html += '<h2 class="sec">New leads with no follow-up date <span class="pill n">' + none.length + '</span></h2><p class="small muted" style="margin:-4px 2px 8px">Pick a date so they don\'t slip.</p>' + none.map(function (s) { return card(s, "n"); }).join("");
+      var fold = function (key, title, n, inner) { var open = S.fuOpen && S.fuOpen[key]; return '<details class="fold"' + (open ? " open" : "") + ' data-fold="' + key + '"><summary><span>' + title + '</span> <span class="pill n">' + n + "</span></summary>" + inner + "</details>"; };
+      groups.forEach(function (g) {
+        if (!g[1].length) return;
+        if (g[0] === "Later") html += fold("later", "Later", g[1].length, g[1].map(function (s) { return card(s, g[2]); }).join(""));
+        else html += '<h2 class="sec">' + g[0] + ' <span class="pill ' + g[2] + '">' + g[1].length + "</span></h2>" + g[1].map(function (s) { return card(s, g[2]); }).join("");
+      });
+      if (none.length) html += fold("none", "New leads with no follow-up date", none.length, '<p class="small muted" style="margin:6px 2px 8px">Pick a date so they don\'t slip.</p>' + none.map(function (s) { return card(s, "n"); }).join(""));
       if (!withF.length && !none.length) html += '<p class="empty">No schools yet. Add them on the <a href="#sales">Pipeline</a>.</p>';
       shell("followups", html);
+      [].forEach.call(root.querySelectorAll("[data-fold]"), function (d) { d.ontoggle = function () { S.fuOpen = S.fuOpen || {}; S.fuOpen[d.dataset.fold] = d.open; }; });
       var save = function (key, b, msg) {
         var s = r.schools.filter(function (x) { return x.key === key; })[0];
         api("schoolFollow", Object.assign({ key: key }, b)).then(function (x) { if (!x.ok) throw new Error(x.message); Object.assign(s, { followUp: x.school.followUp, followNote: x.school.followNote, notes: x.school.notes }); toast(msg); followupsView(); }).catch(function (e) { toast(e.message); });
@@ -2038,7 +2061,9 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   }
   /* open the studio with a topic already filled in (from the calendar or an idea) */
   function openInStudio(p) {
-    var st = stState(), aud = /teach/i.test(p.audience || "") ? "teachers" : /princ|owner/i.test(p.audience || "") ? "principals" : "parents";
+    var cur = stState();
+    if (cur.content && !cur.folderUrl && !confirm("You have a post in Create that isn't saved to Drive yet. Replace it with this one?")) return;
+    var st = cur, aud = /teach/i.test(p.audience || "") ? "teachers" : /princ|owner/i.test(p.audience || "") ? "principals" : "parents";
     var f = String(p.format || "").toLowerCase(), fmt = /reel|video/.test(f) ? "reel" : /carousel/.test(f) ? "carousel" : /story|status/.test(f) ? "story" : /poster|print|flyer/.test(f) ? "poster" : /whatsapp/.test(f) ? "whatsapp" : f ? "post" : st.fmt;
     var bl = ST_BRANCH[aud], b = bl.filter(function (x) { return p.branch && x[1].toLowerCase().replace(/&/g, "and").slice(0, 8) === String(p.branch).toLowerCase().replace(/&/g, "and").slice(0, 8); })[0] || bl[0];
     S.st = { step: 1, aud: aud, branch: b[0], topic: p.topic || "", fmt: fmt, lang: st.lang || "English", notes: "", theme: st.theme || "cream", event: "", content: null, calRow: p.row || null };
@@ -2098,9 +2123,11 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       var days = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return addDays(wk, i); });
       var posts = m.calendar.filter(function (p) { return p.date >= wk && p.date <= days[6]; });
       var done = posts.filter(function (p) { return p.status === "Posted"; }).length;
+      var nxt = m.calendar.filter(function (p) { return p.date > days[6]; }).map(function (p) { return p.date; }).sort()[0], nextWk = nxt ? mondayOf(nxt) : null;
       var html = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Calendar</h1><p class="sub" style="margin-bottom:6px">Tap a post to update it or make it in Create.</p></div><a class="btn p sm" href="#create">✨ New post</a></div>' +
         '<div class="row wknav"><button class="btn o sm" id="wp">‹</button><div class="grow" style="text-align:center"><b>' + esc(fmt(wk + "T12:00:00+05:30", { day: "numeric", month: "short" })) + " – " + esc(fmt(days[6] + "T12:00:00+05:30", { day: "numeric", month: "short" })) + "</b>" +
         (wk !== mondayOf(td) ? ' <button class="linkbtn" id="wt">This week</button>' : "") + '</div><button class="btn o sm" id="wn">›</button></div>' +
+        (!posts.length && nextWk ? '<div class="card" style="text-align:center"><p>Nothing planned this week.</p><button class="btn o sm" id="wnext" style="margin-top:8px">Go to the next planned posts · week of ' + esc(fmt(nextWk + "T12:00:00+05:30", { day: "numeric", month: "short" })) + " →</button></div>" : "") +
         (posts.length ? '<div class="prog"><span style="width:' + Math.round(done / posts.length * 100) + '%"></span></div><p class="small muted" style="margin:6px 2px 12px">' + done + " of " + posts.length + " posted this week</p>" : "");
       html += '<div class="week">' + days.map(function (d) {
         var dp = posts.filter(function (p) { return p.date === d; });
@@ -2113,6 +2140,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       $("#wp").onclick = function () { S.planWk = addDays(wk, -7); planView(); };
       $("#wn").onclick = function () { S.planWk = addDays(wk, 7); planView(); };
       if ($("#wt")) $("#wt").onclick = function () { S.planWk = null; planView(); };
+      if ($("#wnext")) $("#wnext").onclick = function () { S.planWk = nextWk; planView(); };
       [].forEach.call(root.querySelectorAll("[data-row]"), function (b) { b.onclick = function () { planPost(m, +b.dataset.row); }; });
     });
   }
