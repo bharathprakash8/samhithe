@@ -125,6 +125,7 @@ var API = {
   mktSaveSeed:   { run: mktSaveSeed_, admin: true },
   mktSaveSignup: { run: mktSaveSignup_, admin: true },
   mktDeleteSignup: { run: mktDeleteSignup_, admin: true },
+  mktThumbs:     { run: mktThumbs_, admin: true },
   studioStatus:  { run: studioStatus_, admin: true },
   studioSetKey:  { run: studioSetKey_, admin: true },
   studioWrite:   { run: studioWrite_, admin: true },
@@ -1068,6 +1069,26 @@ function mktDeleteSignup_(b, s) {                          // a parent asked to 
 
 /* ── Content Studio (v8.2) ── admin only. Gemini text on the free API tier (key in Script property GEMINI_API_KEY, never sent to
  *  the browser); finished images/videos saved to Drive under "06 Ready to Post/Studio/<piece>"; posts appended to the calendar. */
+/* Preview images for the Ready-to-post gallery. Drive's own thumbnail URL needs Google cookies, which browsers block on
+ * another site, so the server asks the Drive API for short-lived preview links (cached 30 min). */
+function mktThumbs_(b, s) {
+  var c = CacheService.getScriptCache(), hit = c.get('mkt_thumbs');
+  if (hit) return { ok: true, thumbs: JSON.parse(hit) };
+  var lib = mktLibrary_(); if (!lib) return { ok: true, thumbs: {} };
+  var ids = [];
+  (lib.groups || []).forEach(function (g) { if (String(g.name).indexOf('06 Ready to Post') === 0) { var m = String(g.url || '').match(/folders\/([\w-]+)/); if (m) ids.push(m[1]); } });
+  var tok = ScriptApp.getOAuthToken(), out = {};
+  var res = UrlFetchApp.fetchAll(ids.map(function (id) {
+    return { url: 'https://www.googleapis.com/drive/v3/files?pageSize=500&fields=files(id,thumbnailLink)&q=' + encodeURIComponent("'" + id + "' in parents and trashed=false"),
+      headers: { Authorization: 'Bearer ' + tok }, muteHttpExceptions: true };
+  }));
+  res.forEach(function (r) {
+    if (r.getResponseCode() !== 200) return;
+    (JSON.parse(r.getContentText()).files || []).forEach(function (f) { if (f.thumbnailLink) out[f.id] = String(f.thumbnailLink).replace(/=s\d+$/, '=s600'); });
+  });
+  try { c.put('mkt_thumbs', JSON.stringify(out), 1800); } catch (x) {}
+  return { ok: true, thumbs: out };
+}
 function studioStatus_(b, s) {
   var p = PropertiesService.getScriptProperties();
   return { ok: true, hasKey: !!p.getProperty('GEMINI_API_KEY'), model: p.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash' };
