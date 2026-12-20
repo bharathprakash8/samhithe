@@ -802,11 +802,12 @@ var QR_IMAGE = "upi-qr.png";
     var bar = $("mbar"); bar.hidden = !parent; document.body.classList.toggle("has-mbar", parent);
     $("mbWhen").textContent = S.slot ? S.slot.long + ", " + S.slot.label + " (IST)" : "Choose a time";
     var btn = $("mbBtn");
-    btn.textContent = now ? "Next: " + STEP_NEXT[now] : (S.sending ? "Booking…" : "Confirm booking");
+    btn.textContent = now === "details" ? (detailsOk() ? "Continue: pick a time" : "Fill in your details") : now ? "Next: " + STEP_NEXT[now] : (S.sending ? "Booking…" : "Confirm booking");
     btn.disabled = S.sending; btn.dataset.next = now || "";
   }
   $("mbBtn").onclick = function () {
     var k = this.dataset.next;
+    if (k === "details" && detailsOk()) { $("detailsNext").click(); return; }
     if (!k) { if ($("form").requestSubmit) $("form").requestSubmit(); else $("submit").click(); return; }
     var sec = $(STEP_SECTION[k]); if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
     var f = sec && sec.querySelector("input:not([type=hidden]):not([tabindex='-1']),select,textarea,button.date:not(:disabled)");

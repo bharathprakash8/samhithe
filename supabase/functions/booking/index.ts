@@ -202,7 +202,7 @@ async function screenshotFolder() {
   const b = await setting<any>("booking", {});
   if (b.screenshotFolderId) return String(b.screenshotFolderId);
   const name = CONFIG.FOLDER_NAME.replace(/'/g, "\\'");
-  const found = await drive.list("name = '" + name + "' and mimeType = 'application/vnd.google-apps.folder' and trashed = false", "files(id,name)", 5);
+  const found = await drive.list("name = '" + name + "' and mimeType = 'application/vnd.google-apps.folder' and trashed = false", "id,name", 5);
   let id = found && found[0] && found[0].id;
   if (!id) { const f: any = await (drive as any).createFolder(CONFIG.FOLDER_NAME); id = f && f.id; }
   if (!id) throw new Error("No screenshot folder");
