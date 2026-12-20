@@ -347,10 +347,10 @@
 
 <script>
 /* ── Settings ───────────────────────────────────────────────────────────────
-   BOOKING_API: the Supabase booking function (supabase/functions/booking).
+   BOOKING_API: the booking Apps Script web-app URL (ends in /exec). See apps-script/booking/SETUP.md.
    QR_IMAGE:    your UPI QR code image, saved next to this page (booking/upi-qr.png).
                 If that file is missing, a QR is generated from the UPI ID set in the Apps Script. */
-var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking";
+var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_Z9pp0Zy5-k7r59Glr8W9PoYSTGnGGId2N3mtlUqFlnoMc2/exec";
 var QR_IMAGE = "upi-qr.png";
 
 (function () {

@@ -7,8 +7,9 @@
 <meta name="referrer" content="no-referrer" />
 <meta name="theme-color" content="#FDF8F5" />
 <title>Samhithe Admin</title>
-<link rel="icon" href="../admin/icons/icon-192.png" />
-<link rel="apple-touch-icon" href="../admin/icons/apple-touch-icon.png" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Samhithe" />
@@ -294,9 +295,9 @@ mark{background:#FFE9A8;padding:0 2px;border-radius:3px}
 <script>
 /* Samhithe admin portal. Talks only to the "Samhithe Admin" Apps Script (see apps-script/admin/).
    This page holds no data or secrets: everything is loaded after sign-in. */
-var ADMIN_API = "https://script.google.com/macros/s/AKfycbzHIlWBg_k_9V4DE3zYat7ltuOKWCysWc083ZGYLuuhh0L6g94lFztofkKt-GYrJiIM/exec";
+var ADMIN_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/api";   // new fast server (Supabase)
 var TZ = "Asia/Kolkata";
-var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_Z9pp0Zy5-k7r59Glr8W9PoYSTGnGGId2N3mtlUqFlnoMc2/exec";   // public booking engine (for free slots)
+var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking";   // public booking engine (for free slots)
 
 (function () {
   var S = { token: null, user: null, d: null, cache: {}, filter: "upcoming", famQ: "", tq: "", tHits: null, tFilter: "linked" };
@@ -395,7 +396,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
 
   /* ── auth screens ── */
   function authShell(inner) {
-    root.innerHTML = '<div class="auth"><div class="card"><a class="brand" href="../"><img src="../blog/assets/mark.webp" alt="" /><span><b>Samhithe</b><span>ADMIN · BETA</span></span></a>' + inner + "</div></div>";
+    root.innerHTML = '<div class="auth"><div class="card"><a class="brand" href="../"><img src="../blog/assets/mark.webp" alt="" /><span><b>Samhithe</b><span>ADMIN</span></span></a>' + inner + "</div></div>";
   }
   function loginView(msg) {
     authShell('<h1>Sign in</h1><form id="f"><div class="field"><label for="u">Username</label><input id="u" autocomplete="username" autocapitalize="none" required /></div>' +
@@ -502,7 +503,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   }
   function shell(cur, inner) {
     var app = curApp(cur); S.app = app; try { localStorage.setItem("sam_app", app); } catch (e) {}
-    var mark = '<a class="brand" href="#apps"><img src="../blog/assets/mark.webp" alt="Samhithe" /><span><b>Samhithe</b><span>ADMIN · BETA</span></span></a>';
+    var mark = '<a class="brand" href="#apps"><img src="../blog/assets/mark.webp" alt="Samhithe" /><span><b>Samhithe</b><span>ADMIN</span></span></a>';
     var bn = navItems(false, app);
     root.innerHTML = '<div class="shell app-' + app + '"><aside class="side">' + mark + appSwitch(app) + '<div class="navl">' + nav(cur, true, app) + "</div>" +
       '<div class="foot">Signed in as <b>' + esc(S.user.name) + '</b><br><button class="linkbtn" data-act="pw">Change password</button> · <button class="linkbtn" data-act="out">Sign out</button></div></aside>' +
@@ -1097,7 +1098,22 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   }
 
   /* ── Users ── */
+  function fillGConn(tries) {
+    var el = document.getElementById("gconn");
+    if (!el) { if ((tries || 0) < 25) setTimeout(function () { fillGConn((tries || 0) + 1); }, 200); return; }
+    api("googleStatus").then(function (g) {
+      if (!g || !g.ok) { el.innerHTML = '<span class="muted small">' + esc((g && g.message) || "Could not check the Google connection.") + "</span>"; return; }
+      el.innerHTML = '<div class="row" style="flex-wrap:wrap;align-items:center;gap:10px"><div class="grow"><b>Google Calendar, Meet &amp; Drive</b><div class="small muted">' +
+        (g.connected ? "Connected as " + esc(g.email || "") : "Not connected yet – session invites, Meet links and documents need this.") + "</div>" +
+        '<div class="small muted">Email: ' + (g.mail ? "ready" : "not set up yet") + "</div></div>" +
+        '<button class="btn ' + (g.connected ? "o" : "p") + ' sm" id="gcbtn">' + (g.connected ? "Reconnect Google" : "Connect Google") + "</button></div>";
+      document.getElementById("gcbtn").onclick = function () {
+        api("googleConnectUrl").then(function (r) { if (!r.ok || !r.url) throw new Error(r.message || "Could not start."); location.href = r.url; }).catch(function (e) { toast(e.message); });
+      };
+    }).catch(function (e) { el.innerHTML = '<span class="muted small">' + esc(e.message) + "</span>"; });
+  }
   function usersView() {
+    setTimeout(function () { fillGConn(0); }, 0);
     loading("users");
     api("roles").then(function (r) {
       if (!r.ok) throw new Error(r.message);
@@ -1113,7 +1129,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
         }).filter(String);
         return out.length ? out.join(" · ") : "No apps yet";
       };
-      var html = '<h1 class="h1">Users &amp; roles</h1><p class="sub">Add people, and decide what each role can see and change.</p>' +
+      var html = '<h1 class="h1">Users &amp; roles</h1><p class="sub">Add people, and decide what each role can see and change.</p><div id="gconn" class="card" style="margin:10px 0"><span class="muted small">Checking Google &amp; email connection…</span></div>' +
         '<div class="chips"><button class="chip' + (tab === "people" ? " on" : "") + '" data-ut="people">People · ' + r.users.length + '</button><button class="chip' + (tab === "roles" ? " on" : "") + '" data-ut="roles">Roles &amp; permissions · ' + (r.roles.length + 1) + "</button></div>";
       if (tab === "people") {
         html += '<div class="row" style="justify-content:flex-end;margin:6px 0 10px"><button class="btn p sm" id="uadd">+ Add a person</button></div>' + r.users.map(function (u) {
@@ -1895,8 +1911,8 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
     var auto = S.stStatus && S.stStatus.hasKey;
     var html = '<div class="card"><h3 style="font-size:22px">Let Gemini write it</h3><p class="small muted" style="margin:4px 0 14px">' + esc(stFmt(st.fmt)[1]) + " for " + esc(ST_AUD.filter(function (a) { return a[0] === st.aud; })[0][1].toLowerCase()) + " · " + esc(st.topic || stBranch(st)[3][0]) + "</p>" +
       (auto ? '<button class="btn p" id="stauto" style="width:100%;margin-bottom:12px">✨ Write it for me</button><p class="small muted" style="text-align:center;margin-bottom:12px">— or do it by hand —</p>' : "") +
-      '<ol class="stol"><li><button class="btn p sm" id="stcopy">Copy the prompt</button></li>' +
-      '<li><a class="btn o sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Open Gemini ↗</a> <span class="small muted">signed in as nidhi@samhithe.in, paste, and send</span></li>' +
+      '<ol class="stol"><li><button class="btn p sm" id="stcopy">✨ Copy &amp; open Gemini</button> <span class="small muted">then paste (Ctrl+V, or long-press → Paste) and send</span></li>' +
+      '<li class="small muted" style="list-style:none;margin-left:-20px">or <a href="' + esc("https://chatgpt.com/?q=" + encodeURIComponent(stPrompt(st))) + '" target="_blank" rel="noopener">open it in ChatGPT, already filled in ↗</a></li>' +
       '<li>Copy Gemini\'s whole answer and paste it here:</li></ol>' +
       '<textarea id="streply" rows="6" placeholder="Paste Gemini\'s answer here…" style="width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:var(--paper)"></textarea>' +
       '<div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn q sm" data-step="1">← Back</button><button class="btn p" id="stuse">Use this →</button></div>' +
@@ -1912,7 +1928,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       '<div class="stprev" id="stprev"></div>' +
       '<p class="small muted" style="margin-top:8px">Change any words below and the design updates.</p></div>';
     html += '<div class="card"><p class="sub3" style="margin-top:0">Picture (optional)</p><p class="small muted">Copy this, paste it into Gemini, download the picture it makes, then add it here. It goes on the first ' + (st.fmt === "poster" ? "part of the poster" : "slide") + '.</p>' +
-      '<div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn o sm" id="stimgp">Copy picture prompt</button><a class="btn o sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Open Gemini ↗</a><label class="btn p sm" style="cursor:pointer">Add picture<input type="file" id="stimg" accept="image/*" hidden /></label>' + (st.img ? '<button class="btn q sm" id="stimgx">Remove picture</button>' : "") + "</div>" +
+      '<div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn o sm" id="stimgp">Copy prompt &amp; open Gemini</button><label class="btn p sm" style="cursor:pointer">Add picture<input type="file" id="stimg" accept="image/*" hidden /></label>' + (st.img ? '<button class="btn q sm" id="stimgx">Remove picture</button>' : "") + "</div>" +
       (st.fmt === "reel" ? '<p class="small muted" style="margin-top:12px">Want a moving clip too? <button class="btn o sm" id="stvidp">Copy video-clip prompt</button> Gemini can make a short clip you can add in Instagram\'s editor before or after this Reel.</p>' : "") + "</div>";
     html += '<div class="card"><p class="sub3" style="margin-top:0">Words</p>' + c.slides.map(function (s, i) {
       return '<div class="stedit" data-i="' + i + '"><div class="small muted" style="font-weight:700">' + (st.fmt === "poster" ? (i ? "Point " + i : "Title") : "Slide " + (i + 1)) + '</div><input data-f="label" value="' + esc(s.label) + '" placeholder="Tag" /><input data-f="headline" value="' + esc(s.headline) + '" placeholder="Headline" /><textarea data-f="body" rows="2" placeholder="Text">' + esc(s.body) + "</textarea>" +
@@ -1953,7 +1969,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       $("#stnext1").onclick = function () { keep(); if (!st.topic) st.topic = stBranch(st)[3][0]; go(2); };
     }
     if ($("#stcopy")) {
-      $("#stcopy").onclick = function () { stCopy(stPrompt(st), this); };
+      $("#stcopy").onclick = function () { var w = window.open("https://gemini.google.com/app", "_blank", "noopener"); stCopy(stPrompt(st), this); if (!w) toast("Copied. Now open gemini.google.com and paste."); };
       $("#stuse").onclick = function () { try { st.content = stParse($("#streply").value); st.folderUrl = null; st.step = 3; stSave(); createView(); window.scrollTo(0, 0); } catch (e) { toast(e.message); } };
       if ($("#stauto")) $("#stauto").onclick = function () {
         var b = this; b.disabled = true; b.textContent = "Writing… (about 15 seconds)";
@@ -1975,7 +1991,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       [].forEach.call(box.querySelectorAll(".stedit [data-f]"), function (el) { el.oninput = function () { var i = +el.closest("[data-i]").dataset.i; st.content.slides[i][el.dataset.f] = el.value; stSave(); clearTimeout(tm); tm = setTimeout(paint, 250); }; });
       $("#stcta").oninput = function () { st.content.cta = this.value; stSave(); clearTimeout(tm); tm = setTimeout(paint, 250); };
       [].forEach.call(box.querySelectorAll("[data-del]"), function (b) { b.onclick = function () { st.content.slides.splice(+b.dataset.del, 1); stSave(); createView(); }; });
-      $("#stimgp").onclick = function () { stCopy(st.content.image_prompt || "Warm flat illustration of an Indian family moment, soft cream, sage green, clay orange and sky blue, no text, no realistic child faces, portrait 4:5", this); };
+      $("#stimgp").onclick = function () { window.open("https://gemini.google.com/app", "_blank", "noopener"); stCopy(st.content.image_prompt || "Warm flat illustration of an Indian family moment, soft cream, sage green, clay orange and sky blue, no text, no realistic child faces, portrait 4:5", this); };
       if ($("#stvidp")) $("#stvidp").onclick = function () { stCopy(st.content.video_prompt || "", this); };
       $("#stimg").onchange = function () {
         var file = this.files[0]; if (!file) return; if (file.size > 15e6) { toast("That picture is too big (max 15 MB)"); return; }
@@ -2328,6 +2344,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   /* ── router ── */
   function route() {
     var h = location.hash.slice(1);
+    if (/^settings/.test(h)) { if (/google=connected/.test(h)) setTimeout(function () { toast("Google connected."); }, 300); location.hash = "#users"; return; }
     var rm = h.match(/^reset=([a-f0-9]{64})$/);
     if (rm) return resetView(rm[1]);
     if (!ADMIN_API) { authShell('<h1>Not connected</h1><p class="muted" style="text-align:center">The admin backend URL has not been set yet.</p>'); return; }
@@ -2368,7 +2385,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   }
   window.addEventListener("hashchange", route);
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); S.bip = e; });
-  /* beta preview: no service worker, no home-screen install */
+  if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
   route();
 })();
 </script>
