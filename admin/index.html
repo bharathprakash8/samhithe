@@ -295,9 +295,9 @@ mark{background:#FFE9A8;padding:0 2px;border-radius:3px}
 <script>
 /* Samhithe admin portal. Talks only to the "Samhithe Admin" Apps Script (see apps-script/admin/).
    This page holds no data or secrets: everything is loaded after sign-in. */
-var ADMIN_API = "https://script.google.com/macros/s/AKfycbzHIlWBg_k_9V4DE3zYat7ltuOKWCysWc083ZGYLuuhh0L6g94lFztofkKt-GYrJiIM/exec";
+var ADMIN_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/api";   // new fast server (Supabase)
 var TZ = "Asia/Kolkata";
-var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_Z9pp0Zy5-k7r59Glr8W9PoYSTGnGGId2N3mtlUqFlnoMc2/exec";   // public booking engine (for free slots)
+var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking";   // public booking engine (for free slots)
 
 (function () {
   var S = { token: null, user: null, d: null, cache: {}, filter: "upcoming", famQ: "", tq: "", tHits: null, tFilter: "linked" };
@@ -1098,7 +1098,22 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   }
 
   /* ── Users ── */
+  function fillGConn(tries) {
+    var el = document.getElementById("gconn");
+    if (!el) { if ((tries || 0) < 25) setTimeout(function () { fillGConn((tries || 0) + 1); }, 200); return; }
+    api("googleStatus").then(function (g) {
+      if (!g || !g.ok) { el.innerHTML = '<span class="muted small">' + esc((g && g.message) || "Could not check the Google connection.") + "</span>"; return; }
+      el.innerHTML = '<div class="row" style="flex-wrap:wrap;align-items:center;gap:10px"><div class="grow"><b>Google Calendar, Meet &amp; Drive</b><div class="small muted">' +
+        (g.connected ? "Connected as " + esc(g.email || "") : "Not connected yet – session invites, Meet links and documents need this.") + "</div>" +
+        '<div class="small muted">Email: ' + (g.mail ? "ready" : "not set up yet") + "</div></div>" +
+        '<button class="btn ' + (g.connected ? "o" : "p") + ' sm" id="gcbtn">' + (g.connected ? "Reconnect Google" : "Connect Google") + "</button></div>";
+      document.getElementById("gcbtn").onclick = function () {
+        api("googleConnectUrl").then(function (r) { if (!r.ok || !r.url) throw new Error(r.message || "Could not start."); location.href = r.url; }).catch(function (e) { toast(e.message); });
+      };
+    }).catch(function (e) { el.innerHTML = '<span class="muted small">' + esc(e.message) + "</span>"; });
+  }
   function usersView() {
+    setTimeout(function () { fillGConn(0); }, 0);
     loading("users");
     api("roles").then(function (r) {
       if (!r.ok) throw new Error(r.message);
@@ -1114,7 +1129,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
         }).filter(String);
         return out.length ? out.join(" · ") : "No apps yet";
       };
-      var html = '<h1 class="h1">Users &amp; roles</h1><p class="sub">Add people, and decide what each role can see and change.</p>' +
+      var html = '<h1 class="h1">Users &amp; roles</h1><p class="sub">Add people, and decide what each role can see and change.</p><div id="gconn" class="card" style="margin:10px 0"><span class="muted small">Checking Google &amp; email connection…</span></div>' +
         '<div class="chips"><button class="chip' + (tab === "people" ? " on" : "") + '" data-ut="people">People · ' + r.users.length + '</button><button class="chip' + (tab === "roles" ? " on" : "") + '" data-ut="roles">Roles &amp; permissions · ' + (r.roles.length + 1) + "</button></div>";
       if (tab === "people") {
         html += '<div class="row" style="justify-content:flex-end;margin:6px 0 10px"><button class="btn p sm" id="uadd">+ Add a person</button></div>' + r.users.map(function (u) {
@@ -2329,6 +2344,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   /* ── router ── */
   function route() {
     var h = location.hash.slice(1);
+    if (/^settings/.test(h)) { if (/google=connected/.test(h)) setTimeout(function () { toast("Google connected."); }, 300); location.hash = "#users"; return; }
     var rm = h.match(/^reset=([a-f0-9]{64})$/);
     if (rm) return resetView(rm[1]);
     if (!ADMIN_API) { authShell('<h1>Not connected</h1><p class="muted" style="text-align:center">The admin backend URL has not been set yet.</p>'); return; }
