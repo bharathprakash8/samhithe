@@ -1896,8 +1896,8 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
     var auto = S.stStatus && S.stStatus.hasKey;
     var html = '<div class="card"><h3 style="font-size:22px">Let Gemini write it</h3><p class="small muted" style="margin:4px 0 14px">' + esc(stFmt(st.fmt)[1]) + " for " + esc(ST_AUD.filter(function (a) { return a[0] === st.aud; })[0][1].toLowerCase()) + " · " + esc(st.topic || stBranch(st)[3][0]) + "</p>" +
       (auto ? '<button class="btn p" id="stauto" style="width:100%;margin-bottom:12px">✨ Write it for me</button><p class="small muted" style="text-align:center;margin-bottom:12px">— or do it by hand —</p>' : "") +
-      '<ol class="stol"><li><button class="btn p sm" id="stcopy">Copy the prompt</button></li>' +
-      '<li><a class="btn o sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Open Gemini ↗</a> <span class="small muted">signed in as nidhi@samhithe.in, paste, and send</span></li>' +
+      '<ol class="stol"><li><button class="btn p sm" id="stcopy">✨ Copy &amp; open Gemini</button> <span class="small muted">then paste (Ctrl+V, or long-press → Paste) and send</span></li>' +
+      '<li class="small muted" style="list-style:none;margin-left:-20px">or <a href="' + esc("https://chatgpt.com/?q=" + encodeURIComponent(stPrompt(st))) + '" target="_blank" rel="noopener">open it in ChatGPT, already filled in ↗</a></li>' +
       '<li>Copy Gemini\'s whole answer and paste it here:</li></ol>' +
       '<textarea id="streply" rows="6" placeholder="Paste Gemini\'s answer here…" style="width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:var(--paper)"></textarea>' +
       '<div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn q sm" data-step="1">← Back</button><button class="btn p" id="stuse">Use this →</button></div>' +
@@ -1913,7 +1913,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       '<div class="stprev" id="stprev"></div>' +
       '<p class="small muted" style="margin-top:8px">Change any words below and the design updates.</p></div>';
     html += '<div class="card"><p class="sub3" style="margin-top:0">Picture (optional)</p><p class="small muted">Copy this, paste it into Gemini, download the picture it makes, then add it here. It goes on the first ' + (st.fmt === "poster" ? "part of the poster" : "slide") + '.</p>' +
-      '<div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn o sm" id="stimgp">Copy picture prompt</button><a class="btn o sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Open Gemini ↗</a><label class="btn p sm" style="cursor:pointer">Add picture<input type="file" id="stimg" accept="image/*" hidden /></label>' + (st.img ? '<button class="btn q sm" id="stimgx">Remove picture</button>' : "") + "</div>" +
+      '<div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn o sm" id="stimgp">Copy prompt &amp; open Gemini</button><label class="btn p sm" style="cursor:pointer">Add picture<input type="file" id="stimg" accept="image/*" hidden /></label>' + (st.img ? '<button class="btn q sm" id="stimgx">Remove picture</button>' : "") + "</div>" +
       (st.fmt === "reel" ? '<p class="small muted" style="margin-top:12px">Want a moving clip too? <button class="btn o sm" id="stvidp">Copy video-clip prompt</button> Gemini can make a short clip you can add in Instagram\'s editor before or after this Reel.</p>' : "") + "</div>";
     html += '<div class="card"><p class="sub3" style="margin-top:0">Words</p>' + c.slides.map(function (s, i) {
       return '<div class="stedit" data-i="' + i + '"><div class="small muted" style="font-weight:700">' + (st.fmt === "poster" ? (i ? "Point " + i : "Title") : "Slide " + (i + 1)) + '</div><input data-f="label" value="' + esc(s.label) + '" placeholder="Tag" /><input data-f="headline" value="' + esc(s.headline) + '" placeholder="Headline" /><textarea data-f="body" rows="2" placeholder="Text">' + esc(s.body) + "</textarea>" +
@@ -1954,7 +1954,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       $("#stnext1").onclick = function () { keep(); if (!st.topic) st.topic = stBranch(st)[3][0]; go(2); };
     }
     if ($("#stcopy")) {
-      $("#stcopy").onclick = function () { stCopy(stPrompt(st), this); };
+      $("#stcopy").onclick = function () { var w = window.open("https://gemini.google.com/app", "_blank", "noopener"); stCopy(stPrompt(st), this); if (!w) toast("Copied. Now open gemini.google.com and paste."); };
       $("#stuse").onclick = function () { try { st.content = stParse($("#streply").value); st.folderUrl = null; st.step = 3; stSave(); createView(); window.scrollTo(0, 0); } catch (e) { toast(e.message); } };
       if ($("#stauto")) $("#stauto").onclick = function () {
         var b = this; b.disabled = true; b.textContent = "Writing… (about 15 seconds)";
@@ -1976,7 +1976,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       [].forEach.call(box.querySelectorAll(".stedit [data-f]"), function (el) { el.oninput = function () { var i = +el.closest("[data-i]").dataset.i; st.content.slides[i][el.dataset.f] = el.value; stSave(); clearTimeout(tm); tm = setTimeout(paint, 250); }; });
       $("#stcta").oninput = function () { st.content.cta = this.value; stSave(); clearTimeout(tm); tm = setTimeout(paint, 250); };
       [].forEach.call(box.querySelectorAll("[data-del]"), function (b) { b.onclick = function () { st.content.slides.splice(+b.dataset.del, 1); stSave(); createView(); }; });
-      $("#stimgp").onclick = function () { stCopy(st.content.image_prompt || "Warm flat illustration of an Indian family moment, soft cream, sage green, clay orange and sky blue, no text, no realistic child faces, portrait 4:5", this); };
+      $("#stimgp").onclick = function () { window.open("https://gemini.google.com/app", "_blank", "noopener"); stCopy(st.content.image_prompt || "Warm flat illustration of an Indian family moment, soft cream, sage green, clay orange and sky blue, no text, no realistic child faces, portrait 4:5", this); };
       if ($("#stvidp")) $("#stvidp").onclick = function () { stCopy(st.content.video_prompt || "", this); };
       $("#stimg").onchange = function () {
         var file = this.files[0]; if (!file) return; if (file.size > 15e6) { toast("That picture is too big (max 15 MB)"); return; }
