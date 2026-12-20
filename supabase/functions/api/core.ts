@@ -1,19 +1,9 @@
 // Data access and shared logic (families, transcript matching, CRM views). Ported from the Apps Script backend.
-import { createClient } from "npm:@supabase/supabase-js@2";
 import { iso, norm, phoneKey, list, ymdStr, ymdIST, CFG } from "./util.ts";
+import { db, q, getSetting, setSetting } from "../_shared/db.ts";
+import { transcriptList } from "./gcache.ts";
+export { db, q, getSetting, setSetting };
 
-export const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-
-export async function q<T = any>(p: PromiseLike<{ data: T | null; error: any }>): Promise<T> {
-  const { data, error } = await p; if (error) throw new Error(error.message); return data as T;
-}
-export async function getSetting<T = any>(key: string, d: T): Promise<T> {
-  const r = await q<any[]>(db.from("app_settings").select("value").eq("key", key).limit(1));
-  return r.length ? r[0].value as T : d;
-}
-export async function setSetting(key: string, value: unknown) {
-  await q(db.from("app_settings").upsert({ key, value, updated_at: new Date().toISOString() }));
-}
 export async function audit(user: string, action: string, detail = "") {
   try { await db.from("audit_log").insert({ username: user || "", action, detail: String(detail).slice(0, 300) }); } catch (_) { /* never block */ }
 }
@@ -35,8 +25,7 @@ export class Ctx {
   async families() { return this.m("families", async () => families(await this.bookings(), await this.intake(), await this.clients())); }
   async tIndex() {
     return this.m("tindex", async () => {
-      const cache = await getSetting<any>("cache:transcripts", { list: [] });
-      return tMatch(cache.list || [], await this.families(), await this.links(), await this.bookings());
+      return tMatch(await transcriptList(), await this.families(), await this.links(), await this.bookings());
     });
   }
 }

@@ -1,11 +1,13 @@
 // Samhithe Admin API on Supabase. Same requests as the old Apps Script backend ({ action, token, ... } as JSON),
-// so the admin page only changes its server address. Google-only jobs (email, Calendar, Drive files, transcripts)
-// are forwarded to the Apps Script "Google helper" with a shared secret.
+// so the admin page only changes its server address. Google jobs (Calendar, Meet, Drive, Docs) are called directly
+// with the connected Google account; email goes through Resend. No Apps Script.
 import { db, q, getSetting, setSetting, audit, Ctx, publicBooking, famGet, aliasesOf, clientFor, stageOf, clientView, saveClientRow,
   notesFor, addNoteRow, templates, enquiries, todayIST, schoolRowOut } from "./core.ts";
 import * as U from "./util.ts";
 
-import { gas, helperAllowed, geminiGenerate } from "./google.ts";
+import { geminiGenerate } from "./google.ts";
+import * as G from "./gwork.ts";
+import { GoogleNotConnected } from "../_shared/gapi.ts";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, GET, OPTIONS" };
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
@@ -14,9 +16,9 @@ import { MODULES, PRACTICE, roles, rolePerms, can, V, E, type Need, session, log
 /* ───────── Practice: data, family, notes, bookings, availability ───────── */
 export async function data(_b: any, s: any) {
   const ctx = new Ctx(s), bk = await ctx.bookings(), fam = await ctx.families();
-  const ev = await getSetting<any>("cache:events", { items: [] });
+  const ev = await G.events();
   const out: any = { ok: true, user: s, now: new Date().toISOString(), fee: U.CFG.PRICE_INR, bookings: bk.map(publicBooking),
-    families: fam.list, events: ev.items || [], templates: await templates(), enquiries: await enquiries() };
+    families: fam.list, events: ev || [], templates: await templates(), enquiries: await enquiries() };
   if (s.role === "admin") { const t = await ctx.tIndex(); out.transcriptCount = t.length; out.unlinkedTranscripts = t.filter((x: any) => !x.fam && !x.dismissed).length; }
   return out;
 }
@@ -43,7 +45,7 @@ async function family(b: any, s: any) {
   if (s.role === "admin") {
     out.intakes = (await ctx.intake()).filter((x: any) => f.intakes.indexOf(x.row) >= 0);
     out.transcripts = famTr;
-    out.files = ownerFilesFromIndex(await ctx.files(), f.key, cr);
+    out.files = await G.ownerFiles(ctx, f.key, cr).catch(() => null) ?? ownerFilesFromIndex(await ctx.files(), f.key, cr);
     await audit(s.u, "view-family", f.key);
   }
   return out;
@@ -97,8 +99,7 @@ async function saveTemplates(b: any, s: any) {
 }
 async function linkTranscript(b: any, s: any) {
   const id = String(b.id || ""), key = String(b.key || "");
-  const cache = await getSetting<any>("cache:transcripts", { list: [] });
-  if (!(cache.list || []).some((x: any) => x.id === id)) return { ok: false, message: "Transcript not found." };
+  if (!(await G.transcriptList()).some((x: any) => x.id === id)) return { ok: false, message: "Transcript not found." };
   await db.from("transcript_links").delete().eq("doc_id", id);
   if (key) await q(db.from("transcript_links").insert({ doc_id: id, family_key: key, linked_by: s.u }));
   await audit(s.u, "link-transcript", id + " → " + (key || "auto")); return { ok: true };
@@ -158,7 +159,7 @@ async function crm(_b: any, s: any) {
   const crmC = await getSetting<any>("cache:crm", {}), inbox = await getSetting<any>("cache:inbox", { pending: [] });
   return { ok: true, stages: U.STAGES, clients, nudges: nudges.slice(0, 40), schools: schools.map((x: any) => ({ key: x.key, name: x.name, status: x.status, followUp: x.followUp, city: x.city })),
     toFile: s.role === "admin" ? (inbox.pending || []).length : 0, unlinkedTranscripts: tr.filter((x: any) => !x.fam && !x.dismissed).length,
-    lastSync: crmC.lastSync || "", crmUrl: s.role === "admin" ? crmC.crmUrl || "" : "" };
+    lastSync: crmC.lastSync || "", crmUrl: s.role === "admin" ? crmC.crmUrl || G.folderUrlOf((await G.folderIds()).root || "") : "" };
 }
 async function saveClient(b: any, s: any) {
   const ctx = new Ctx(s), fam = await ctx.families(), f = famGet(fam, b.key);
@@ -225,7 +226,7 @@ async function search(b: any, s: any) {
     const files = (await ctx.files()).filter((x: any) => !x.status), byId: Record<string, any> = {}; files.forEach((x: any) => byId[x.id] = x);
     const hitIds: Record<string, string> = {}; files.forEach((x: any) => { if (has(x.title + " " + x.note)) hitIds[x.id] = "title"; });
     let driveHits: any = { files: [], transcripts: [] };
-    try { driveHits = await gas("searchDrive", { q: qs }); } catch (_) { /* text-inside search is a bonus */ }
+    try { driveHits = await G.searchDrive(qs); } catch (_) { /* text-inside search is a bonus */ }
     (driveHits.files || []).forEach((id: string) => { if (byId[id] && !hitIds[id]) hitIds[id] = "text"; });
     const catName: Record<string, string> = {}; U.CLIENT_CATS.concat(U.SCHOOL_CATS).forEach((c) => catName[c[0]] = c[1].replace(/^\d /, ""));
     const schools = await ctx.schools();
@@ -262,7 +263,7 @@ async function school(b: any, s: any) {
   const fam = await ctx.families(), n = U.norm(sc.name);
   const kids = (await ctx.clients()).filter((c: any) => c.school && U.norm(c.school) === n).map((c: any) => { const f = famGet(fam, c.key); return f ? { key: f.key, name: (f.children[0] || "") + " · " + (f.parents[0] || "") } : null; }).filter(Boolean);
   return { ok: true, school: await schoolOut(ctx, sc), workshops: (await ctx.workshops()).filter((w: any) => w.school === sc.key).sort((a: any, b2: any) => a.date < b2.date ? 1 : -1),
-    files: s.role === "admin" ? ownerFilesFromIndex(await ctx.files(), "school:" + sc.key, sc) : [], children: kids, workshopStatuses: U.WORKSHOP_STATUSES };
+    files: s.role === "admin" ? (await G.ownerFiles(ctx, "school:" + sc.key, sc, true).catch(() => null) ?? ownerFilesFromIndex(await ctx.files(), "school:" + sc.key, sc)) : [], children: kids, workshopStatuses: U.WORKSHOP_STATUSES };
 }
 async function saveSchool(b: any, s: any) {
   const name = String(b.name || "").trim().slice(0, 120); if (!name) return { ok: false, message: "Please enter the school’s name." };
@@ -279,7 +280,7 @@ async function saveSchool(b: any, s: any) {
   const key = cur ? cur.key : U.uuid8();
   if (cur) await q(db.from("schools").update(row).eq("key", key));
   else await q(db.from("schools").insert({ ...row, key, enquiry_row: b.enquiryRow ? Number(b.enquiryRow) : null }));
-  if (cur && cur.folderId && U.norm(cur.name) !== U.norm(name)) gas("renameSchoolFolder", { folderId: cur.folderId, name, key }).catch(() => {});
+  if (cur && cur.folderId && U.norm(cur.name) !== U.norm(name)) G.renameSchoolFolder(cur.folderId, name, key).catch(() => {});
   await audit(s.u, cur ? "update-school" : "add-school", name);
   return { ok: true, key };
 }
@@ -324,8 +325,8 @@ const seeds = async () => (await q<any[]>(db.from("marketing_seeds").select("*")
 const signups = async () => (await q<any[]>(db.from("talk_signups").select("*").order("added_at"))).map(signupOut);
 async function mkt(_b: any, s: any) {
   const ctx = new Ctx(s), today = todayIST(), schools = await ctx.schools(), byKey: Record<string, string> = {}; schools.forEach((sc: any) => byKey[sc.key] = sc.name);
-  const meta = await getSetting<any>("cache:mkt", {}), lib = await getSetting<any>("cache:library", null);
-  return { ok: true, today, folderUrl: meta.folderUrl || "", calendarUrl: meta.calendarUrl || "", calendarError: "",
+  const meta = await G.mktMeta(), lib = meta.library;
+  return { ok: true, today, folderUrl: meta.folderUrl || "", calendarUrl: "", calendarError: "",
     calendar: (await q<any[]>(db.from("content_calendar").select("*").order("date"))).map(calOut).filter((x) => x.date && x.channel),
     library: lib, seeds: await seeds(), signups: await signups(),
     schools: schools.map((sc: any) => ({ key: sc.key, name: sc.name, type: sc.type, city: sc.city, status: sc.status, followUp: sc.followUp, followNote: sc.followNote })),
@@ -402,13 +403,6 @@ async function studioAddPost(b: any, s: any) {
   return { ok: true };
 }
 
-/* ───────── Google helper (Apps Script) ───────── */
-/** Actions that need Google (Drive, Calendar, Gmail, Docs): run by the Apps Script on the same data, after our checks. */
-async function viaGoogle(b: any, s: any) {
-  const body = { ...b }; delete body.token;
-  return gas("run", { run: b.action, body, session: { u: s.u, name: s.name, role: s.role } });
-}
-
 /* ───────── routing ───────── */
 type Api = { run: (b: any, s: any) => Promise<any>; admin?: boolean; need?: Need; filter?: (o: any, s: any) => any };
 const API: Record<string, Api> = {
@@ -416,50 +410,28 @@ const API: Record<string, Api> = {
   logout: { run: async (b, s) => { await db.from("sessions").delete().eq("token_hash", s._h); await audit(s.u, "logout"); return { ok: true }; } },
   changePassword: { run: changePassword },
   data: { run: data, need: V(...PRACTICE, "enquiries"), filter: dataFilter },
-  screenshot: { run: viaGoogle, need: V("bookings") }, setStatus: { run: setStatus, need: E("bookings") }, sendEmail: { run: viaGoogle, need: E("bookings") },
+  screenshot: { run: G.screenshot, need: V("bookings") }, setStatus: { run: setStatus, need: E("bookings") }, sendEmail: { run: G.sendEmail, need: E("bookings") },
   family: { run: family, need: V("families", "pipeline", "today") }, addNote: { run: addNote, need: E("families", "pipeline") },
-  transcripts: { run: viaGoogle, admin: true }, transcript: { run: viaGoogle, admin: true }, linkTranscript: { run: linkTranscript, admin: true }, searchTranscripts: { run: viaGoogle, admin: true },
+  transcripts: { run: G.transcripts, admin: true }, transcript: { run: G.transcript, admin: true }, linkTranscript: { run: linkTranscript, admin: true }, searchTranscripts: { run: G.searchTranscripts, admin: true },
   availability: { run: availability, need: V("availability", "bookings") }, saveAvailability: { run: saveAvailability, need: E("availability") },
-  reschedule: { run: viaGoogle, need: E("bookings") }, cancel: { run: viaGoogle, need: E("bookings") }, setEnquiry: { run: setEnquiry, need: E("enquiries") },
+  reschedule: { run: G.reschedule, need: E("bookings") }, cancel: { run: G.cancel, need: E("bookings") }, setEnquiry: { run: setEnquiry, need: E("enquiries") },
   saveTemplates: { run: saveTemplates, admin: true }, users: { run: usersList, admin: true }, saveUser: { run: saveUser, admin: true },
   roles: { run: usersList, admin: true }, saveRole: { run: saveRole, admin: true }, deleteRole: { run: deleteRole, admin: true },
   sendLink: { run: async (b, s) => { const r = await forgot({ username: b.username }, true); await audit(s.u, "send-password-link", b.username); return r; }, admin: true },
-  crm: { run: crm, need: V("families", "pipeline", "today") }, sync: { run: viaGoogle, admin: true }, saveClient: { run: saveClient, need: E("families", "pipeline") },
-  newClient: { run: newClient, need: E("families") }, upload: { run: viaGoogle, admin: true }, createDoc: { run: viaGoogle, admin: true }, prep: { run: viaGoogle, admin: true },
-  search: { run: search, need: V("search") }, inbox: { run: viaGoogle, admin: true }, fileItem: { run: viaGoogle, admin: true }, dismiss: { run: dismiss, need: E("today", "families") },
+  crm: { run: crm, need: V("families", "pipeline", "today") }, sync: { run: G.sync, admin: true }, saveClient: { run: saveClient, need: E("families", "pipeline") },
+  newClient: { run: newClient, need: E("families") }, upload: { run: G.upload, admin: true }, createDoc: { run: G.createDoc, admin: true }, prep: { run: G.prep, admin: true },
+  search: { run: search, need: V("search") }, inbox: { run: G.inbox, admin: true }, fileItem: { run: G.fileItem, admin: true }, dismiss: { run: dismiss, need: E("today", "families") },
   schools: { run: schoolsList, need: V("schools") }, school: { run: school, need: V("schools") }, saveSchool: { run: saveSchool, need: E("schools") },
   schoolFromEnquiry: { run: schoolFromEnquiry, need: E("schools") }, schoolFollow: { run: schoolFollow, need: E("schools") }, saveWorkshop: { run: saveWorkshop, need: E("schools", "talks") },
-  driveCheck: { run: viaGoogle, admin: true }, trashDupes: { run: viaGoogle, admin: true },
+  driveCheck: { run: G.driveCheck, admin: true }, trashDupes: { run: G.trashDupes, admin: true },
   mkt: { run: mkt, need: V("create", "gallery", "calendar", "ideas", "talks"), filter: mktFilter }, mktSetPost: { run: mktSetPost, need: E("calendar") },
   mktSaveSeed: { run: mktSaveSeed, need: E("ideas", "create") }, mktSaveSignup: { run: mktSaveSignup, need: E("talks") }, mktDeleteSignup: { run: mktDeleteSignup, need: E("talks") },
-  mktThumbs: { run: async () => ({ ok: true, thumbs: (await getSetting<any>("cache:thumbs", { thumbs: {} })).thumbs || {} }), need: V("gallery") },
+  mktThumbs: { run: G.mktThumbs, need: V("gallery") },
   studioStatus: { run: studioStatus, need: V("create") }, studioSetKey: { run: studioSetKey, admin: true }, studioWrite: { run: studioWrite, need: E("create") },
-  studioSave: { run: viaGoogle, need: E("create") }, studioAddPost: { run: studioAddPost, need: E("create", "calendar") },
+  studioSave: { run: G.studioSave, need: E("create") }, studioAddPost: { run: studioAddPost, need: E("create", "calendar") },
+  googleStatus: { run: G.googleStatus, admin: true }, googleConnectUrl: { run: async (b) => G.googleConnectUrl(b), admin: true },
+  refresh: { run: G.refresh, admin: true },
 };
-
-/* Internal endpoint for the Apps Script (data copy, Google-side writes, caches). Secret-protected; whitelisted tables only. */
-const TABLES = ["staff_users", "roles", "audit_log", "bookings", "intake", "family_notes", "transcript_links", "message_templates", "app_settings", "clients", "client_files",
-  "school_enquiries", "schools", "workshops", "content_calendar", "marketing_seeds", "talk_signups"];
-async function internal(b: any) {
-  const t = String(b.table || ""); if (b.op !== "setCache" && b.op !== "dump" && b.op !== "resetIds" && !TABLES.includes(t)) return { ok: false, message: "bad table" };
-  const ident = ["bookings", "intake", "school_enquiries", "content_calendar"];
-  switch (b.op) {
-    case "select": { let qq: any = db.from(t).select(b.select || "*"); for (const [k, v] of Object.entries(b.eq || {})) qq = qq.eq(k, v); if (b.order) qq = qq.order(b.order); return { ok: true, rows: await q(qq.limit(b.limit || 10000)) }; }
-    case "insert": return { ok: true, rows: await q(db.from(t).insert(b.rows).select()) };
-    case "upsert": return { ok: true, rows: await q(db.from(t).upsert(b.rows, b.onConflict ? { onConflict: b.onConflict } : undefined).select()) };
-    case "update": { let qq: any = db.from(t).update(b.values); for (const [k, v] of Object.entries(b.eq || {})) qq = qq.eq(k, v); return { ok: true, rows: await q(qq.select()) }; }
-    case "delete": { let qq: any = db.from(t).delete(); const e = Object.entries(b.eq || {}); if (!e.length) return { ok: false, message: "delete needs a filter" }; for (const [k, v] of e) qq = qq.eq(k, v); return { ok: true, rows: await q(qq.select()) }; }
-    case "replaceAll": {                         // data copy: wipe the table and load the rows (ids kept)
-      if (!b.confirm) return { ok: false, message: "confirm required" };
-      const { error } = await db.rpc("admin_replace_all", { t, rows: b.rows || [] }); if (error) throw new Error(error.message);
-      return { ok: true, n: (b.rows || []).length };
-    }
-    case "setCache": await setSetting(String(b.key), b.value); return { ok: true };
-    case "dump": { const out: Record<string, unknown> = {}; for (const x of TABLES) if (x !== "app_settings" || true) out[x] = await q(db.from(x).select("*").limit(50000)); return { ok: true, tables: out }; }
-    case "resetIds": { const { error } = await db.rpc("admin_reset_ids"); if (error) throw new Error(error.message); return { ok: true, ident }; }
-  }
-  return { ok: false, message: "bad op" };
-}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -467,7 +439,6 @@ Deno.serve(async (req) => {
   let b: any; try { b = JSON.parse(await req.text() || "{}"); } catch (_) { return json({ ok: false, message: "Bad request." }); }
   try {
     const a = String(b.action || "");
-    if (a === "internal") { if (!(await helperAllowed(b))) return json({ ok: false, message: "no" }, 403); return json(await internal(b)); }
     if (a === "login") return json(await login(b));
     if (a === "forgot") return json(await forgot(b));
     if (a === "reset") return json(await reset(b));
@@ -482,6 +453,9 @@ Deno.serve(async (req) => {
     return json(res);
   } catch (err) {
     console.error(err);
+    if (err instanceof GoogleNotConnected) return json({ ok: false, code: "GOOGLE", message: err.message });
+    const m = String((err as Error).message || "");
+    if (/^(Email|Google error|Google sign-in)/.test(m)) return json({ ok: false, message: m.slice(0, 220) });
     return json({ ok: false, message: "Something went wrong. Please try again." });
   }
 });

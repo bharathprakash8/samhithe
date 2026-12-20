@@ -1,7 +1,7 @@
 // Sign-in, sessions, users and roles for the Samhithe Admin API.
 import { db, q, getSetting, setSetting, audit } from "./core.ts";
 import * as U from "./util.ts";
-import { gas } from "./google.ts";
+import { sendMail } from "../_shared/gapi.ts";
 import { data, dataFilter } from "./index.ts";
 
 /* ───────── roles & permissions (same model as before) ───────── */
@@ -93,7 +93,7 @@ export async function forgot(b: any, byAdmin = false) {
   const t = U.rand();
   await setSetting("reset:" + await U.sha(t), { u: u.username, exp: Date.now() + U.CFG.RESET_MINUTES * 60000 });
   const link = U.CFG.PORTAL_URL + "#reset=" + t;
-  await gas("mail", { to: u.email, name: "Samhithe Admin", subject: "Set your Samhithe admin password",
+  await sendMail({ to: u.email, fromName: "Samhithe Admin", subject: "Set your Samhithe admin password",
     html: U.wrapMail('<h2 style="font-family:Georgia,serif;font-weight:400;margin:0 0 12px">Set your password</h2>' +
       "<p>Hi " + U.esc(u.name || u.username) + ", use the button below to set a new password for the Samhithe admin portal (username <b>" + U.esc(u.username) + "</b>).</p>" +
       '<p style="margin:24px 0"><a href="' + link + '" style="background:#CB5521;color:#fff;padding:13px 24px;border-radius:999px;text-decoration:none;font-weight:600">Set my password</a></p>' +
