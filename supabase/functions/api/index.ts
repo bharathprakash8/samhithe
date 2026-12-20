@@ -89,13 +89,67 @@ async function setEnquiry(b: any, s: any) {
   if (!r.length) return { ok: false, message: "Enquiry not found." };
   await audit(s.u, "enquiry-status", "row " + b.row + " → " + st); return { ok: true };
 }
+const DEFAULT_KEYS = () => U.DEFAULT_TEMPLATES.map((t) => t[0]);
+/** Saves templates. Existing ones are updated; new keys (custom templates) are added; `remove` deletes custom templates. */
 async function saveTemplates(b: any, s: any) {
-  const cur = await templates(), keys = cur.map((t) => t.key), lst = (b.templates || []).filter((t: any) => keys.includes(t.key));
-  if (lst.length !== keys.length) return { ok: false, message: "Something is missing. Please reload and try again." };
-  const rows = lst.map((t: any) => ({ key: t.key, name: String(t.name || t.key).slice(0, 60), subject: String(t.subject || "").slice(0, 200), message: String(t.body || "").slice(0, 3000) }));
-  if (rows.some((r: any) => !r.subject.trim() || !r.message.trim())) return { ok: false, message: "Every template needs a subject and a message." };
-  await q(db.from("message_templates").upsert(rows)); await audit(s.u, "save-templates", rows.length + " templates");
+  const cur = await templates(), keys = cur.map((t) => t.key), lst = (b.templates || []) as any[];
+  if (!Array.isArray(lst) || !lst.length) return { ok: false, message: "Nothing to save." };
+  if (keys.some((k) => !lst.some((t: any) => t && t.key === k))) return { ok: false, message: "Something is missing. Please reload and try again." };
+  const rows: any[] = [];
+  for (const t of lst) {
+    const key = String(t.key || "").trim();
+    if (!/^[a-z0-9_]{2,40}$/.test(key)) return { ok: false, message: "Template keys can only use small letters, numbers and _." };
+    if (rows.some((r) => r.key === key)) return { ok: false, message: "Two templates have the same key." };
+    rows.push({ key, name: String(t.name || key).slice(0, 60), subject: String(t.subject || "").slice(0, 200), message: String(t.body || "").slice(0, 3000) });
+  }
+  if (rows.length > 60) return { ok: false, message: "That's too many templates (max 60)." };
+  if (rows.some((r) => !r.subject.trim() || !r.message.trim())) return { ok: false, message: "Every template needs a subject and a message." };
+  const bad = [...new Set(rows.flatMap((r) => U.unknownPlaceholders(r.subject + " " + r.message)))];
+  if (bad.length) return { ok: false, message: "Unknown placeholder" + (bad.length > 1 ? "s" : "") + ": " + bad.map((k) => "{" + k + "}").join(", ") + ". Use the chips to insert placeholders." };
+  const remove = (Array.isArray(b.remove) ? b.remove : []).map(String).filter((k: string) => keys.includes(k) && !DEFAULT_KEYS().includes(k) && !rows.some((r) => r.key === k));
+  await q(db.from("message_templates").upsert(rows));
+  if (remove.length) await q(db.from("message_templates").delete().in("key", remove));
+  await audit(s.u, "save-templates", rows.length + " templates" + (remove.length ? ", removed " + remove.join(", ") : ""));
   return { ok: true, templates: await templates() };
+}
+function templatesMeta() {
+  return { ok: true, placeholders: U.PLACEHOLDERS, defaults: DEFAULT_KEYS() };
+}
+/** Gemini writes a template with placeholders only. Only purpose / audience / tone / channel and the placeholder names are sent –
+ *  never any client, child, booking or school data. */
+async function aiTemplate(b: any, s: any) {
+  const g = await getSetting<any>("gemini", {});
+  if (!g.key) return { ok: false, message: "Add a Gemini API key first (Marketing → Create → Settings)." };
+  const purpose = String(b.purpose || "").replace(/\s+/g, " ").trim().slice(0, 500);
+  if (purpose.length < 5) return { ok: false, message: "Describe what the message is for." };
+  const audience = b.audience === "school" ? "school" : "parent", channel = b.channel === "whatsapp" ? "whatsapp" : "email";
+  const tone = String(b.tone || "warm").replace(/[^\w ,-]/g, "").slice(0, 40) || "warm";
+  const allowed = U.PLACEHOLDERS.filter((p) => p.audience === "both" || p.audience === audience);
+  const prompt = [
+    "You write message TEMPLATES for Samhithe – Child and Family Wellness, a child psychology practice in Bengaluru run by Nidhi Rao.",
+    "Write one " + (channel === "whatsapp" ? "WhatsApp message" : "email") + " to " + (audience === "school" ? "a school principal / owner / coordinator" : "a parent") + ".",
+    "Purpose: " + purpose,
+    "Tone: " + tone + ". Plain, warm Indian English. Short sentences. No jargon.",
+    "Rules: never claim to diagnose or cure; no made-up testimonials, numbers or results; no promises; no emojis in emails (at most one in WhatsApp); sign off as Nidhi.",
+    "IMPORTANT: Do not invent names, dates, links or amounts. Wherever a real detail is needed, use ONLY these placeholders exactly, in curly braces:",
+    allowed.map((p) => "{" + p.key + "} = " + p.label).join("; "),
+    "Do not use any other {placeholder}. " + (channel === "whatsapp" ? "Keep the message under 90 words. The subject is a short label for the template list." : "Keep the email under 160 words; subject under 70 characters."),
+    'Reply with JSON only: {"name": "short template name (max 40 chars)", "subject": "...", "body": "..."}',
+  ].join("\n");
+  const res = await geminiGenerate(g.key, g.model || "gemini-2.5-flash", prompt);
+  const out: any = await res.json().catch(() => ({}));
+  if (res.status === 429) return { ok: false, message: "Gemini's free limit is used up for the moment. Try again in a minute." };
+  if (res.status !== 200) return { ok: false, message: "Gemini said: " + String((out.error && out.error.message) || res.status).slice(0, 200) };
+  const text = (((out.candidates || [])[0] || {}).content || { parts: [] }).parts.map((x: any) => x.text || "").join("");
+  let t: any; try { t = JSON.parse(text.replace(/^```(json)?|```$/g, "").trim()); } catch (_) { return { ok: false, message: "Gemini's answer couldn't be read. Please try again." }; }
+  const clean = (v: unknown, n: number) => String(v || "").replace(/\r/g, "").trim().slice(0, n);
+  const tpl = { name: clean(t.name, 60) || "New template", subject: clean(t.subject, 200), body: clean(t.body, 3000) };
+  if (!tpl.subject || !tpl.body) return { ok: false, message: "Gemini returned an empty draft. Please try again." };
+  const flagged = U.unknownPlaceholders(tpl.subject + " " + tpl.body);
+  // Unknown placeholders become visible [[brackets]] so they can't be sent by mistake and are easy to spot.
+  for (const k of flagged) { const re = new RegExp("\\{" + k + "\\}", "g"); tpl.subject = tpl.subject.replace(re, "[[" + k + "]]"); tpl.body = tpl.body.replace(re, "[[" + k + "]]"); }
+  await audit(s.u, "ai-template", audience + "/" + channel + ": " + purpose.slice(0, 80));
+  return { ok: true, template: tpl, flagged, placeholders: allowed.map((p) => p.key) };
 }
 async function linkTranscript(b: any, s: any) {
   const id = String(b.id || ""), key = String(b.key || "");
@@ -415,7 +469,8 @@ const API: Record<string, Api> = {
   transcripts: { run: G.transcripts, admin: true }, transcript: { run: G.transcript, admin: true }, linkTranscript: { run: linkTranscript, admin: true }, searchTranscripts: { run: G.searchTranscripts, admin: true },
   availability: { run: availability, need: V("availability", "bookings") }, saveAvailability: { run: saveAvailability, need: E("availability") },
   reschedule: { run: G.reschedule, need: E("bookings") }, cancel: { run: G.cancel, need: E("bookings") }, setEnquiry: { run: setEnquiry, need: E("enquiries") },
-  saveTemplates: { run: saveTemplates, admin: true }, users: { run: usersList, admin: true }, saveUser: { run: saveUser, admin: true },
+  saveTemplates: { run: saveTemplates, admin: true }, templatesMeta: { run: async () => templatesMeta(), need: E("bookings", "schools", "families") },
+  aiTemplate: { run: aiTemplate, need: E("bookings", "schools") }, users: { run: usersList, admin: true }, saveUser: { run: saveUser, admin: true },
   roles: { run: usersList, admin: true }, saveRole: { run: saveRole, admin: true }, deleteRole: { run: deleteRole, admin: true },
   sendLink: { run: async (b, s) => { const r = await forgot({ username: b.username }, true); await audit(s.u, "send-password-link", b.username); return r; }, admin: true },
   crm: { run: crm, need: V("families", "pipeline", "today") }, sync: { run: G.sync, admin: true }, saveClient: { run: saveClient, need: E("families", "pipeline") },

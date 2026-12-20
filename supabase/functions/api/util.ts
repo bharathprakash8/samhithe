@@ -82,16 +82,52 @@ export function wrapMail(inner: string) {
     '<div style="color:#CB5521;font-family:Georgia,serif;font-size:20px;margin-bottom:18px">Samhithe <span style="color:#4D7A2E;font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:.18em">CHILD AND FAMILY WELLNESS</span></div>' +
     inner + "</div></div>";
 }
-export const fill = (t: string, bk: any, extra?: any) => {
-  const st = new Date(bk.start);
-  const map: Record<string, string> = {
-    parent: first(bk.parent), child: first(bk.child),
-    date: fmt(st, { weekday: "long", day: "numeric", month: "long" }).replace(/^(\w+) (\d+) (\w+)$/, "$1, $2 $3"),
-    time: fmt(st, { hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s?(am|pm)$/i, (x) => " " + x.trim().toUpperCase()),
-    meet: bk.meet || "", fee: String(CFG.PRICE_INR), reason: (extra && extra.reason) || "",
-  };
-  return String(t || "").replace(/\{(\w+)\}/g, (_, k) => map[k] != null ? map[k] : "").replace(/[ \t]+\n/g, "\n");
+/** Placeholders that templates may use. Single source of truth for the server, the admin and the AI template writer.
+ *  `from` says where the value comes from when a message is filled in. */
+export const PLACEHOLDERS: { key: string; label: string; example: string; from: string; audience: "parent" | "school" | "both" }[] = [
+  { key: "parent", label: "Parent's first name", example: "Anita", from: "booking / client", audience: "parent" },
+  { key: "child", label: "Child's first name", example: "Aarav", from: "booking / client", audience: "parent" },
+  { key: "child_age", label: "Child's age", example: "6", from: "booking", audience: "parent" },
+  { key: "date", label: "Session date", example: "Monday, 12 January", from: "booking", audience: "parent" },
+  { key: "time", label: "Session time", example: "6:00 PM", from: "booking", audience: "parent" },
+  { key: "meet", label: "Google Meet link", example: "https://meet.google.com/abc-defg-hij", from: "booking", audience: "parent" },
+  { key: "fee", label: "Fee (₹)", example: "1,000", from: "booking fee or workshop fee", audience: "both" },
+  { key: "school", label: "School name", example: "Little Oaks Preschool", from: "client or school", audience: "both" },
+  { key: "stage", label: "Client stage", example: "Ongoing", from: "client", audience: "parent" },
+  { key: "follow_up_date", label: "Follow-up date", example: "Friday, 16 January", from: "client or school", audience: "both" },
+  { key: "reason", label: "Reason (cancellations)", example: "Nidhi is unwell", from: "typed when cancelling", audience: "parent" },
+  { key: "nidhi_name", label: "Nidhi's name", example: "Nidhi Rao", from: "fixed", audience: "both" },
+  { key: "booking_link", label: "Booking page link", example: "https://www.samhithe.in/booking/", from: "fixed", audience: "both" },
+  { key: "intake_link", label: "Intake form link (on the booking page)", example: "https://www.samhithe.in/booking/", from: "fixed", audience: "parent" },
+  { key: "contact_person", label: "School contact's first name", example: "Priya", from: "school", audience: "school" },
+  { key: "workshop_title", label: "Workshop / talk title", example: "Calm Before Exams", from: "workshop", audience: "school" },
+  { key: "workshop_date", label: "Workshop / talk date", example: "Saturday, 24 January", from: "workshop", audience: "school" },
+];
+export const PLACEHOLDER_KEYS = PLACEHOLDERS.map((p) => p.key);
+export const FIXED_VALUES: Record<string, string> = {
+  nidhi_name: "Nidhi Rao", booking_link: "https://www.samhithe.in/booking/", intake_link: "https://www.samhithe.in/booking/",
 };
+const longDate = (d: string | Date) => fmt(d, { weekday: "long", day: "numeric", month: "long" }).replace(/^(\w+) (\d+) (\w+)$/, "$1, $2 $3");
+/** Values for every placeholder, from a booking-like object (bk) plus optional extra fields (client, school, workshop, reason …). */
+export function fillValues(bk: any, extra?: any): Record<string, string> {
+  const e = extra || {}, b = bk || {}, st = b.start ? new Date(b.start) : null;
+  const map: Record<string, string> = { ...FIXED_VALUES,
+    parent: first(b.parent || e.parent), child: first(b.child || e.child), child_age: String(b.age || e.child_age || ""),
+    date: st ? longDate(st) : "", time: st ? fmt(st, { hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s?(am|pm)$/i, (x) => " " + x.trim().toUpperCase()) : "",
+    meet: b.meet || "", fee: Number(e.fee || CFG.PRICE_INR).toLocaleString("en-IN"), reason: e.reason || "",
+    school: e.school || "", stage: e.stage || "", follow_up_date: e.follow_up_date ? longDate(String(e.follow_up_date).length === 10 ? e.follow_up_date + "T12:00:00+05:30" : e.follow_up_date) : "",
+    contact_person: first(e.contact_person || ""), workshop_title: e.workshop_title || "",
+    workshop_date: e.workshop_date ? longDate(String(e.workshop_date).length === 10 ? e.workshop_date + "T12:00:00+05:30" : e.workshop_date) : "",
+  };
+  return map;
+}
+/** Fills {placeholders}. Known placeholders without a value become empty; unknown ones stay visible so mistakes are obvious. */
+export const fill = (t: string, bk: any, extra?: any) => {
+  const map = fillValues(bk, extra);
+  return String(t || "").replace(/\{(\w+)\}/g, (m, k) => k in map ? map[k] : m).replace(/[ \t]+\n/g, "\n");
+};
+/** Placeholders used in a text that are not in the allowed list. */
+export const unknownPlaceholders = (t: string) => [...new Set([...String(t || "").matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((k) => !PLACEHOLDER_KEYS.includes(k)))];
 export const SENDER_NAME = "Samhithe – Nidhi Rao";
 export const safeName = (s: unknown) => String(s || "").replace(/[\\/:*?"<>|#]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
 /** Short code from a key, used in folder names (same as the old sha_(key).slice(0, 4)). */

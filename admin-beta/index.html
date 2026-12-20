@@ -100,6 +100,12 @@ h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.2}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
 .chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-weight:600;font-size:14px;white-space:nowrap}
 .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.phbar{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.ph{border:1.5px dashed var(--clay);background:var(--clay-soft);color:var(--clay-d);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;cursor:pointer}
+.ph.bad{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.tprev{white-space:pre-wrap;background:var(--paper-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14.5px;margin-top:6px}
+.tprev .ph{cursor:default}
+
 .search{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;background:#fff;margin-bottom:12px;font-size:16px}
 .search:focus,.field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--clay)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:15px}
@@ -703,10 +709,45 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
   }
 
   /* ── WhatsApp / email composer ── */
-  function fill(t, b) {
-    return String(t || "").replace(/\{(\w+)\}/g, function (_, k) {
-      return { parent: first(b.parent), child: first(b.child), date: fmt(b.start, { weekday: "long", day: "numeric", month: "long" }), time: dTime(b.start), meet: b.meet || "", fee: (S.d.fee || 1000).toLocaleString("en-IN") }[k] || "";
-    });
+  /* Placeholders: the list comes from the server (templatesMeta); this copy is only used until it loads. */
+  var PH_FALLBACK = ["parent", "child", "child_age", "date", "time", "meet", "fee", "school", "stage", "follow_up_date", "reason", "nidhi_name", "booking_link", "intake_link", "contact_person", "workshop_title", "workshop_date"];
+  function phMeta() {
+    if (S.phMeta) return Promise.resolve(S.phMeta);
+    return api("templatesMeta").then(function (r) { if (!r.ok) throw new Error(r.message); S.phMeta = r; return r; });
+  }
+  function phKeys() { return S.phMeta ? S.phMeta.placeholders.map(function (p) { return p.key; }) : PH_FALLBACK; }
+  function longDate(d) { return d ? fmt(d, { weekday: "long", day: "numeric", month: "long" }) : ""; }
+  function fillValues(b, extra) {
+    b = b || {}; extra = extra || {};
+    var cl = (S.crm && S.crm.clients && b.fam) ? S.crm.clients.filter(function (c) { return c.key === b.fam; })[0] || {} : {};
+    var fu = extra.follow_up_date || cl.followUp || "";
+    return { parent: first(b.parent || extra.parent || ""), child: first(b.child || extra.child || ""), child_age: String(b.age || extra.child_age || ""),
+      date: b.start ? longDate(b.start) : "", time: b.start ? dTime(b.start) : "", meet: b.meet || "",
+      fee: Number(extra.fee || (S.d && S.d.fee) || 1000).toLocaleString("en-IN"), reason: extra.reason || "",
+      school: extra.school || cl.school || "", stage: extra.stage || cl.stage || "", follow_up_date: fu ? longDate(String(fu).length === 10 ? fu + "T12:00:00+05:30" : fu) : "",
+      nidhi_name: "Nidhi Rao", booking_link: "https://www.samhithe.in/booking/", intake_link: "https://www.samhithe.in/booking/",
+      contact_person: first(extra.contact_person || ""), workshop_title: extra.workshop_title || "",
+      workshop_date: extra.workshop_date ? longDate(String(extra.workshop_date).length === 10 ? extra.workshop_date + "T12:00:00+05:30" : extra.workshop_date) : "" };
+  }
+  /* Known placeholders without a value become empty; unknown ones stay visible so mistakes are obvious. */
+  function fill(t, b, extra) {
+    var v = fillValues(b, extra);
+    return String(t || "").replace(/\{(\w+)\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(v, k) ? v[k] : m; });
+  }
+  function exampleFill(t) {
+    var ex = {}; (S.phMeta ? S.phMeta.placeholders : []).forEach(function (p) { ex[p.key] = p.example; });
+    return String(t || "").replace(/\{(\w+)\}/g, function (m, k) { return ex[k] != null ? ex[k] : m; });
+  }
+  /* Text with {placeholders} shown as chips (unknown ones in red). */
+  function phHtml(t) {
+    var keys = phKeys();
+    return esc(t).replace(/\{(\w+)\}|\[\[(\w+)\]\]/g, function (m, k, k2) { var key = k || k2; return '<span class="ph' + (k && keys.indexOf(key) >= 0 ? "" : " bad") + '">' + (k ? "{" + key + "}" : "[[" + key + "]]") + "</span>"; });
+  }
+  function unknownPh(t) { var keys = phKeys(), out = []; String(t || "").replace(/\{(\w+)\}|\[\[(\w+)\]\]/g, function (m, k, k2) { var x = k || k2; if ((k2 || keys.indexOf(x) < 0) && out.indexOf(x) < 0) out.push(x); return m; }); return out; }
+  function insertAtCursor(el, text) {
+    if (!el) return; var a = el.selectionStart != null ? el.selectionStart : el.value.length, z = el.selectionEnd != null ? el.selectionEnd : a;
+    el.value = el.value.slice(0, a) + text + el.value.slice(z); el.focus(); el.setSelectionRange(a + text.length, a + text.length);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
   }
   function composer(row, key) {
     var b = S.d.bookings.filter(function (x) { return x.row === row; })[0]; if (!b) return;
@@ -718,10 +759,16 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
       '<p class="small muted" style="margin-top:10px">WhatsApp opens with the message ready – just tap Send there.</p><div id="mm"></div>');
     var sel = m.querySelector("#tp"), sj = m.querySelector("#sj"), bd = m.querySelector("#bd"), wa = m.querySelector("#wa");
     function apply() { var x = tpls.filter(function (y) { return y.key === sel.value; })[0]; sj.value = fill(x.subject, b); bd.value = fill(x.body, b); upd(); }
-    function upd() { wa.href = "https://wa.me/" + waNumber(b.phone) + "?text=" + encodeURIComponent(bd.value); }
-    sel.onchange = apply; bd.oninput = upd; apply();
+    function upd() {
+      wa.href = "https://wa.me/" + waNumber(b.phone) + "?text=" + encodeURIComponent(bd.value);
+      var left = unknownPh(sj.value + " " + bd.value), w = m.querySelector("#phw");
+      if (!w) { w = document.createElement("div"); w.id = "phw"; bd.parentNode.appendChild(w); }
+      w.innerHTML = left.length ? '<div class="err">Still to fill in: ' + left.map(function (k) { return '<span class="ph bad">' + esc(k) + "</span>"; }).join(" ") + " – edit the message before sending.</div>" : "";
+    }
+    sel.onchange = apply; bd.oninput = upd; sj.oninput = upd; phMeta().then(apply).catch(function () {}); apply();
     m.querySelector("#em").onclick = function () {
-      var btn = this; btn.disabled = true; btn.textContent = "Sending…";
+      var btn = this; if (unknownPh(sj.value + " " + bd.value).length && !confirm("Some placeholders are not filled in. Send anyway?")) return;
+      btn.disabled = true; btn.textContent = "Sending…";
       api("sendEmail", { row: b.row, subject: sj.value, body: bd.value }).then(function (r) {
         if (!r.ok) throw new Error(r.message); btn.textContent = "Sent ✓"; m.querySelector("#mm").innerHTML = '<div class="okmsg">' + esc(r.message) + "</div>";
       }).catch(function (e) { btn.disabled = false; btn.textContent = "Send email"; m.querySelector("#mm").innerHTML = '<div class="err">' + esc(e.message) + "</div>"; });
@@ -1077,24 +1124,85 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
   }
 
   /* ── Message templates ── */
-  function templatesView() {
+  function templatesView(openKey) {
     loading("templates");
-    load().then(function (d) {
-      var T = d.templates.map(function (t) { return Object.assign({}, t); });
-      shell("templates", '<h1 class="h1">Message templates</h1><p class="sub">Used for WhatsApp messages and emails to parents. You can use {parent}, {child}, {date}, {time}, {meet}, {fee} and, for cancellations, {reason}.</p>' +
+    Promise.all([load(), phMeta().catch(function () { return null; })]).then(function (res) {
+      var d = res[0], meta = res[1] || { placeholders: PH_FALLBACK.map(function (k) { return { key: k, label: k, example: "" }; }), defaults: [] };
+      var T = S.tDraft || d.templates.map(function (t) { return Object.assign({}, t); }), removed = S.tRemoved || [];
+      S.tDraft = T; S.tRemoved = removed;
+      var lastField = null, chips = meta.placeholders.map(function (p) { return '<button type="button" class="ph" data-ph="' + esc(p.key) + '" title="' + esc(p.label + (p.example ? " – e.g. " + p.example : "")) + '">{' + esc(p.key) + "}</button>"; }).join("");
+      shell("templates", '<div class="row" style="flex-wrap:wrap;align-items:flex-start"><div class="grow"><h1 class="h1">Message templates</h1>' +
+        '<p class="sub">Used for WhatsApp messages and emails. Write <b>{placeholders}</b> where details go – the admin fills in the real names, dates and links when you send, so AI never sees who a message is for.</p></div>' +
+        '<div class="btns"><button class="btn p sm" id="ai">✨ Write with AI</button><button class="btn o sm" id="nt">+ New template</button></div></div>' +
+        '<div class="small muted" style="margin-top:4px">Tap a placeholder to insert it where your cursor is:</div><div class="phbar" id="phbar">' + chips + "</div>" +
         T.map(function (t, i) {
-          return '<details class="acc"' + (i ? "" : " open") + "><summary><span>" + esc(t.name) + '</span><span class="muted small">' + esc(t.key) + '</span></summary><div style="padding:6px 0 14px">' +
+          var custom = meta.defaults.indexOf(t.key) < 0;
+          return '<details class="acc" data-acc="' + i + '"' + ((openKey ? t.key === openKey : !i) ? " open" : "") + "><summary><span>" + esc(t.name) + '</span><span class="muted small">' + esc(t.key) + (custom ? " · custom" : "") + '</span></summary><div style="padding:6px 0 14px">' +
             '<div class="field"><label>Name</label><input data-t="' + i + '" data-k="name" value="' + esc(t.name) + '" /></div>' +
             '<div class="field"><label>Email subject</label><input data-t="' + i + '" data-k="subject" value="' + esc(t.subject) + '" /></div>' +
-            '<div class="field"><label>Message</label><textarea data-t="' + i + '" data-k="body">' + esc(t.body) + "</textarea></div></div></details>";
+            '<div class="field"><label>Message</label><textarea data-t="' + i + '" data-k="body" rows="7">' + esc(t.body) + "</textarea></div>" +
+            '<div class="small muted">Preview with example details</div><div class="tprev" id="pv' + i + '"></div>' +
+            (custom ? '<div class="btns" style="margin-top:10px"><button class="btn o sm" data-del="' + i + '">Delete this template</button></div>' : "") + "</div></details>";
         }).join("") + '<div class="btns" style="margin-top:16px"><button class="btn p" id="sv">Save templates</button></div><div id="tm"></div>');
-      [].forEach.call(root.querySelectorAll("[data-t]"), function (el) { el.oninput = function () { T[+el.dataset.t][el.dataset.k] = el.value; }; });
+      function prev(i) {
+        var t = T[i], el = $("#pv" + i); if (!el) return;
+        var bad = unknownPh(t.subject + " " + t.body);
+        el.innerHTML = "<b>" + esc(exampleFill(t.subject)) + "</b>\n\n" + esc(exampleFill(t.body)) +
+          (bad.length ? '<div class="err" style="margin-top:8px">Unknown placeholder' + (bad.length > 1 ? "s" : "") + ": " + bad.map(function (k) { return '<span class="ph bad">' + esc(k) + "</span>"; }).join(" ") + " – replace with one from the list above.</div>" : "");
+      }
+      T.forEach(function (t, i) { prev(i); });
+      [].forEach.call(root.querySelectorAll("[data-t]"), function (el) {
+        el.onfocus = function () { lastField = el; };
+        el.oninput = function () { T[+el.dataset.t][el.dataset.k] = el.value; prev(+el.dataset.t); };
+      });
+      [].forEach.call(root.querySelectorAll("[data-ph]"), function (b) {
+        b.onmousedown = function (e) { e.preventDefault(); };
+        b.onclick = function () {
+          var f = lastField && document.body.contains(lastField) ? lastField : root.querySelector("details.acc[open] textarea");
+          if (!f) { toast("Click into a subject or message first"); return; } insertAtCursor(f, "{" + b.dataset.ph + "}");
+        };
+      });
+      [].forEach.call(root.querySelectorAll("[data-del]"), function (b) {
+        b.onclick = function () { var i = +b.dataset.del; if (!confirm("Delete the template “" + T[i].name + "”? (It's removed when you press Save.)")) return; removed.push(T[i].key); T.splice(i, 1); templatesView(); };
+      });
+      $("#nt").onclick = function () {
+        var k = "custom_" + Date.now().toString(36); T.push({ key: k, name: "New template", subject: "", body: "Hi {parent},\n\n\n\nWarmly,\n{nidhi_name}" }); templatesView(k);
+      };
+      $("#ai").onclick = function () { aiTemplateModal(T, function (tpl, replaceIdx) {
+        if (replaceIdx >= 0) { T[replaceIdx].subject = tpl.subject; T[replaceIdx].body = tpl.body; templatesView(T[replaceIdx].key); }
+        else { var k = "custom_" + Date.now().toString(36); T.push({ key: k, name: tpl.name, subject: tpl.subject, body: tpl.body }); templatesView(k); }
+        toast("Added – check it, then press Save templates");
+      }); };
       $("#sv").onclick = function () {
         var btn = this; btn.disabled = true; btn.textContent = "Saving…";
-        api("saveTemplates", { templates: T }).then(function (r) { if (!r.ok) throw new Error(r.message); S.d.templates = r.templates; btn.disabled = false; btn.textContent = "Save templates"; toast("Templates saved"); })
-          .catch(function (e) { btn.disabled = false; btn.textContent = "Save templates"; $("#tm").innerHTML = '<div class="err">' + esc(e.message) + "</div>"; });
+        api("saveTemplates", { templates: T, remove: removed }).then(function (r) {
+          if (!r.ok) throw new Error(r.message); S.d.templates = r.templates; S.tDraft = null; S.tRemoved = null; btn.disabled = false; btn.textContent = "Save templates"; toast("Templates saved");
+        }).catch(function (e) { btn.disabled = false; btn.textContent = "Save templates"; $("#tm").innerHTML = '<div class="err">' + esc(e.message) + "</div>"; });
       };
     }).catch(function (e) { fail("templates", e); });
+  }
+  /* Gemini drafts a template. Only the purpose, audience, channel and tone are sent – never client details. */
+  function aiTemplateModal(T, onUse) {
+    var m = modal('<h2 style="font-size:22px">✨ Write a template with AI</h2>' +
+      '<p class="small muted">Describe the message. Gemini writes it with {placeholders}; real names and dates are filled in only when you send. Don\'t type client names or details here.</p>' +
+      '<div class="field"><label for="ap">What is this message for?</label><textarea id="ap" rows="3" maxlength="500" placeholder="e.g. Gentle nudge to a parent who filled the intake form but hasn\'t booked a session yet"></textarea></div>' +
+      '<div class="row" style="gap:10px;flex-wrap:wrap"><div class="field grow"><label for="aa">To</label><select id="aa"><option value="parent">A parent</option><option value="school">A school</option></select></div>' +
+      '<div class="field grow"><label for="ac">Sent by</label><select id="ac"><option value="email">Email</option><option value="whatsapp">WhatsApp</option></select></div>' +
+      '<div class="field grow"><label for="at">Tone</label><select id="at"><option>warm</option><option>friendly and brief</option><option>professional</option><option>reassuring</option></select></div></div>' +
+      '<div class="btns"><button class="btn p" id="ag">Write it</button></div><div id="ar"></div>');
+    m.querySelector("#ag").onclick = function () {
+      var btn = this, out = m.querySelector("#ar"); btn.disabled = true; btn.textContent = "Writing…"; out.innerHTML = "";
+      api("aiTemplate", { purpose: m.querySelector("#ap").value, audience: m.querySelector("#aa").value, channel: m.querySelector("#ac").value, tone: m.querySelector("#at").value }).then(function (r) {
+        btn.disabled = false; btn.textContent = "Write again"; if (!r.ok) throw new Error(r.message);
+        var t = r.template;
+        out.innerHTML = '<div class="card" style="margin-top:14px"><div class="small muted">' + esc(t.name) + '</div><div style="margin:6px 0"><b>' + phHtml(t.subject) + '</b></div><div class="tprev">' + phHtml(t.body) + "</div>" +
+          (r.flagged && r.flagged.length ? '<div class="err">Gemini used details we can\'t fill in automatically (shown in red). Edit them after adding.</div>' : "") +
+          '<div class="field" style="margin-top:10px"><label for="ax">Add as</label><select id="ax"><option value="-1">A new template</option>' +
+          T.map(function (x, i) { return '<option value="' + i + '">Replace “' + esc(x.name) + "”</option>"; }).join("") + "</select></div>" +
+          '<div class="btns"><button class="btn p" id="au">Use this</button></div></div>';
+        out.querySelector("#au").onclick = function () { var idx = +out.querySelector("#ax").value; m.remove(); onUse(t, idx); };
+      }).catch(function (e) { btn.disabled = false; btn.textContent = "Write it"; out.innerHTML = '<div class="err">' + esc(e.message) + "</div>"; });
+    };
   }
 
   /* ── Users ── */
@@ -2378,7 +2486,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     if (p[0] === "more") return moreView();
     if (p[0] === "availability") return availabilityView();
     if (p[0] === "enquiries") return enquiriesView();
-    if (p[0] === "templates" && isAdmin()) return templatesView();
+    if (p[0] === "templates" && isAdmin()) { S.tDraft = null; S.tRemoved = null; return templatesView(); }
     if (p[0] === "users" && isAdmin()) return usersView();
     if (!canSee("today")) { var al2 = appList(); location.replace("#" + (al2.length ? appHome(al2[0]) : "apps")); return; }
     return todayView();
