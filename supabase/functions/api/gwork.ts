@@ -26,7 +26,7 @@ function textToHtml(body: string) {
   return U.esc(body).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#CB5521">$1</a>').replace(/\n/g, "<br>");
 }
 async function emailTemplate(bk: any, key: string, extra: any = {}) {
-  if (!U.emailOk(bk.email) || !mailReady()) return false;
+  if (!U.emailOk(bk.email) || !(await mailReady())) return false;
   const t = (await templates()).filter((x) => x.key === key)[0]; if (!t) return false;
   const body = U.fill(t.body, bk, extra), subject = U.fill(t.subject, bk, extra);
   try { await mail(bk.email, subject, U.wrapMail("<p>" + textToHtml(body) + "</p>")); return true; } catch (e) { console.warn(e); return false; }
@@ -562,7 +562,7 @@ export async function renameSchoolFolder(folderId: string, name: string, key: st
 /* ───────── Status, connect, refresh ───────── */
 export async function googleStatus() {
   const g = await googleConnected();
-  return { ok: true, google: g, connected: g.connected, email: g.email || "", mail: mailReady(),
+  return { ok: true, google: g, connected: g.connected, email: g.email || "", mail: await mailReady(),
     clientConfigured: !!(Deno.env.get("GOOGLE_CLIENT_ID") && Deno.env.get("GOOGLE_CLIENT_SECRET")) };
 }
 export function googleConnectUrl(b: any) {

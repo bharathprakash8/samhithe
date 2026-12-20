@@ -192,9 +192,45 @@ export const docs = {
 };
 
 /* ───────── Email (Resend) ───────── */
+const GMAIL_SEND = "https://www.googleapis.com/auth/gmail.send";
+/** True when the connected Google account allowed sending mail (Google Workspace Gmail). */
+async function gmailCanSend(): Promise<{ ok: boolean, email: string }> {
+  const o = await getSetting<any>("google:oauth", null);
+  return { ok: !!(o && o.refresh_token && String(o.scope || "").split(/\s+/).includes(GMAIL_SEND)), email: (o && o.email) || "" };
+}
+function b64(bytes: Uint8Array) {
+  let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+const b64url = (bytes: Uint8Array) => b64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const encHeader = (v: string) => /^[\x20-\x7e]*$/.test(v) ? v : "=?UTF-8?B?" + b64(new TextEncoder().encode(v)) + "?=";
+/** Sends an email: through the connected Google Workspace Gmail (from nidhi@samhithe.in, appears in Sent) when allowed,
+ *  otherwise through Resend if RESEND_API_KEY is set. */
 export async function sendMail(m: { to: string | string[], subject: string, html: string, replyTo?: string, fromName?: string }): Promise<void> {
+  const to = (Array.isArray(m.to) ? m.to : [m.to]).map((x) => String(x).replace(/[\r\n<>]/g, "").trim()).filter(Boolean);
+  if (!to.length) throw new Error("No recipient.");
+  const g = await gmailCanSend();
+  if (g.ok) {
+    const name = (m.fromName || "Nidhi Rao · Samhithe").replace(/[\r\n<>"]/g, "");
+    const lines = [
+      "From: " + encHeader(name) + " <" + g.email + ">",
+      "To: " + to.join(", "),
+      ...(m.replyTo ? ["Reply-To: " + m.replyTo.replace(/[\r\n]/g, "")] : []),
+      "Subject: " + encHeader(String(m.subject || "").replace(/[\r\n]+/g, " ")),
+      "MIME-Version: 1.0",
+      "Content-Type: text/html; charset=UTF-8",
+      "Content-Transfer-Encoding: base64",
+      "",
+      b64(new TextEncoder().encode(m.html)).replace(/(.{76})/g, "$1\r\n"),
+    ];
+    await gfetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ raw: b64url(new TextEncoder().encode(lines.join("\r\n"))) }),
+    });
+    return;
+  }
   const key = Deno.env.get("RESEND_API_KEY");
-  if (!key) throw new Error("Email is not set up yet (RESEND_API_KEY is missing).");
+  if (!key) throw new Error("Email is not set up yet: reconnect Google and allow sending email.");
   const from0 = Deno.env.get("MAIL_FROM") || "Samhithe <hello@samhithe.in>";
   const addr = (from0.match(/<([^>]+)>/) || [null, from0])[1]!.trim();
   const from = m.fromName ? m.fromName.replace(/[<>"]/g, "") + " <" + addr + ">" : from0;
@@ -202,11 +238,11 @@ export async function sendMail(m: { to: string | string[], subject: string, html
   if (!replyTo) { const o = await getSetting<any>("google:oauth", null); if (o && o.email) replyTo = o.email; }
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: Array.isArray(m.to) ? m.to : [m.to], subject: m.subject, html: m.html, reply_to: replyTo || undefined }),
+    body: JSON.stringify({ from, to, subject: m.subject, html: m.html, reply_to: replyTo || undefined }),
   });
   if (!r.ok) { const t = await r.text(); throw new Error("Email could not be sent: " + t.slice(0, 200)); }
 }
-export const mailReady = () => !!Deno.env.get("RESEND_API_KEY");
+export async function mailReady(): Promise<boolean> { return !!Deno.env.get("RESEND_API_KEY") || (await gmailCanSend()).ok; }
 
 /* ───────── Gmail (read-only: sent mail, for the activity log) ───────── */
 const GM = "https://gmail.googleapis.com/gmail/v1/users/me";
