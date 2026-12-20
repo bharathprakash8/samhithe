@@ -4,6 +4,7 @@ import { db, q, getSetting, setSetting, audit, Ctx, publicBooking, famGet, alias
   notesFor, addNoteRow, templates } from "./core.ts";
 import * as U from "./util.ts";
 import { calendar, drive, docs, sendMail, googleConnected, mailReady, dq, GDOC, GFOLDER, FILE_FIELDS, TZ } from "../_shared/gapi.ts";
+import { logAdminEmail, syncGmailActivities } from "./activity.ts";
 import { cached, crmFolder, mktFolder, folderUrl, folderIds, events, transcriptList, library, thumbs } from "./gcache.ts";
 
 export const CRM_MAX_UPLOAD_MB = 25, CRM_SYNC_MINUTES = 10;
@@ -20,7 +21,7 @@ const dShort = (d: string | Date) => fmtD(d, { day: "numeric", month: "short", y
 const h = (s: unknown) => U.esc(String(s ?? ""));
 
 /* ───────── Email ───────── */
-export async function mail(to: string, subject: string, html: string, fromName = U.SENDER_NAME) { await sendMail({ to, subject, html, fromName }); }
+export async function mail(to: string, subject: string, html: string, fromName = U.SENDER_NAME) { await sendMail({ to, subject, html, fromName }); logAdminEmail(to, subject, html).catch(() => {}); }
 function textToHtml(body: string) {
   return U.esc(body).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#CB5521">$1</a>').replace(/\n/g, "<br>");
 }
@@ -571,8 +572,9 @@ export function googleConnectUrl(b: any) {
  *  Called by the admin's refresh button; also safe to call on a schedule (every 10–15 minutes). */
 export async function refresh(_b: any, s: any) {
   const [ev, tr, lib, th] = await Promise.all([events(true), transcriptList(true), library(true), thumbs(true)]);
+  const gm = await syncGmailActivities(true).catch((e) => ({ ok: false, message: String(e) }));
   let synced: any = null; try { synced = await sync({ force: true }, s); } catch (e) { synced = { ok: false, message: (e as Error).message }; }
-  return { ok: true, events: ev.length, transcripts: tr.length, library: lib ? (lib as any).groups.length : 0, thumbs: Object.keys(th).length, sync: synced };
+  return { ok: true, events: ev.length, transcripts: tr.length, library: lib ? (lib as any).groups.length : 0, thumbs: Object.keys(th).length, sync: synced, gmail: gm };
 }
 export { events, transcriptList, cached, folderIds };
 export const folderUrlOf = folderUrl;

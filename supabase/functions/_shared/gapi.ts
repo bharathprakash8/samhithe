@@ -207,3 +207,17 @@ export async function sendMail(m: { to: string | string[], subject: string, html
   if (!r.ok) { const t = await r.text(); throw new Error("Email could not be sent: " + t.slice(0, 200)); }
 }
 export const mailReady = () => !!Deno.env.get("RESEND_API_KEY");
+
+/* ───────── Gmail (read-only: sent mail, for the activity log) ───────── */
+const GM = "https://gmail.googleapis.com/gmail/v1/users/me";
+export const gmail = {
+  async listSent(afterEpochSec: number, pageToken?: string): Promise<{ messages: { id: string }[], nextPageToken?: string }> {
+    const j = await gfetch(GM + "/messages?" + qs({ q: "in:sent after:" + Math.floor(afterEpochSec), maxResults: 100, pageToken }));
+    return { messages: j.messages || [], nextPageToken: j.nextPageToken };
+  },
+  async getMeta(id: string): Promise<{ id: string, to: string, cc: string, subject: string, date: string, snippet: string, internalDate: number }> {
+    const j = await gfetch(GM + "/messages/" + encodeURIComponent(id) + "?format=metadata&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject&metadataHeaders=Date");
+    const h: Record<string, string> = {}; ((j.payload && j.payload.headers) || []).forEach((x: any) => h[String(x.name).toLowerCase()] = String(x.value || ""));
+    return { id: j.id, to: h.to || "", cc: h.cc || "", subject: h.subject || "", date: h.date || "", snippet: j.snippet || "", internalDate: Number(j.internalDate) || 0 };
+  },
+};

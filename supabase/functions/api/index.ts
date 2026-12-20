@@ -7,6 +7,7 @@ import * as U from "./util.ts";
 
 import { geminiGenerate } from "./google.ts";
 import * as G from "./gwork.ts";
+import * as A from "./activity.ts";
 import { GoogleNotConnected } from "../_shared/gapi.ts";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, GET, OPTIONS" };
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -492,7 +493,13 @@ const API: Record<string, Api> = {
   crm: { run: crm, need: V("families", "pipeline", "today") }, sync: { run: G.sync, admin: true }, saveClient: { run: saveClient, need: E("families", "pipeline") },
   newClient: { run: newClient, need: E("families") }, upload: { run: G.upload, admin: true }, createDoc: { run: G.createDoc, admin: true }, prep: { run: G.prep, admin: true },
   search: { run: search, need: V("search") }, inbox: { run: G.inbox, admin: true }, fileItem: { run: G.fileItem, admin: true }, dismiss: { run: dismiss, need: E("today", "families") },
-  schools: { run: schoolsList, need: V("schools") }, school: { run: school, need: V("schools") }, saveSchool: { run: saveSchool, need: E("schools") },
+  schools: { run: (b, s) => { A.syncGmailActivities().catch(() => {}); return schoolsList(b, s); }, need: V("schools") },
+  school: { run: (b, s) => { A.syncGmailActivities().catch(() => {}); return school(b, s); }, need: V("schools") },
+  activities: { run: (b, s) => A.activities(b, s, can), need: V("schools", "families", "pipeline") },
+  saveActivity: { run: (b, s) => A.saveActivity(b, s, can), need: E("schools", "families", "pipeline") },
+  deleteActivity: { run: (b, s) => A.deleteActivity(b, s, can), need: E("schools", "families", "pipeline") },
+  toggleTask: { run: (b, s) => A.toggleTask(b, s, can), need: E("schools", "families", "pipeline") },
+  myTasks: { run: (b, s) => A.myTasks(b, s, can), need: V("schools") }, saveSchool: { run: saveSchool, need: E("schools") },
   schoolFromEnquiry: { run: schoolFromEnquiry, need: E("schools") }, schoolFollow: { run: schoolFollow, need: E("schools") }, saveWorkshop: { run: saveWorkshop, need: E("schools", "talks") },
   driveCheck: { run: G.driveCheck, admin: true }, trashDupes: { run: G.trashDupes, admin: true },
   mkt: { run: mkt, need: V("create", "gallery", "calendar", "ideas", "talks"), filter: mktFilter }, mktSetPost: { run: mktSetPost, need: E("calendar") },

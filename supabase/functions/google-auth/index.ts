@@ -8,6 +8,7 @@ const SCOPES = [
   "openid", "email",
   "https://www.googleapis.com/auth/calendar.events",
   "https://www.googleapis.com/auth/calendar.freebusy",
+  "https://www.googleapis.com/auth/gmail.readonly",
   "https://www.googleapis.com/auth/drive",
 ];
 const redirectUri = () => Deno.env.get("SUPABASE_URL")!.replace(/\/$/, "") + "/functions/v1/google-auth";
