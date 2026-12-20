@@ -1673,7 +1673,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
       var aw = m.querySelector("#aw"), ad = m.querySelector("#ad"), ao = m.querySelector("#ao");
       api("saveActivity", { id: cur ? cur.id : "", ownerType: ownerType, key: key, type: type, subject: m.querySelector("#as").value, body: m.querySelector("#ab").value,
         outcome: ao ? ao.value : "", dueDate: ad ? ad.value : "", happenedAt: aw && aw.value ? new Date(aw.value).toISOString() : "" })
-        .then(function (r) { if (!r.ok) throw new Error(r.message); m.remove(); toast("Saved"); S.sch = null; done(r); })
+        .then(function (r) { if (!r.ok) throw new Error(r.message); m.remove(); toast("Saved"); S.sch = null; if (type === "task" && ad && ad.value && ownerType === "school" && location.hash === "#school/" + key) { schoolView(key); return; } done(r); })
         .catch(function (e) { b.disabled = false; toast(e.message); });
     };
   }
