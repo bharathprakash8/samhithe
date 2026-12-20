@@ -4,10 +4,21 @@
 import { getSetting, setSetting } from "../_shared/db.ts";
 import { calendar, drive, dq, GDOC, GFOLDER } from "../_shared/gapi.ts";
 
+const REFRESHING: Record<string, Promise<unknown>> = {};
+function bg(p: Promise<unknown>) { try { (globalThis as any).EdgeRuntime?.waitUntil?.(p); } catch (_) { /* fire and forget */ } }
+/** Google data cache, stale-while-revalidate: fresh copy → return it; stale copy → return it now and refresh in the background;
+ *  no copy (or force) → read Google and wait. Screens never wait on Google once a copy exists. */
 export async function cached<T>(key: string, maxAgeMs: number, fn: () => Promise<T>, d: T, force = false): Promise<T> {
   const c = await getSetting<any>(key, null);
-  if (!force && c && c.at && Date.now() - c.at < maxAgeMs) return c.v as T;
-  try { const v = await fn(); await setSetting(key, { at: Date.now(), v }); return v; }
+  const refresh = () => REFRESHING[key] || (REFRESHING[key] = (async () => {
+    try { const v = await fn(); await setSetting(key, { at: Date.now(), v }); return v; }
+    finally { delete REFRESHING[key]; }
+  })());
+  if (!force && c && c.at) {
+    if (Date.now() - c.at >= maxAgeMs) bg(refresh().catch((e) => console.warn("google refresh failed for " + key + ": " + (e as Error).message)));
+    return c.v as T;
+  }
+  try { return await refresh() as T; }
   catch (e) { console.warn("google read failed for " + key + ": " + (e as Error).message); return c ? c.v as T : d; }
 }
 
