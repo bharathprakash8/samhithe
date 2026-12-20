@@ -1,17 +1,17 @@
 # Samhithe health check
 
-**When:** Sun 20 Dec 2026, 10:22 AM IST  
+**When:** Sun 20 Dec 2026, 05:33 PM IST  
 **Trigger:** fix: admin session check
 
 | Check | Result |
 |---|---|
-| Booking engine (slots) | OK · 1194 ms |
-| Admin backend | OK · 1867 ms |
+| Booking engine (slots) | OK · 1068 ms |
+| Admin backend | OK · 1531 ms |
 | Admin rejects bad session | OK |
-| www.samhithe.in/ | OK 200 · 0.120107s |
-| www.samhithe.in/booking/ | OK 200 · 0.063712s |
-| www.samhithe.in/admin/ | OK 200 · 0.080144s |
-| www.samhithe.in/admin/sw.js | OK 200 · 0.096164s |
+| www.samhithe.in/ | OK 200 · 0.281733s |
+| www.samhithe.in/booking/ | OK 200 · 0.071324s |
+| www.samhithe.in/admin/ | OK 200 · 0.085911s |
+| www.samhithe.in/admin/sw.js | OK 200 · 0.063663s |
 
 ## Bookable days (next 31 days) – session 60 min, ₹1000
 
