@@ -81,6 +81,7 @@ async function saveAvailability(b: any, s: any) {
   const sets = b.settings || {};
   const settings = (cur.settings || []).map((x: any) => { const v = Number(sets[x.label]), lim = limits[x.label]; return lim && isFinite(v) && v >= lim[0] && v <= lim[1] ? { ...x, value: Math.round(v) } : x; });
   await setSetting("availability", { weekly, timeOff: off, settings });
+  await db.from("app_settings").delete().eq("key", "cache:slots");   // booking page shows the new hours right away
   await audit(s.u, "save-availability", weekly.length + " weekly blocks, " + off.length + " time-off rows");
   return availability();
 }

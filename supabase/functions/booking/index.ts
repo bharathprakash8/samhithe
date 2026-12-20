@@ -36,7 +36,7 @@ const SETTINGS_ROWS: [string, keyof Cfg][] = [
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
-const json = (o: unknown) => new Response(JSON.stringify(o), { headers: { ...CORS, "Content-Type": "application/json" } });
+const json = (o: unknown) => new Response(JSON.stringify(o), { headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
 /* ───────── India time helpers (IST = UTC+5:30, no daylight saving) ───────── */
 const IST = 330 * 60000;
@@ -132,13 +132,38 @@ async function readBusy(from: Date, to: Date, cfg: Cfg): Promise<Busy[]> {
 }
 const overlaps = (s: number, e: number, busy: Busy[]) => busy.some((b) => s < b.e && e > b.s);
 
-/* ───────── slots (kept for a minute in this instance; cleared when a session is booked) ───────── */
-let SLOTS: { at: number; v: any } | null = null;
+/* ───────── slots: served from a shared cache (app_settings "cache:slots") so parents get them instantly.
+   Fresh for 60 s; after that the stale copy is returned at once and refreshed in the background.
+   Cleared when a session is booked and when availability is saved in the admin. ───────── */
+const SLOT_KEY = "cache:slots", SLOT_FRESH_MS = 60000;
+let SLOTS: { at: number; v: any } | null = null;          // per-instance copy, avoids a DB read on hot instances
+let REFRESHING: Promise<any> | null = null;
+async function refreshSlots() {
+  if (!REFRESHING) REFRESHING = (async () => {
+    try {
+      const v = await getSlots(), at = Date.now();
+      SLOTS = { at, v };
+      await db.from("app_settings").upsert({ key: SLOT_KEY, value: { at, payload: v }, updated_at: new Date().toISOString() });
+      return v;
+    } finally { REFRESHING = null; }
+  })();
+  return REFRESHING;
+}
+async function clearSlotCache() {
+  SLOTS = null;
+  try { await db.from("app_settings").delete().eq("key", SLOT_KEY); } catch (_) { /* next read recomputes */ }
+}
+/** Slot list for the page: instant from cache, stale-while-revalidate. */
 async function cachedSlots() {
-  if (SLOTS && Date.now() - SLOTS.at < 60000) return SLOTS.v;
-  const v = await getSlots();
-  SLOTS = { at: Date.now(), v };
-  return v;
+  if (SLOTS && Date.now() - SLOTS.at < SLOT_FRESH_MS) return SLOTS.v;
+  const row = await setting<any>(SLOT_KEY, null);
+  if (row && row.payload && row.at) {
+    if (!SLOTS || row.at > SLOTS.at) SLOTS = { at: Number(row.at), v: row.payload };
+    if (Date.now() - Number(row.at) >= SLOT_FRESH_MS) later(refreshSlots());
+    return row.payload;
+  }
+  if (SLOTS) { later(refreshSlots()); return SLOTS.v; }
+  return await refreshSlots();
 }
 async function getSlots() {
   const { cfg, weekly, off } = await loadAvailability();
@@ -226,8 +251,7 @@ async function book(b: any) {
   const start = new Date(f.start), end = new Date(start.getTime() + cfg.SESSION_MINUTES * 60000);
   const taken = { ok: false, code: "SLOT_TAKEN", message: "Sorry, that time was just booked. Please choose another slot." };
   // 1. still offered and free right now (fresh calendar + database read, not the cached list)
-  SLOTS = null;
-  const fresh = await cachedSlots();
+  const fresh = await getSlots();
   if (!fresh.days.some((d: any) => d.slots.some((s: any) => s.start === start.toISOString()))) return taken;
 
   // 2. hold the slot in the database, then make sure no other booking for an overlapping time got in first
@@ -273,7 +297,8 @@ async function book(b: any) {
     await db.from("bookings").delete().eq("id", id);
     throw e;
   }
-  SLOTS = null;
+  await clearSlotCache();
+  later(refreshSlots());
 
   // 5. the parent is confirmed now; intake row and emails are finished in the background
   later(finishBooking({ id, f, start, when, meet, file, intake, who, cfg }));

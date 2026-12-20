@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="preconnect" href="https://phmbipzohczgvhsyfdth.supabase.co" crossorigin />
+<script>/* start loading times at once, before styles and fonts */window.__slots=fetch("https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking?action=slots",{cache:"no-store"}).then(function(r){return r.json()}).catch(function(){return null});</script>
 <title>Book a Session | Samhithe – Child and Family Wellness</title>
 <meta name="description" content="Book a 60-minute online parent consultation with child psychologist Nidhi Rao. Choose a time, pay ₹1,000 by UPI, and get your Google Meet link by email." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="preconnect" href="https://script.google.com" crossorigin />
-<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="../blog/blog.css" />
 <style>
@@ -156,6 +156,37 @@
   .qr{max-width:230px;margin:0 auto;width:100%}
   .date{width:70px}
 }
+
+/* progress, earliest slot, mobile bar, skeleton, done */
+.steps{list-style:none;display:flex;gap:6px;margin:0 0 18px;padding:0;counter-reset:s;overflow-x:auto}
+.steps li{flex:1;min-width:max-content;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--ink-2);padding:9px 12px;border-radius:999px;background:var(--paper-2);border:1px solid var(--line)}
+.steps li span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid var(--line);font-size:12px}
+.steps li.now{color:var(--ink);border-color:var(--clay);background:#fff}
+.steps li.now span{background:var(--clay);border-color:var(--clay);color:#fff}
+.steps li.ok{color:var(--leaf)}
+.steps li.ok span{background:var(--leaf);border-color:var(--leaf);color:#fff;font-size:0}
+.steps li.ok span::before{content:"✓";font-size:12px}
+.next-av{display:flex;align-items:center;gap:8px;width:100%;border:1.5px dashed var(--clay);background:var(--clay-soft);color:var(--clay-d);border-radius:14px;padding:12px 14px;font:inherit;font-weight:600;font-size:15px;margin-bottom:12px;text-align:left;cursor:pointer}
+.next-av:hover{background:#fff}
+.ist{font-size:13.5px;color:var(--ink-2);margin-top:12px}
+.time{min-height:48px;font-size:16px}
+.date{min-height:96px}
+.skel-row{display:flex;gap:10px;margin-bottom:14px}
+.skel-row i{flex:none;width:78px;height:96px;border-radius:16px;background:linear-gradient(90deg,var(--paper-2),var(--paper-3),var(--paper-2));background-size:200% 100%;animation:sh 1.3s infinite}
+.skel-row.t i{width:112px;height:48px;border-radius:12px}
+.mbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;gap:12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);border-top:1px solid var(--line);box-shadow:0 -8px 24px -18px rgba(43,38,34,.45)}
+.mb-txt{flex:1;min-width:0}
+.mb-txt small{display:block;font-size:13px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb-txt b{font-size:15px}
+.mbar .btn{padding:13px 20px;font-size:15px;white-space:nowrap}
+@media(min-width:961px){.mbar{display:none !important}}
+@media(max-width:960px){body.has-mbar .help{padding-bottom:96px}}
+.next-steps{text-align:left;max-width:540px;margin:24px auto 10px;padding-left:22px;color:var(--ink-2);display:grid;gap:8px;font-size:15.5px}
+.next-steps b{color:var(--ink)}
+.small-help{font-size:14.5px}
+.small-help a{color:var(--clay);font-weight:600}
+.time:focus-visible,.date:focus-visible,.who-opt:focus-visible,.next-av:focus-visible,.btn:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important;scroll-behavior:auto !important}}
 </style>
 </head>
 <body>
@@ -194,6 +225,13 @@
     <p class="lead">A calm, focused hour online to understand what's happening with your child, and leave with a few practical next steps.</p>
     <div class="facts"><span>60 minutes</span><span>Online · Google Meet</span><span>₹1,000 by UPI</span></div>
   </section>
+
+  <ol class="steps" id="steps" aria-label="Booking progress" hidden>
+    <li data-s="details"><span>1</span>Your details</li>
+    <li data-s="slot"><span>2</span>Pick a time</li>
+    <li data-s="intake" hidden><span>3</span>About your child</li>
+    <li data-s="shot"><span>3</span>Pay &amp; confirm</li>
+  </ol>
 
   <!-- Booking flow -->
   <div class="layout" id="flow">
@@ -251,11 +289,13 @@
       <!-- Step 1 -->
       <section class="card locked" id="s1">
         <div class="step-h"><span class="n">1</span><h2>Choose a date and time</h2></div>
-        <div id="slotsLoading"><div class="skel"></div></div>
+        <div id="slotsLoading" aria-label="Loading available times"><div class="skel-row"><i></i><i></i><i></i><i></i><i></i></div><div class="skel-row t"><i></i><i></i><i></i></div></div>
         <div id="slotsArea" hidden>
+          <button type="button" class="next-av" id="nextAv" hidden></button>
           <div class="dates" id="dates" role="group" aria-label="Available dates"></div>
           <p class="day-label" id="dayLabel"></p>
           <div class="times" id="times" role="group" aria-label="Available times"></div>
+          <p class="ist">All times are India time (IST). Sessions are 60 minutes on Google Meet.</p>
         </div>
         <div class="err" id="slotsErr" hidden></div>
       </section>
@@ -322,13 +362,24 @@
     </aside>
   </div>
 
+  <div class="mbar" id="mbar" hidden>
+    <div class="mb-txt"><small id="mbWhen">Choose a time</small><b>₹<span class="js-amt">1,000</span> · 60 min</b></div>
+    <button type="button" class="btn btn-clay" id="mbBtn">Continue</button>
+  </div>
+
   <!-- Sending / done / unavailable -->
-  <section class="card state" id="sending" hidden><div class="spinner"></div><h2>Booking your session…</h2><p>Uploading your screenshot and reserving your slot. This takes a few seconds.</p></section>
+  <section class="card state" id="sending" hidden><div class="spinner"></div><h2>Booking your session…</h2><p id="sendingText">Reserving your slot and uploading your screenshot. This usually takes a few seconds; please keep this page open.</p></section>
   <section class="card state" id="done" hidden>
     <div class="big-tick"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
     <h2 id="doneTitle">You're booked!</h2>
     <p id="doneText"></p>
-    <div class="row"><a class="btn btn-clay" id="doneMeet" href="#" target="_blank" rel="noopener" hidden>Open Google Meet link</a><a class="btn btn-line" href="../">Back to Samhithe</a></div>
+    <div class="row"><a class="btn btn-clay" id="doneMeet" href="#" target="_blank" rel="noopener" hidden>Open Google Meet link</a><a class="btn btn-line" id="doneCal" href="#" target="_blank" rel="noopener" hidden>Add to Google Calendar</a></div>
+    <ol class="next-steps">
+      <li><b>Check your email.</b> Your confirmation and calendar invite with the Meet link are on their way (look in Promotions or Spam if you don't see them).</li>
+      <li><b>Nidhi verifies your payment</b> and reaches out if anything is missing.</li>
+      <li><b>At your session time,</b> join from a quiet place on a phone or laptop. Your child doesn't need to join this first consultation.</li>
+    </ol>
+    <p class="small-help">Need to change the time? <a href="https://wa.me/919513876919?text=Hi%20Nidhi%2C%20I%27d%20like%20to%20change%20my%20session%20time." target="_blank" rel="noopener">WhatsApp Nidhi</a> · <a href="../">Back to Samhithe</a></p>
   </section>
   <section class="card state" id="unavailable" hidden>
     <h2>Online booking is taking a break</h2>
@@ -347,10 +398,10 @@
 
 <script>
 /* ── Settings ───────────────────────────────────────────────────────────────
-   BOOKING_API: the booking Apps Script web-app URL (ends in /exec). See apps-script/booking/SETUP.md.
+   BOOKING_API: the Samhithe booking service (Supabase Edge Function "booking").
    QR_IMAGE:    your UPI QR code image, saved next to this page (booking/upi-qr.png).
-                If that file is missing, a QR is generated from the UPI ID set in the Apps Script. */
-var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_Z9pp0Zy5-k7r59Glr8W9PoYSTGnGGId2N3mtlUqFlnoMc2/exec";
+                If that file is missing, a QR is generated from the UPI ID set in the admin. */
+var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking";
 var QR_IMAGE = "upi-qr.png";
 
 (function () {
@@ -371,7 +422,10 @@ var QR_IMAGE = "upi-qr.png";
     return [String(i + 1), (i + 1) + (i === 0 ? " year" : " years")];
   })).forEach(function (a) { var o = document.createElement("option"); o.value = a[0]; o.textContent = a[1]; ageSel.appendChild(o); });
 
-  function show(id) { ["flow", "sending", "done", "unavailable"].forEach(function (k) { $(k).hidden = k !== id; }); }
+  function show(id) {
+    ["flow", "sending", "done", "unavailable"].forEach(function (k) { $(k).hidden = k !== id; });
+    if (id !== "flow") { $("steps").hidden = true; $("mbar").hidden = true; document.body.classList.remove("has-mbar"); }
+  }
   function unavailable() { show("unavailable"); }
 
   /* ── Intake questions (first-time parents) – mirrors Nidhi's "Child & Family Information Form" ── */
@@ -570,7 +624,8 @@ var QR_IMAGE = "upi-qr.png";
       var c = cachedSlots();
       if (c) useSlots(c, keepDate); else { $("slotsLoading").hidden = false; $("slotsArea").hidden = true; }
     }
-    return fetch(BOOKING_API + "?action=slots", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
+    var early = window.__slots; window.__slots = null;
+    return (early || fetch(BOOKING_API + "?action=slots", { cache: "no-store" }).then(function (r) { return r.json(); })).then(function (d) {
       if (!d || !d.ok) throw new Error((d && d.message) || "Could not load times");
       try { localStorage.setItem(SLOTS_KEY, JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
       useSlots(d, keepDate || S.date);
@@ -595,6 +650,16 @@ var QR_IMAGE = "upi-qr.png";
       if (!first && d.slots.length) first = d.date;
     });
     $("slotsLoading").hidden = true; $("slotsArea").hidden = false;
+    var nb = $("nextAv");
+    if (first) {
+      var fd = S.data.days.filter(function (d) { return d.date === first; })[0], fs = fd.slots[0];
+      nb.hidden = false; nb.innerHTML = "<span aria-hidden=\"true\">⚡</span> Earliest available: <b>" + fd.long + ", " + fs.label + "</b>";
+      nb.onclick = function () {
+        pickDate(fd.date);
+        var b = [].filter.call($("times").children, function (x) { return x.textContent === fs.label; })[0];
+        if (b) b.click();
+      };
+    } else nb.hidden = true;
     if (!first) {
       $("dayLabel").textContent = "";
       $("times").innerHTML = '<p class="empty">No open times in the next few weeks. Please WhatsApp Nidhi and she\'ll find a slot for you.</p>';
@@ -688,11 +753,11 @@ var QR_IMAGE = "upi-qr.png";
       if (!isImg || /heic|heif/i.test(file.type)) return done(reader.result, file.type, file.name);
       var im = new Image();
       im.onload = function () {           // shrink big phone screenshots so the upload is quick
-        var sc = Math.min(1, 1800 / Math.max(im.width, im.height));
+        var sc = Math.min(1, 1600 / Math.max(im.width, im.height));
         if (sc === 1 && file.size < 1.5 * 1048576) return done(reader.result, file.type, file.name);
         var c = document.createElement("canvas"); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
         c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-        done(c.toDataURL("image/jpeg", 0.85), "image/jpeg", file.name.replace(/\.\w+$/, "") + ".jpg");
+        done(c.toDataURL("image/jpeg", 0.8), "image/jpeg", file.name.replace(/\.\w+$/, "") + ".jpg");
       };
       im.onerror = function () { done(reader.result, file.type, file.name); };
       im.src = reader.result;
@@ -718,7 +783,35 @@ var QR_IMAGE = "upi-qr.png";
     $("sumChild").textContent = cn ? cn + (ca ? " (" + (isNaN(ca) ? ca : ca + (ca === "1" ? " yr" : " yrs")) + ")" : "") : "—";
     [].forEach.call($("checklist").children, function (li) { li.classList.toggle("done", st[li.dataset.k]); });
     $("submit").disabled = !(st.slot && st.details && st.shot && st.intake) || S.sending;
+    progress(st);
   }
+  var STEP_SECTION = { details: "s2", slot: "s1", intake: "sIntake", shot: "s3" };
+  var STEP_NEXT = { details: "Your details", slot: "Pick a time", intake: "About your child", shot: "Pay & upload" };
+  function progress(st) {
+    var parent = S.who === "parent" && !$("flow").hidden, order = ["details", "slot"].concat(S.mode === "new" ? ["intake"] : []).concat(["shot"]);
+    var steps = $("steps"); steps.hidden = !parent;
+    var now = null;
+    order.forEach(function (k) { if (!now && !st[k]) now = k; });
+    [].forEach.call(steps.children, function (li) {
+      var k = li.dataset.s, i = order.indexOf(k);
+      li.hidden = i < 0; if (i < 0) return;
+      li.querySelector("span").textContent = i + 1;
+      li.classList.toggle("ok", !!st[k]); li.classList.toggle("now", k === now);
+      if (k === now) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    });
+    var bar = $("mbar"); bar.hidden = !parent; document.body.classList.toggle("has-mbar", parent);
+    $("mbWhen").textContent = S.slot ? S.slot.long + ", " + S.slot.label + " (IST)" : "Choose a time";
+    var btn = $("mbBtn");
+    btn.textContent = now ? "Next: " + STEP_NEXT[now] : (S.sending ? "Booking…" : "Confirm booking");
+    btn.disabled = S.sending; btn.dataset.next = now || "";
+  }
+  $("mbBtn").onclick = function () {
+    var k = this.dataset.next;
+    if (!k) { if ($("form").requestSubmit) $("form").requestSubmit(); else $("submit").click(); return; }
+    var sec = $(STEP_SECTION[k]); if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+    var f = sec && sec.querySelector("input:not([type=hidden]):not([tabindex='-1']),select,textarea,button.date:not(:disabled)");
+    if (f && k !== "slot") setTimeout(function () { try { f.focus({ preventScroll: true }); } catch (e) {} }, 350);
+  };
   function fail(msg) { $("submitErr").textContent = msg; $("submitErr").hidden = false; }
 
   /* ── Submit: the calendar is booked only here, after the screenshot is attached ── */
@@ -731,6 +824,7 @@ var QR_IMAGE = "upi-qr.png";
     if (S.mode === "new" && !intakeOk()) return fail("Please answer the required questions (marked *) about your child.");
     if (!S.shot) return fail("Please upload the screenshot of your payment.");
     S.sending = true; $("submitErr").hidden = true; show("sending");
+    var slowT = setTimeout(function () { $("sendingText").textContent = "Still working, nearly there. Please keep this page open."; }, 7000);
     window.scrollTo({ top: $("head").offsetTop, behavior: "smooth" });
     var payload = {
       action: "book", start: S.slot.start,
@@ -740,20 +834,29 @@ var QR_IMAGE = "upi-qr.png";
       who: S.mode === "new" ? "new" : "returning", intake: S.mode === "new" ? collectIntake() : null
     };
     post(payload).then(function (r) {
-      S.sending = false;
+      S.sending = false; clearTimeout(slowT);
       if (r && r.ok) {
         $("doneText").innerHTML = "Your session is booked for <b>" + esc(r.when) + "</b> (India time). Your Google Meet link and calendar invite are on their way to <b>" +
           esc(r.email || payload.email) + "</b>. Nidhi will verify your payment and see you then.";
         if (r.meetLink) { $("doneMeet").href = r.meetLink; $("doneMeet").hidden = false; }
+        var st0 = new Date(S.slot.start), en0 = new Date(st0.getTime() + ((S.data && S.data.minutes) || 60) * 60000);
+        var gd = function (d) { return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); };
+        $("doneCal").href = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("Parent consultation with Nidhi (Samhithe)") +
+          "&dates=" + gd(st0) + "/" + gd(en0) + "&details=" + encodeURIComponent((r.meetLink ? "Google Meet: " + r.meetLink + "\n" : "") + "Booked at samhithe.in") +
+          (r.meetLink ? "&location=" + encodeURIComponent(r.meetLink) : "");
+        $("doneCal").hidden = false;
         try { localStorage.removeItem(SLOTS_KEY); } catch (e) {}
         show("done"); return;
       }
       show("flow"); fail((r && r.message) || "Something went wrong. Please try again.");
-      if (r && r.code === "SLOT_TAKEN") { S.slot = null; loadSlots(S.date); $("s1").scrollIntoView({ behavior: "smooth" }); }
+      if (r && r.code === "SLOT_TAKEN") {
+        S.slot = null; loadSlots(S.date); $("s1").scrollIntoView({ behavior: "smooth" });
+        $("slotsErr").textContent = "Someone just booked that time. Please pick another one below. Everything else you entered is kept."; $("slotsErr").hidden = false;
+      }
       if (r && r.code === "NEED_INTAKE") { S.mode = "new"; applyMode(); setTimeout(function () { $("sIntake").scrollIntoView({ behavior: "smooth" }); }, 150); }
       update();
     }).catch(function () {
-      S.sending = false; show("flow");
+      S.sending = false; clearTimeout(slowT); show("flow");
       fail("We couldn't reach the booking system. Please check your connection and try again. Your slot is not booked yet.");
       update();
     });
