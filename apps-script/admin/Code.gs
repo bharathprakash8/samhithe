@@ -69,7 +69,12 @@ function doPost(e) {
     var api = API[a];
     if (!api) return out_({ ok: false, message: 'Unknown request.' });
     if (api.admin && s.role !== 'admin') return out_({ ok: false, message: "You don't have access to this." });
-    return out_(api.run(b, s));
+    s.perms = s.role === 'admin' ? null : rolePerms_(s.role);
+    if (api.need && !api.need.some(function (n) { return can_(s, n[0], n[1]); }))
+      return out_({ ok: false, message: (api.need[0][1] === 'edit' && api.need.some(function (n) { return can_(s, n[0], 'view'); })) ? "You can view this, but your role can't change it." : "You don't have access to this." });
+    var res = api.run(b, s);
+    if (api.filter) res = api.filter(res, s);
+    return out_(res);
   } catch (err) {
     console.error(err && err.stack ? err.stack : err);
     return out_({ ok: false, message: 'Something went wrong. Please try again.' });
@@ -77,60 +82,63 @@ function doPost(e) {
 }
 
 var API = {
-  me:            { run: function (b, s) { return { ok: true, user: s }; } },
+  me:            { run: function (b, s) { return { ok: true, user: Object.assign({}, s, { perms: s.perms }) }; } },
   logout:        { run: function (b, s) { endSession_(b.token); audit_(s.u, 'logout', ''); return { ok: true }; } },
-  data:          { run: data_ },
-  screenshot:    { run: screenshot_ },
-  setStatus:     { run: setStatus_ },
-  sendEmail:     { run: sendEmail_ },
-  family:        { run: family_ },
-  addNote:       { run: addNote_ },
+  data: { run: data_, need: PRACTICE_VIEW.concat([['enquiries', 'view']]), filter: dataFilter_ },
+  screenshot: { run: screenshot_, need: [['bookings', 'view']] },
+  setStatus: { run: setStatus_, need: [['bookings', 'edit']] },
+  sendEmail: { run: sendEmail_, need: [['bookings', 'edit']] },
+  family: { run: family_, need: [['families', 'view'], ['pipeline', 'view'], ['today', 'view']] },
+  addNote: { run: addNote_, need: [['families', 'edit'], ['pipeline', 'edit']] },
   transcripts:   { run: transcripts_, admin: true },
   transcript:    { run: transcript_, admin: true },
   linkTranscript:{ run: linkTranscript_, admin: true },
   searchTranscripts: { run: searchTranscripts_, admin: true },
   changePassword:{ run: changePassword_ },
-  availability:  { run: availability_ },
-  saveAvailability: { run: saveAvailability_ },
-  reschedule:    { run: reschedule_ },
-  cancel:        { run: cancel_ },
-  setEnquiry:    { run: setEnquiry_ },
+  availability: { run: availability_, need: [['availability', 'view'], ['bookings', 'view']] },
+  saveAvailability: { run: saveAvailability_, need: [['availability', 'edit']] },
+  reschedule: { run: reschedule_, need: [['bookings', 'edit']] },
+  cancel: { run: cancel_, need: [['bookings', 'edit']] },
+  setEnquiry: { run: setEnquiry_, need: [['enquiries', 'edit']] },
   saveTemplates: { run: saveTemplates_, admin: true },
   users:         { run: usersList_, admin: true },
   saveUser:      { run: saveUser_, admin: true },
+  roles:         { run: rolesList_, admin: true },
+  saveRole:      { run: saveRole_, admin: true },
+  deleteRole:    { run: deleteRole_, admin: true },
   sendLink:      { run: function (b, s) { var r = forgot_({ username: b.username }, true); audit_(s.u, 'send-password-link', b.username); return r; }, admin: true },
   // CRM
-  crm:           { run: crm_ },
+  crm: { run: crm_, need: [['families', 'view'], ['pipeline', 'view'], ['today', 'view']] },
   sync:          { run: sync_, admin: true },
-  saveClient:    { run: saveClient_ },
-  newClient:     { run: newClient_ },
+  saveClient: { run: saveClient_, need: [['families', 'edit'], ['pipeline', 'edit']] },
+  newClient: { run: newClient_, need: [['families', 'edit']] },
   upload:        { run: upload_, admin: true },
   createDoc:     { run: createDoc_, admin: true },
   prep:          { run: prep_, admin: true },
-  search:        { run: search_ },
+  search: { run: search_, need: [['search', 'view']] },
   inbox:         { run: inbox_, admin: true },
   fileItem:      { run: fileItem_, admin: true },
-  dismiss:       { run: dismiss_ },
-  schools:       { run: schools_ },
-  school:        { run: school_ },
-  saveSchool:    { run: saveSchool_ },
-  schoolFromEnquiry: { run: schoolFromEnquiry_ },
-  schoolFollow:  { run: schoolFollow_ },
-  saveWorkshop:  { run: saveWorkshop_ },
+  dismiss: { run: dismiss_, need: [['today', 'edit'], ['families', 'edit']] },
+  schools: { run: schools_, need: [['schools', 'view']] },
+  school: { run: school_, need: [['schools', 'view']] },
+  saveSchool: { run: saveSchool_, need: [['schools', 'edit']] },
+  schoolFromEnquiry: { run: schoolFromEnquiry_, need: [['schools', 'edit']] },
+  schoolFollow: { run: schoolFollow_, need: [['schools', 'edit']] },
+  saveWorkshop: { run: saveWorkshop_, need: [['schools', 'edit'], ['talks', 'edit']] },
   driveCheck:    { run: driveCheck_, admin: true },
   trashDupes:    { run: trashDupes_, admin: true },
   // Marketing (v8) – admin only
-  mkt:           { run: mkt_, admin: true },
-  mktSetPost:    { run: mktSetPost_, admin: true },
-  mktSaveSeed:   { run: mktSaveSeed_, admin: true },
-  mktSaveSignup: { run: mktSaveSignup_, admin: true },
-  mktDeleteSignup: { run: mktDeleteSignup_, admin: true },
-  mktThumbs:     { run: mktThumbs_, admin: true },
-  studioStatus:  { run: studioStatus_, admin: true },
+  mkt: { run: mkt_, need: [['create', 'view'], ['gallery', 'view'], ['calendar', 'view'], ['ideas', 'view'], ['talks', 'view']], filter: mktFilter_ },
+  mktSetPost: { run: mktSetPost_, need: [['calendar', 'edit']] },
+  mktSaveSeed: { run: mktSaveSeed_, need: [['ideas', 'edit'], ['create', 'edit']] },
+  mktSaveSignup: { run: mktSaveSignup_, need: [['talks', 'edit']] },
+  mktDeleteSignup: { run: mktDeleteSignup_, need: [['talks', 'edit']] },
+  mktThumbs: { run: mktThumbs_, need: [['gallery', 'view']] },
+  studioStatus: { run: studioStatus_, need: [['create', 'view']] },
   studioSetKey:  { run: studioSetKey_, admin: true },
-  studioWrite:   { run: studioWrite_, admin: true },
-  studioSave:    { run: studioSave_, admin: true },
-  studioAddPost: { run: studioAddPost_, admin: true }
+  studioWrite: { run: studioWrite_, need: [['create', 'edit']] },
+  studioSave: { run: studioSave_, need: [['create', 'edit']] },
+  studioAddPost: { run: studioAddPost_, need: [['create', 'edit'], ['calendar', 'edit']] }
 };
 
 /* ───────────────────────── Auth ───────────────────────── */
@@ -162,7 +170,8 @@ function login_(b) {
   audit_(u.username, 'login', b.remember ? 'remembered device' : '');
   var d = null;
   try { d = data_({}, s); } catch (x) { console.warn('login data: ' + x); }    // dashboard data in the same round trip
-  return { ok: true, token: token, user: s, data: d };
+  if (d) d = dataFilter_(d, Object.assign({ perms: s.role === 'admin' ? null : rolePerms_(s.role) }, s));
+  return { ok: true, token: token, user: Object.assign({}, s, { perms: s.role === 'admin' ? null : rolePerms_(s.role) }), data: d };
 }
 
 /** Returns the session for a token (and keeps it alive), or null. */
@@ -290,6 +299,95 @@ function sha_(s) {
     return ('0' + (x & 255).toString(16)).slice(-2); }).join('');
 }
 
+/* ───────────────────────── Roles & permissions ─────────────────────────
+ * Admin is built in and can do everything. Every other role is a row in the "Roles" tab: a name and, for each module
+ * (screen), 'none', 'view' or 'edit'. The server checks every request against the user's role, so hiding a screen in the
+ * app is not the only protection. Transcripts, To file, templates, users and Drive check stay admin-only. */
+var MODULES = [
+  { key: 'today', app: 'Practice', label: 'Today' }, { key: 'families', app: 'Practice', label: 'Clients' },
+  { key: 'pipeline', app: 'Practice', label: 'Client pipeline' }, { key: 'bookings', app: 'Practice', label: 'Bookings' },
+  { key: 'availability', app: 'Practice', label: 'Availability' }, { key: 'search', app: 'Practice', label: 'Search clients' },
+  { key: 'schools', app: 'Sales', label: 'Schools pipeline & follow-ups' }, { key: 'talks', app: 'Sales', label: 'Talks & sign-ups' },
+  { key: 'enquiries', app: 'Sales', label: 'School enquiries' },
+  { key: 'create', app: 'Marketing', label: 'Create posts & Reels' }, { key: 'gallery', app: 'Marketing', label: 'Ready to post' },
+  { key: 'calendar', app: 'Marketing', label: 'Calendar' }, { key: 'ideas', app: 'Marketing', label: 'Ideas' }
+];
+var PRACTICE_VIEW = ['today', 'families', 'pipeline', 'bookings', 'availability', 'search'].map(function (k) { return [k, 'view']; });
+var ROLE_HEADERS = ['Role', 'Permissions', 'Updated', 'By'];
+var ROLE_SEED = [
+  ['Assistant', { today: 'edit', families: 'edit', pipeline: 'edit', bookings: 'edit', availability: 'edit', search: 'view', schools: 'edit', enquiries: 'edit' }],
+  ['Sales manager', { schools: 'edit', talks: 'edit', enquiries: 'edit', gallery: 'view', calendar: 'view' }],
+  ['Intern', { create: 'edit', gallery: 'edit', calendar: 'edit', ideas: 'edit' }]
+];
+function roleKey_(v) { var k = String(v || '').trim().toLowerCase().replace(/\s+/g, ' '); return k || 'assistant'; }
+function roles_() {
+  var sh = tab_('Roles', ROLE_HEADERS);
+  if (sh.getLastRow() < 2) ROLE_SEED.forEach(function (r) { sh.appendRow([r[0], JSON.stringify(r[1]), new Date(), 'setup']); });
+  return sh.getRange(2, 1, sh.getLastRow() - 1, ROLE_HEADERS.length).getValues().filter(function (r) { return String(r[0]).trim(); }).map(function (r, i) {
+    var p = {}; try { p = JSON.parse(r[1] || '{}'); } catch (x) {}
+    var perms = {}; MODULES.forEach(function (m) { perms[m.key] = ['view', 'edit'].indexOf(p[m.key]) >= 0 ? p[m.key] : 'none'; });
+    return { row: i + 2, key: roleKey_(r[0]), name: String(r[0]).trim(), perms: perms };
+  });
+}
+function rolePerms_(role) {
+  var c = CacheService.getScriptCache(), hit = c.get('roles_v1'), list;
+  if (hit) list = JSON.parse(hit); else { list = roles_(); try { c.put('roles_v1', JSON.stringify(list), 120); } catch (x) {} }
+  var r = list.filter(function (x) { return x.key === role; })[0];
+  return r ? r.perms : {};
+}
+function can_(s, mod, level) {
+  if (s.role === 'admin') return true;
+  var p = (s.perms || rolePerms_(s.role))[mod] || 'none';
+  return level === 'view' ? (p === 'view' || p === 'edit') : p === 'edit';
+}
+function rolesList_() { return { ok: true, roles: roles_(), modules: MODULES, users: usersList_().users }; }
+function saveRole_(b, s) {
+  var name = String(b.name || '').trim().replace(/\s+/g, ' ').slice(0, 40), key = roleKey_(name);
+  if (!name || key === 'admin') return { ok: false, message: 'Pick a role name (not "Admin").' };
+  var perms = {}; MODULES.forEach(function (m) { var v = (b.perms || {})[m.key]; perms[m.key] = ['view', 'edit'].indexOf(v) >= 0 ? v : 'none'; });
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var all = roles_(), was = b.was ? roleKey_(b.was) : '', cur = all.filter(function (r) { return r.key === (was || key); })[0];
+    if (!was && cur) return { ok: false, message: 'A role with that name already exists.' };
+    if (was && key !== was && all.some(function (r) { return r.key === key; })) return { ok: false, message: 'A role with that name already exists.' };
+    var sh = tab_('Roles', ROLE_HEADERS), row = [name, JSON.stringify(perms), new Date(), s.u];
+    if (cur) sh.getRange(cur.row, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+    if (was && key !== was) users_().forEach(function (u) { if (u.role === was) setUser_(u, { 'Role': name }); });   // renamed: keep its people
+  } finally { lock.releaseLock(); }
+  CacheService.getScriptCache().removeAll(['roles_v1']);
+  audit_(s.u, 'save-role', name + ': ' + JSON.stringify(perms));
+  return rolesList_();
+}
+function deleteRole_(b, s) {
+  var key = roleKey_(b.name), r = roles_().filter(function (x) { return x.key === key; })[0];
+  if (!r) return { ok: false, message: 'Role not found.' };
+  var n = users_().filter(function (u) { return u.role === key; }).length;
+  if (n) return { ok: false, message: 'Move the ' + n + ' user' + (n > 1 ? 's' : '') + ' with this role to another role first.' };
+  tab_('Roles', ROLE_HEADERS).deleteRow(r.row);
+  CacheService.getScriptCache().removeAll(['roles_v1']);
+  audit_(s.u, 'delete-role', r.name);
+  return rolesList_();
+}
+/* Strip what a role may not see from the combined payloads. */
+function dataFilter_(o, s) {
+  if (!o || !o.ok || s.role === 'admin') return o;
+  var practice = PRACTICE_VIEW.some(function (n) { return can_(s, n[0], 'view'); });
+  var r = Object.assign({}, o, { user: Object.assign({}, s) });
+  if (!practice) { r.bookings = []; r.families = []; r.events = []; r.templates = []; }
+  if (!can_(s, 'enquiries', 'view')) r.enquiries = [];
+  return r;
+}
+function mktFilter_(o, s) {
+  if (!o || !o.ok || s.role === 'admin') return o;
+  var r = Object.assign({}, o);
+  if (!can_(s, 'calendar', 'view') && !can_(s, 'create', 'view')) r.calendar = [];
+  if (!can_(s, 'gallery', 'view')) r.library = null;
+  if (!can_(s, 'ideas', 'view') && !can_(s, 'create', 'view')) r.seeds = [];
+  if (!can_(s, 'talks', 'view')) { r.signups = []; r.talks = []; }
+  if (!can_(s, 'schools', 'view') && !can_(s, 'talks', 'view')) r.schools = [];
+  return r;
+}
+
 /* ───────────────────────── Users ───────────────────────── */
 
 function users_() {
@@ -301,7 +399,7 @@ function users_() {
   return sh.getRange(2, 1, n, USER_HEADERS.length).getValues().map(function (r, i) {
     return {
       row: i + 2, username: String(r[0]).trim().toLowerCase(), name: String(r[1]), email: String(r[2]).trim(),
-      role: String(r[3]).trim().toLowerCase() === 'admin' ? 'admin' : 'assistant',
+      role: roleKey_(r[3]),
       active: r[4] === true || String(r[4]).toUpperCase() === 'TRUE', salt: String(r[5]), hash: String(r[6]),
       failed: Number(r[7]) || 0, lockedUntil: r[8] instanceof Date ? r[8].getTime() : 0, lastLogin: iso_(r[9])
     };
@@ -829,14 +927,15 @@ function saveTemplates_(b, s) {
 }
 
 function usersList_() {
-  return { ok: true, users: users_().map(function (u) {
+  return { ok: true, roles: roles_(), modules: MODULES, users: users_().map(function (u) {
     return { username: u.username, name: u.name, email: u.email, role: u.role, active: u.active, hasPassword: !!u.hash, lastLogin: u.lastLogin };
   }) };
 }
 
 function saveUser_(b, s) {
   var username = String(b.username || '').trim().toLowerCase(), name = String(b.name || '').trim().slice(0, 60),
-      email = String(b.email || '').trim().toLowerCase(), role = b.role === 'admin' ? 'admin' : 'assistant', active = b.active !== false;
+      email = String(b.email || '').trim().toLowerCase(), role = roleKey_(b.role), active = b.active !== false;
+  if (role !== 'admin' && !roles_().some(function (r) { return r.key === role; })) return { ok: false, message: 'Pick a role for this user.' };
   if (!/^[a-z0-9._-]{3,30}$/.test(username)) return { ok: false, message: 'Username: 3–30 letters, numbers, dots, dashes or underscores.' };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, message: 'Please enter a valid email address – password links are sent there.' };
   if (!name) return { ok: false, message: 'Please enter a name.' };
@@ -846,9 +945,11 @@ function saveUser_(b, s) {
   if (u && u.username === s.u && (!active || role !== 'admin')) return { ok: false, message: 'You cannot remove your own admin access.' };
   var admins = all.filter(function (x) { return x.role === 'admin' && x.active && x.username !== username; }).length;
   if ((!active || role !== 'admin') && admins === 0) return { ok: false, message: 'There must always be at least one active admin.' };
-  if (u) setUser_(u, { 'Name': name, 'Email': email, 'Role': role, 'Active': active });
+  var roleName = role === 'admin' ? 'admin' : roles_().filter(function (r) { return r.key === role; })[0].name;
+  if (u) setUser_(u, { 'Name': name, 'Email': email, 'Role': roleName, 'Active': active });
+  if (u && u.role !== role) endUserSessions_(username);
   if (u && !active) endUserSessions_(username);
-  else tab_('Users', USER_HEADERS).appendRow([username, name, email, role, active, '', '', 0, '', '', new Date()]);
+  if (!u) tab_('Users', USER_HEADERS).appendRow([username, name, email, roleName, active, '', '', 0, '', '', new Date()]);
   audit_(s.u, b.isNew ? 'add-user' : 'update-user', username + ' (' + role + (active ? '' : ', inactive') + ')');
   return usersList_();
 }
