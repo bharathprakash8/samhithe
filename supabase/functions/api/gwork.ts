@@ -90,14 +90,19 @@ export async function cancel(b: any, s: any) {
   const ctx = new Ctx(s), bk = await bookingAt(ctx, b.row);
   if (bk.state === "Cancelled") return { ok: false, message: "This booking is already cancelled." };
   const reason = String(b.reason || "").trim().slice(0, 500);
-  if (bk.eventId) { try { await calendar.deleteEvent(bk.eventId, { sendUpdates: "all" }); } catch (e) { console.warn("event not removed: " + e); } }
   await q(db.from("bookings").update({ booking_status: "Cancelled" }).eq("id", bk.row));
   await addNoteRow(bk.fam || bk.email, bk.row, s.u, "Cancelled" + (reason ? " – " + reason : ""));
   bk.state = "Cancelled";
-  const mailed = b.notify !== false ? await emailTemplate(bk, "cancelled", { reason }) : false;
-  await setSetting("cache:events", { at: 0, v: [] });
-  await audit(s.u, "cancel", "row " + bk.row + (mailed ? " (parent emailed)" : ""));
-  await db.from("app_settings").delete().eq("key", "cache:slots"); return { ok: true, booking: publicBooking(bk), emailed: mailed };
+  const willMail = b.notify !== false && U.emailOk(bk.email) && await mailReady();
+  // Google work (remove the calendar event, email the parent) runs after the reply, so the admin doesn't wait on it.
+  const work = (async () => {
+    if (bk.eventId) { try { await calendar.deleteEvent(bk.eventId, { sendUpdates: "all" }); } catch (e) { console.warn("event not removed: " + e); } }
+    let mailed = false; if (willMail) { try { mailed = !!(await emailTemplate(bk, "cancelled", { reason })); } catch (e) { console.warn("cancel email failed: " + e); } }
+    await setSetting("cache:events", { at: 0, v: [] });
+    await audit(s.u, "cancel", "row " + bk.row + (mailed ? " (parent emailed)" : willMail ? " (email failed)" : ""));
+  })();
+  try { (globalThis as any).EdgeRuntime?.waitUntil?.(work); } catch (_) { /* runs anyway */ }
+  await db.from("app_settings").delete().eq("key", "cache:slots"); return { ok: true, booking: publicBooking(bk), emailed: willMail };
 }
 
 /* ───────── Gemini transcripts ───────── */
