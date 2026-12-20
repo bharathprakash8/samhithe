@@ -84,7 +84,7 @@ function doPost(e) {
 var API = {
   me:            { run: function (b, s) { return { ok: true, user: Object.assign({}, s, { perms: s.perms }) }; } },
   logout:        { run: function (b, s) { endSession_(b.token); audit_(s.u, 'logout', ''); return { ok: true }; } },
-  data: { run: data_, need: PRACTICE_VIEW.concat([['enquiries', 'view']]), filter: dataFilter_ },
+  data: { run: data_, need: [['today', 'view'], ['families', 'view'], ['pipeline', 'view'], ['bookings', 'view'], ['availability', 'view'], ['search', 'view'], ['enquiries', 'view']], filter: dataFilter_ },
   screenshot: { run: screenshot_, need: [['bookings', 'view']] },
   setStatus: { run: setStatus_, need: [['bookings', 'edit']] },
   sendEmail: { run: sendEmail_, need: [['bookings', 'edit']] },
