@@ -1,0 +1,1 @@
+-- See README.md. Applied to samhithe-admin on 2026-12-20 as migration "initial_schema".
