@@ -403,6 +403,22 @@ async function studioAddPost(b: any, s: any) {
   return { ok: true };
 }
 
+/* ───────── Claude connector (MCP) connections ───────── */
+async function mcpConnections() {
+  const now = new Date().toISOString();
+  const rows = await q<any[]>(db.from("mcp_tokens").select("id,username,created_at,last_used,refresh_expires,mcp_clients(client_name)").is("revoked_at", null).gt("refresh_expires", now).order("created_at", { ascending: false }));
+  return { ok: true, url: (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "") + "/functions/v1/mcp",
+    connections: rows.map((r) => ({ id: r.id, app: (r.mcp_clients && r.mcp_clients.client_name) || "Claude", user: r.username, connected: U.iso(r.created_at), lastUsed: U.iso(r.last_used), expires: U.iso(r.refresh_expires) })) };
+}
+async function mcpRevoke(b: any, s: any) {
+  const id = String(b.id || "");
+  if (!/^[0-9a-f-]{36}$/.test(id)) return { ok: false, message: "Unknown connection." };
+  const r = await q<any[]>(db.from("mcp_tokens").update({ revoked_at: new Date().toISOString() }).eq("id", id).is("revoked_at", null).select("id,username"));
+  if (!r.length) return { ok: false, message: "That connection was not found or is already disconnected." };
+  await audit(s.u, "mcp-revoke", r[0].username + " " + id.slice(0, 8));
+  return mcpConnections();
+}
+
 /* ───────── routing ───────── */
 type Api = { run: (b: any, s: any) => Promise<any>; admin?: boolean; need?: Need; filter?: (o: any, s: any) => any };
 const API: Record<string, Api> = {
@@ -429,6 +445,7 @@ const API: Record<string, Api> = {
   mktThumbs: { run: G.mktThumbs, need: V("gallery") },
   studioStatus: { run: studioStatus, need: V("create") }, studioSetKey: { run: studioSetKey, admin: true }, studioWrite: { run: studioWrite, need: E("create") },
   studioSave: { run: G.studioSave, need: E("create") }, studioAddPost: { run: studioAddPost, need: E("create", "calendar") },
+  mcpConnections: { run: mcpConnections, admin: true }, mcpRevoke: { run: mcpRevoke, admin: true },
   googleStatus: { run: G.googleStatus, admin: true }, googleConnectUrl: { run: async (b) => G.googleConnectUrl(b), admin: true },
   refresh: { run: G.refresh, admin: true },
 };

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Connect Claude to Samhithe</title>
+<style>
+  :root { --bg:#FBF7F2; --card:#fff; --ink:#2B2420; --muted:#6A5F57; --line:#E8DFD5; --brand:#CB5521; --bad:#B3261E; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:28px; width:100%; max-width:420px; box-shadow:0 10px 30px rgba(60,40,20,.06); }
+  h1 { font-family:Georgia,"Times New Roman",serif; font-weight:400; font-size:26px; margin:0 0 6px; }
+  .sub { color:var(--muted); margin:0 0 18px; font-size:15px; }
+  .who { background:#F6EFE7; border-radius:12px; padding:12px 14px; font-size:14px; margin:0 0 18px; }
+  .who b { color:var(--ink); }
+  .warn { background:#FDECEA; color:var(--bad); border-radius:12px; padding:10px 14px; font-size:14px; margin:0 0 14px; }
+  label { display:block; font-size:14px; color:var(--muted); margin:12px 0 4px; }
+  input { width:100%; font:inherit; padding:11px 13px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+  input:focus { outline:2px solid rgba(203,85,33,.35); border-color:var(--brand); }
+  .row { display:flex; gap:10px; margin-top:20px; }
+  button { font:inherit; font-weight:600; border-radius:999px; padding:12px 20px; cursor:pointer; border:1px solid var(--brand); }
+  .p { background:var(--brand); color:#fff; flex:1; }
+  .o { background:#fff; color:var(--brand); }
+  button:disabled { opacity:.6; cursor:default; }
+  .msg { color:var(--bad); font-size:14px; min-height:20px; margin-top:12px; }
+  .small { color:var(--muted); font-size:13px; margin-top:18px; }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>Connect Claude</h1>
+  <p class="sub">Samhithe – Child and Family Wellness admin</p>
+  <div id="box"><p class="sub">Checking the request…</p></div>
+</main>
+<script>
+(function () {
+  var API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/mcp";
+  var qs = new URLSearchParams(location.search), keys = ["client_id", "redirect_uri", "state", "code_challenge", "code_challenge_method", "scope", "resource", "response_type"];
+  var p = {}; keys.forEach(function (k) { p[k] = qs.get(k) || ""; });
+  // Keep the request out of the address bar and history once read.
+  try { history.replaceState(null, "", location.pathname); } catch (e) {}
+  var box = document.getElementById("box");
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function fail(m) { box.innerHTML = '<div class="warn">' + esc(m) + '</div><p class="small">Close this tab and start the connection again from Claude.</p>'; }
+  if (!p.client_id || !p.redirect_uri) { fail("This page is opened by Claude when you add the Samhithe connector."); return; }
+  fetch(API + "/oauth/client?" + new URLSearchParams(p).toString()).then(function (r) { return r.json(); }).then(function (c) {
+    if (!c.ok) { fail(c.message || "This request can't be used."); return; }
+    box.innerHTML =
+      '<div class="who"><b>' + esc(c.name || "Claude") + '</b> wants to use your Samhithe admin account. It will be able to read client families, sessions, intake forms, notes and transcripts, and add notes and follow-ups.<br><br>You will be sent back to <b>' + esc(c.redirectHost) + '</b>.</div>' +
+      (c.loopbackOnly ? '<div class="warn">This connection returns to an app on this computer (' + esc(c.redirectHost) + '). Only continue if you started it from Claude Code yourself.</div>' : "") +
+      '<form id="f" autocomplete="on"><label for="u">Admin username</label><input id="u" name="username" autocomplete="username" required>' +
+      '<label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" required>' +
+      '<div class="msg" id="m"></div><div class="row"><button type="button" class="o" id="no">Cancel</button><button class="p" id="yes">Allow</button></div></form>' +
+      '<p class="small">Only Samhithe admins can connect. You can disconnect Claude any time from Users &amp; roles in the admin.</p>';
+    var f = document.getElementById("f"), m = document.getElementById("m"), yes = document.getElementById("yes"), no = document.getElementById("no");
+    function send(extra) {
+      yes.disabled = no.disabled = true; m.textContent = "";
+      var body = {}; keys.forEach(function (k) { body[k] = p[k]; }); for (var k in extra) body[k] = extra[k];
+      fetch(API + "/oauth/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); })
+        .then(function (r) { if (r.ok && r.redirect) { location.replace(r.redirect); return; } m.textContent = r.message || "That didn't work. Please try again."; yes.disabled = no.disabled = false; })
+        .catch(function () { m.textContent = "Couldn't reach Samhithe. Check your connection and try again."; yes.disabled = no.disabled = false; });
+    }
+    f.onsubmit = function (e) { e.preventDefault(); send({ username: document.getElementById("u").value, password: document.getElementById("pw").value }); };
+    no.onclick = function () { send({ deny: true }); };
+    document.getElementById("u").focus();
+  }).catch(function () { fail("Couldn't reach Samhithe. Check your connection and try again."); });
+})();
+</script>
+</body>
+</html>
