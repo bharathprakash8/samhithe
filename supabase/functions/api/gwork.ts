@@ -84,7 +84,7 @@ export async function reschedule(b: any, s: any) {
   const mailed = b.notify !== false ? await emailTemplate(bk, "rescheduled", {}) : false;
   await setSetting("cache:events", { at: 0, v: [] });
   await audit(s.u, "reschedule", "row " + bk.row + ": " + was + " → " + bk.start + (mailed ? " (parent emailed)" : ""));
-  return { ok: true, booking: publicBooking(bk), emailed: mailed };
+  await db.from("app_settings").delete().eq("key", "cache:slots"); return { ok: true, booking: publicBooking(bk), emailed: mailed };
 }
 export async function cancel(b: any, s: any) {
   const ctx = new Ctx(s), bk = await bookingAt(ctx, b.row);
@@ -97,7 +97,7 @@ export async function cancel(b: any, s: any) {
   const mailed = b.notify !== false ? await emailTemplate(bk, "cancelled", { reason }) : false;
   await setSetting("cache:events", { at: 0, v: [] });
   await audit(s.u, "cancel", "row " + bk.row + (mailed ? " (parent emailed)" : ""));
-  return { ok: true, booking: publicBooking(bk), emailed: mailed };
+  await db.from("app_settings").delete().eq("key", "cache:slots"); return { ok: true, booking: publicBooking(bk), emailed: mailed };
 }
 
 /* ───────── Gemini transcripts ───────── */
