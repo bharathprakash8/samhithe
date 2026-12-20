@@ -5,10 +5,7 @@ import { db, q, getSetting, setSetting, audit, Ctx, publicBooking, famGet, alias
   notesFor, addNoteRow, templates, enquiries, todayIST, schoolRowOut } from "./core.ts";
 import * as U from "./util.ts";
 
-/* Link to the Apps Script "Google helper": its URL and the shared secret live in the locked app_settings row "helper"
- * (only this server can read it), so nothing secret is in the code. Read once per server instance. */
-let HELPER: { url: string; secret: string } | null = null;
-async function helperCfg() { if (!HELPER) { const h = await getSetting<any>("helper", {}); HELPER = { url: h.url || "", secret: h.secret || "" }; } return HELPER; }
+import { gas, helperAllowed, geminiGenerate } from "./google.ts";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, GET, OPTIONS" };
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
@@ -558,9 +555,7 @@ async function studioWrite(b: any, s: any) {
   const g = await getSetting<any>("gemini", {}); if (!g.key) return { ok: false, message: "Add a Gemini API key first (Settings in the Create screen), or use “Copy prompt”." };
   const prompt = String(b.prompt || "").slice(0, 20000); if (!prompt) return { ok: false, message: "Nothing to send." };
   const model = g.model || "gemini-2.5-flash";
-  const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
-    method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": g.key },
-    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.8 } }) });
+  const res = await geminiGenerate(g.key, model, prompt);
   const body: any = await res.json().catch(() => ({}));
   if (res.status === 429) return { ok: false, message: "Gemini's free limit is used up for the moment. Try again in a minute, or use “Copy prompt”." };
   if (res.status !== 200) return { ok: false, message: "Gemini said: " + String((body.error && body.error.message) || res.status).slice(0, 200) };
@@ -577,13 +572,6 @@ async function studioAddPost(b: any, s: any) {
 }
 
 /* ───────── Google helper (Apps Script) ───────── */
-async function gas(op: string, payload: Record<string, unknown>) {
-  const h = await helperCfg(); if (!h.url || !h.secret) throw new Error("Google helper not configured");
-  const r = await fetch(h.url, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "helper", secret: h.secret, op, ...payload }), redirect: "follow" });
-  const t = await r.text(); let o: any; try { o = JSON.parse(t); } catch (_) { throw new Error("Google helper error"); }
-  if (o && o.ok === false && o.helperError) throw new Error(o.message || "Google helper error");
-  return o;
-}
 /** Actions that need Google (Drive, Calendar, Gmail, Docs): run by the Apps Script on the same data, after our checks. */
 async function viaGoogle(b: any, s: any) {
   const body = { ...b }; delete body.token;
@@ -648,7 +636,7 @@ Deno.serve(async (req) => {
   let b: any; try { b = JSON.parse(await req.text() || "{}"); } catch (_) { return json({ ok: false, message: "Bad request." }); }
   try {
     const a = String(b.action || "");
-    if (a === "internal") { const h = await helperCfg(); if (!h.secret || String(b.secret || "") !== h.secret) return json({ ok: false, message: "no" }, 403); return json(await internal(b)); }
+    if (a === "internal") { if (!(await helperAllowed(b))) return json({ ok: false, message: "no" }, 403); return json(await internal(b)); }
     if (a === "login") return json(await login(b));
     if (a === "forgot") return json(await forgot(b));
     if (a === "reset") return json(await reset(b));
