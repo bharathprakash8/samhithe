@@ -229,6 +229,14 @@ mark{background:#FFE9A8;padding:0 2px;border-radius:3px}
 .ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .idea{background:#FFF8E7;border:1px solid #F1E2B8;border-radius:16px;padding:14px;display:flex;flex-direction:column}
 .idea p{font-size:16px;font-weight:600;line-height:1.4;margin-bottom:6px}.idea .btns{margin-top:auto!important;padding-top:10px}.idea.used{background:#fff;border-color:var(--line);opacity:.75}
+
+/* users & roles */
+.permrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.permrow>span{flex:1;min-width:0}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
+.seg button{padding:6px 12px;font-size:13px;font-weight:600;background:#fff;color:var(--ink-2);border:0;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button.on.none{background:#EEE9E3;color:var(--ink)}.seg button.on.view{background:#DCEBF2;color:#1F5670}.seg button.on.edit{background:var(--leaf);color:#fff}
 /* content studio */
 .ststeps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 14px}
 .stp{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 6px;border-radius:12px;background:#fff;border:1.5px solid var(--line);font-weight:600;font-size:14px;color:var(--ink-2)}
@@ -320,6 +328,11 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   function toast(msg) { var t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600); }
   function statusPill(s) { var c = s === "Verified" ? "ok" : s === "Problem" ? "bad" : "wait"; return '<span class="pill ' + c + '">' + esc(s || "To verify") + "</span>"; }
   function isAdmin() { return S.user && S.user.role === "admin"; }
+  function can(mod, lvl) { if (isAdmin()) return true; var p = (S.user && S.user.perms && S.user.perms[mod]) || "none"; return lvl === "edit" ? p === "edit" : p === "view" || p === "edit"; }
+  var NAV_MOD = { today: "today", families: "families", family: "families", pipeline: "pipeline", bookings: "bookings", booking: "bookings", availability: "availability", search: "search",
+    sales: "schools", schools: "schools", school: "schools", followups: "schools", talks: "talks", enquiries: "enquiries", create: "create", gallery: "gallery", plan: "calendar", ideas: "ideas" };
+  var ADMIN_ONLY = ["transcripts", "transcript", "tofile", "templates", "users", "drivecheck"];
+  function canSee(k) { if (ADMIN_ONLY.indexOf(k) >= 0) return isAdmin(); if (k === "more") return true; return NAV_MOD[k] ? can(NAV_MOD[k], "view") : true; }
   var ICON = {
     sales: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/></svg>',
     followups: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
@@ -436,7 +449,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       st.setItem("sam_admin_t", r.token); st.setItem("sam_admin_u", JSON.stringify(r.user));
       if (r.data && r.data.ok) { S.d = r.data; st.setItem("sam_admin_d", JSON.stringify(r.data)); }
     } catch (e) { if (r.data && r.data.ok) S.d = r.data; }
-    if (!location.hash || /reset=/.test(location.hash)) location.hash = "#apps"; else route();
+    S.meDone = true; if (!location.hash || /reset=/.test(location.hash)) location.hash = "#apps"; else route();
   }
 
   /* ── app shell: three apps — Practice, Sales, Marketing — chosen top left ── */
@@ -448,14 +461,20 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   var APP_OF = { today: "practice", families: "practice", pipeline: "practice", bookings: "practice", transcripts: "practice", tofile: "practice", availability: "practice", templates: "practice", users: "practice", drivecheck: "practice", search: "practice", more: "practice",
     sales: "sales", schools: "sales", followups: "sales", talks: "sales", enquiries: "sales",
     create: "marketing", gallery: "marketing", plan: "marketing", ideas: "marketing" };
-  function appList() { return ["practice", "sales"].concat(isAdmin() ? ["marketing"] : []); }
+  function appList() { return ["practice", "sales", "marketing"].filter(function (a) { return navItemsAll(true, a).some(function (i) { return i[0] !== "more" && canSee(i[0]); }); }); }
+  function appHome(a) { var it = navItemsAll(true, a).filter(function (i) { return i[0] !== "more" && canSee(i[0]); })[0]; return it ? it[0] : "apps"; }
   function curApp(cur) {
     var a = APP_OF[cur] || S.app; if (!a) { try { a = localStorage.getItem("sam_app"); } catch (e) {} }
-    return appList().indexOf(a) >= 0 ? a : "practice";
+    var l = appList(); return l.indexOf(a) >= 0 ? a : (l[0] || "practice");
   }
   function navItems(full, app) {
-    app = app || curApp();
-    if (app === "sales") return [["sales", "Pipeline"], ["followups", "Follow-ups"]].concat(isAdmin() ? [["talks", "Talks"]] : [], [["enquiries", "Enquiries"]]);
+    var all = navItemsAll(full, app || curApp()).filter(function (i) { return canSee(i[0]); });
+    if (!full && all.length === 1 && all[0][0] === "more") return [];
+    if (!full && !navItemsAll(true, "practice").some(function (i) { return MORE.indexOf(i[0]) >= 0 && canSee(i[0]); })) all = all.filter(function (i) { return i[0] !== "more"; });
+    return all;
+  }
+  function navItemsAll(full, app) {
+    if (app === "sales") return [["sales", "Pipeline"], ["followups", "Follow-ups"], ["talks", "Talks"], ["enquiries", "Enquiries"]];
     if (app === "marketing") return [["create", "Create"], ["gallery", "Ready to post"], ["plan", "Calendar"], ["ideas", "Ideas"]];
     var items = [["today", "Today"], ["families", "Clients"]];
     if (full) items.push(["pipeline", "Client pipeline"]);
@@ -465,7 +484,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
     items.push(["search", "Search"]);
     if (isAdmin()) items.push(["tofile", "To file"]);
     items.push(["availability", "Availability"]);
-    if (isAdmin()) items.push(["templates", "Message templates"], ["users", "Users"], ["drivecheck", "Drive check"]);
+    if (isAdmin()) items.push(["templates", "Message templates"], ["users", "Users & roles"], ["drivecheck", "Drive check"]);
     return items;
   }
   var MORE = ["more", "pipeline", "transcripts", "search", "tofile", "availability", "templates", "users", "drivecheck"];
@@ -478,7 +497,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
     var a = APPS[app];
     return '<div class="appsw-wrap"><button class="appsw" data-act="apps" aria-haspopup="true" aria-expanded="false"><span class="appdot ' + app + '">' + ICON[a.icon] + '</span><span class="appnm"><small>App</small>' + a.name + '</span><span class="caret">▾</span></button>' +
       '<div class="appmenu" hidden>' + appList().map(function (k) {
-        return '<a href="#' + APPS[k].home + '" class="' + (k === app ? "on" : "") + '"><span class="appdot ' + k + '">' + ICON[APPS[k].icon] + '</span><span><b>' + APPS[k].name + "</b><small>" + APPS[k].sub + "</small></span></a>";
+        return '<a href="#' + appHome(k) + '" class="' + (k === app ? "on" : "") + '"><span class="appdot ' + k + '">' + ICON[APPS[k].icon] + '</span><span><b>' + APPS[k].name + "</b><small>" + APPS[k].sub + "</small></span></a>";
       }).join("") + '<a href="#apps" class="all">All apps</a></div></div>';
   }
   function shell(cur, inner) {
@@ -499,9 +518,11 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   }
   /* the first screen after sign-in: pick an app */
   function appsView() {
+    var al = appList(); if (al.length === 1) { location.replace("#" + appHome(al[0])); return; }
+    if (!al.length) { shell("apps", '<h1 class="h1">Hello, ' + esc(first(S.user.name)) + '</h1><p class="sub">Your account has no apps switched on yet. Please ask Nidhi to give your role access.</p>'); return; }
     var h = new Date().getHours(), hi = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
     shell("apps", '<div class="apphome"><h1 class="h1">' + hi + ", " + esc(first(S.user.name)) + '</h1><p class="sub">What are you working on?</p><div class="apptiles">' + appList().map(function (k) {
-      var a = APPS[k]; return '<a class="apptile ' + k + '" href="#' + a.home + '"><span class="appdot big ' + k + '">' + ICON[a.icon] + "</span><b>" + a.name + "</b><span>" + a.sub + '</span><span class="go">Open →</span></a>';
+      var a = APPS[k]; return '<a class="apptile ' + k + '" href="#' + appHome(k) + '"><span class="appdot big ' + k + '">' + ICON[a.icon] + "</span><b>" + a.name + "</b><span>" + a.sub + '</span><span class="go">Open →</span></a>';
     }).join("") + "</div></div>");
     root.querySelector(".bnav").style.display = "none";
   }
@@ -1078,31 +1099,98 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   /* ── Users ── */
   function usersView() {
     loading("users");
-    api("users").then(function (r) {
+    api("roles").then(function (r) {
       if (!r.ok) throw new Error(r.message);
-      function form(u) {
-        var n = !u; u = u || { role: "assistant", active: true };
-        return '<form class="card uf" data-new="' + (n ? 1 : 0) + '"><h3 style="font-size:19px">' + (n ? "Add a user" : esc(u.name) + ' <span class="muted small">@' + esc(u.username) + "</span>") + "</h3>" +
-          '<div class="grid two"><div class="field"><label>Username</label><input name="username" value="' + esc(u.username || "") + '"' + (n ? "" : " readonly") + ' autocapitalize="none" /></div>' +
-          '<div class="field"><label>Name</label><input name="name" value="' + esc(u.name || "") + '" /></div><div class="field"><label>Email (for password links)</label><input name="email" type="email" value="' + esc(u.email || "") + '" /></div>' +
-          '<div class="field"><label>Role</label><select name="role"><option value="assistant"' + (u.role === "assistant" ? " selected" : "") + '>Assistant – bookings, availability, families (no intake or transcripts)</option><option value="admin"' + (u.role === "admin" ? " selected" : "") + ">Admin – everything</option></select></div></div>" +
-          '<label class="check"><input type="checkbox" name="active"' + (u.active ? " checked" : "") + " /> <span>Active (can sign in)</span></label>" +
-          (n ? "" : '<p class="small muted" style="margin-top:8px">' + (u.hasPassword ? "Password set" : "No password yet") + (u.lastLogin ? " · last sign-in " + dDate(u.lastLogin) : "") + "</p>") +
-          '<div class="btns" style="margin-top:12px"><button class="btn p sm">' + (n ? "Add user" : "Save") + "</button>" + (n ? "" : '<button type="button" class="btn o sm" data-link="' + esc(u.username) + '">Email password link</button>') + "</div><div class=\"um\"></div></form>";
+      var tab = S.uTab || "people", apps = [];
+      r.modules.forEach(function (m) { if (apps.indexOf(m.app) < 0) apps.push(m.app); });
+      var roleName = function (k) { if (k === "admin") return "Admin"; var x = r.roles.filter(function (z) { return z.key === k; })[0]; return x ? x.name : k; };
+      var summary = function (perms) {
+        var out = apps.map(function (a) {
+          var ms = r.modules.filter(function (m) { return m.app === a; }), lv = ms.map(function (m) { return perms[m.key]; });
+          if (lv.every(function (v) { return v === "none"; })) return "";
+          var e = lv.filter(function (v) { return v === "edit"; }).length, v = lv.filter(function (v) { return v !== "none"; }).length;
+          return a + ": " + (e === ms.length ? "full" : e ? "some editing" : v === ms.length ? "view" : "some screens, view");
+        }).filter(String);
+        return out.length ? out.join(" · ") : "No apps yet";
+      };
+      var html = '<h1 class="h1">Users &amp; roles</h1><p class="sub">Add people, and decide what each role can see and change.</p>' +
+        '<div class="chips"><button class="chip' + (tab === "people" ? " on" : "") + '" data-ut="people">People · ' + r.users.length + '</button><button class="chip' + (tab === "roles" ? " on" : "") + '" data-ut="roles">Roles &amp; permissions · ' + (r.roles.length + 1) + "</button></div>";
+      if (tab === "people") {
+        html += '<div class="row" style="justify-content:flex-end;margin:6px 0 10px"><button class="btn p sm" id="uadd">+ Add a person</button></div>' + r.users.map(function (u) {
+          return '<div class="card urow"><div class="row" style="flex-wrap:wrap;align-items:center;gap:10px"><div class="grow" style="min-width:200px"><b style="font-size:17px">' + esc(u.name) + '</b> <span class="muted small">@' + esc(u.username) + '</span>' +
+            '<div class="small muted">' + esc(u.email) + (u.lastLogin ? " · last sign-in " + esc(dDate(u.lastLogin)) : u.hasPassword ? "" : " · no password yet") + "</div></div>" +
+            '<span class="pill ' + (u.role === "admin" ? "wait" : "n") + '">' + esc(roleName(u.role)) + "</span>" + (u.active ? "" : '<span class="pill bad">Inactive</span>') +
+            '<button class="btn o sm" data-ue="' + esc(u.username) + '">Edit</button></div></div>';
+        }).join("");
+      } else {
+        html += '<div class="row" style="justify-content:flex-end;margin:6px 0 10px"><button class="btn p sm" id="radd">+ New role</button></div>' +
+          '<div class="card"><div class="row" style="align-items:center"><div class="grow"><b style="font-size:17px">Admin</b><div class="small muted">Everything, including users and roles, transcripts, To file, message templates and Drive check.</div></div><span class="pill n">' +
+          (function (k) { return k + (k === 1 ? " person" : " people"); })(r.users.filter(function (u) { return u.role === "admin"; }).length) + "</span></div></div>" +
+          r.roles.map(function (x) {
+            var n = r.users.filter(function (u) { return u.role === x.key; }).length;
+            return '<div class="card"><div class="row" style="flex-wrap:wrap;align-items:center;gap:10px"><div class="grow" style="min-width:200px"><b style="font-size:17px">' + esc(x.name) + '</b><div class="small muted">' + esc(summary(x.perms)) + "</div></div>" +
+              '<span class="pill n">' + n + " " + (n === 1 ? "person" : "people") + '</span><button class="btn o sm" data-re="' + esc(x.key) + '">Edit permissions</button></div></div>';
+          }).join("") + '<p class="small muted" style="margin-top:10px">Transcripts, To file, message templates, users and Drive check are always Admin only, because they hold the most private information.</p>';
       }
-      shell("users", '<h1 class="h1">Users</h1><p class="sub">People who can sign in to this portal. New users get their password through an emailed link.</p>' +
-        r.users.map(form).join("") + form(null));
-      [].forEach.call(root.querySelectorAll("form.uf"), function (f) {
-        f.onsubmit = function (ev) {
-          ev.preventDefault(); var btn = f.querySelector("button.p"); btn.disabled = true;
-          var el = f.elements; api("saveUser", { isNew: f.dataset.new === "1", username: el["username"].value, name: el["name"].value, email: el["email"].value, role: el["role"].value, active: el["active"].checked }).then(function (x) {
-            if (!x.ok) throw new Error(x.message); toast("Saved"); usersView();
-          }).catch(function (e) { btn.disabled = false; f.querySelector(".um").innerHTML = '<div class="err">' + esc(e.message) + "</div>"; });
+      shell("users", html);
+      [].forEach.call(root.querySelectorAll("[data-ut]"), function (b) { b.onclick = function () { S.uTab = b.dataset.ut; usersView(); }; });
+      var userForm = function (u) {
+        var n = !u; u = u || { role: (r.roles[0] || {}).key, active: true };
+        var md = modal('<h3 style="font-size:22px;margin-bottom:12px">' + (n ? "Add a person" : esc(u.name)) + "</h3>" +
+          '<div class="field"><label>Name</label><input name="name" value="' + esc(u.name || "") + '" /></div>' +
+          '<div class="field"><label>Username (for signing in)</label><input name="username" value="' + esc(u.username || "") + '"' + (n ? "" : " readonly") + ' autocapitalize="none" placeholder="e.g. priya.s" /></div>' +
+          '<div class="field"><label>Email (the password link goes here)</label><input name="email" type="email" value="' + esc(u.email || "") + '" /></div>' +
+          '<div class="field"><label>Role</label><select name="role">' + r.roles.map(function (x) { return '<option value="' + esc(x.key) + '"' + (u.role === x.key ? " selected" : "") + ">" + esc(x.name) + " — " + esc(summary(x.perms)) + "</option>"; }).join("") +
+          '<option value="admin"' + (u.role === "admin" ? " selected" : "") + ">Admin — everything</option></select></div>" +
+          (n ? "" : '<label class="check"><input type="checkbox" name="active"' + (u.active ? " checked" : "") + " /> <span>Active (can sign in)</span></label>") +
+          '<div class="um"></div><div class="btns" style="margin-top:14px"><button class="btn p" id="usv">' + (n ? "Add and email a password link" : "Save") + "</button>" + (n ? "" : '<button class="btn o" id="ulk">Email a password link</button>') + "</div>");
+        var g = function (k) { return md.querySelector('[name="' + k + '"]'); };
+        md.querySelector("#usv").onclick = function () {
+          var b = this; b.disabled = true; var un = g("username").value.trim().toLowerCase();
+          api("saveUser", { isNew: n, username: un, name: g("name").value, email: g("email").value, role: g("role").value, active: n ? true : g("active").checked }).then(function (x) {
+            if (!x.ok) throw new Error(x.message);
+            if (!n) return x;
+            return api("sendLink", { username: un }).then(function (y) { toast((y && y.message) || "Added. A password link was emailed."); return x; });
+          }).then(function () { md.remove(); if (n) {} else toast("Saved"); usersView(); })
+            .catch(function (e) { b.disabled = false; md.querySelector(".um").innerHTML = '<div class="err">' + esc(e.message) + "</div>"; });
         };
-      });
-      [].forEach.call(root.querySelectorAll("[data-link]"), function (b) {
-        b.onclick = function () { b.disabled = true; api("sendLink", { username: b.dataset.link }).then(function (x) { toast(x.message || "Sent"); }).catch(function (e) { toast(e.message); b.disabled = false; }); };
-      });
+        if (md.querySelector("#ulk")) md.querySelector("#ulk").onclick = function () { var b = this; b.disabled = true; api("sendLink", { username: u.username }).then(function (x) { toast(x.message || "Sent"); }).catch(function (e) { toast(e.message); b.disabled = false; }); };
+      };
+      var roleForm = function (x) {
+        var n = !x; x = x || { name: "", perms: {} };
+        var lv = function (m) { return x.perms[m.key] || "none"; };
+        var md = modal('<h3 style="font-size:22px;margin-bottom:12px">' + (n ? "New role" : "Edit role") + "</h3>" +
+          '<div class="field"><label>Role name (designation)</label><input name="rname" value="' + esc(x.name) + '" placeholder="e.g. Intern, Sales manager, Counsellor" /></div>' +
+          apps.map(function (a) {
+            var ms = r.modules.filter(function (m) { return m.app === a; });
+            return '<div class="permapp"><div class="row" style="align-items:center;margin:14px 0 6px"><b class="grow" style="font-size:16px">' + esc(a) + '</b><span class="small muted">Set all:</span>' +
+              ["none", "view", "edit"].map(function (v) { return '<button type="button" class="linkbtn" data-all="' + esc(a) + '" data-v="' + v + '">' + { none: "None", view: "View", edit: "Edit" }[v] + "</button>"; }).join(" · ") + "</div>" +
+              ms.map(function (m) {
+                return '<div class="permrow"><span class="grow">' + esc(m.label) + '</span><div class="seg" data-m="' + m.key + '" data-app="' + esc(a) + '">' +
+                  ["none", "view", "edit"].map(function (v) { return '<button type="button" data-v="' + v + '" class="' + (lv(m) === v ? "on " + v : "") + '">' + { none: "None", view: "View", edit: "Edit" }[v] + "</button>"; }).join("") + "</div></div>";
+              }).join("") + "</div>";
+          }).join("") +
+          '<p class="small muted" style="margin-top:10px">View = can open the screen. Edit = can also add and change things there.</p><div class="um"></div>' +
+          '<div class="btns" style="margin-top:14px"><button class="btn p" id="rsv">Save role</button>' + (n ? "" : '<button class="btn q" id="rdl">Delete role</button>') + "</div>");
+        var set = function (seg, v) { [].forEach.call(seg.querySelectorAll("button"), function (b) { b.className = b.dataset.v === v ? "on " + v : ""; }); };
+        [].forEach.call(md.querySelectorAll(".seg button"), function (b) { b.onclick = function () { set(b.parentNode, b.dataset.v); }; });
+        [].forEach.call(md.querySelectorAll("[data-all]"), function (b) { b.onclick = function () { [].forEach.call(md.querySelectorAll('.seg[data-app="' + b.dataset.all + '"]'), function (sg) { set(sg, b.dataset.v); }); }; });
+        md.querySelector("#rsv").onclick = function () {
+          var b = this, perms = {}; b.disabled = true;
+          [].forEach.call(md.querySelectorAll(".seg"), function (sg) { var on = sg.querySelector("button.on"); perms[sg.dataset.m] = on ? on.dataset.v : "none"; });
+          api("saveRole", { was: n ? "" : x.name, name: md.querySelector('[name="rname"]').value, perms: perms }).then(function (y) { if (!y.ok) throw new Error(y.message); md.remove(); toast("Role saved"); usersView(); })
+            .catch(function (e) { b.disabled = false; md.querySelector(".um").innerHTML = '<div class="err">' + esc(e.message) + "</div>"; });
+        };
+        if (md.querySelector("#rdl")) md.querySelector("#rdl").onclick = function () {
+          if (!confirm('Delete the role "' + x.name + '"?')) return; var b = this; b.disabled = true;
+          api("deleteRole", { name: x.name }).then(function (y) { if (!y.ok) throw new Error(y.message); md.remove(); toast("Role deleted"); usersView(); })
+            .catch(function (e) { b.disabled = false; md.querySelector(".um").innerHTML = '<div class="err">' + esc(e.message) + "</div>"; });
+        };
+      };
+      if ($("#uadd")) $("#uadd").onclick = function () { userForm(null); };
+      if ($("#radd")) $("#radd").onclick = function () { roleForm(null); };
+      [].forEach.call(root.querySelectorAll("[data-ue]"), function (b) { b.onclick = function () { userForm(r.users.filter(function (u) { return u.username === b.dataset.ue; })[0]); }; });
+      [].forEach.call(root.querySelectorAll("[data-re]"), function (b) { b.onclick = function () { roleForm(r.roles.filter(function (x) { return x.key === b.dataset.re; })[0]); }; });
     }).catch(function (e) { fail("users", e); });
   }
 
@@ -1337,11 +1425,11 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
           var cards = list.filter(function (x) { return x.stage === st; }).sort(function (a, b) { return (a.followUp || "9") < (b.followUp || "9") ? -1 : 1; });
           return '<section class="kcol" data-stage="' + esc(st) + '"><h2>' + esc(st) + ' <span class="pill n">' + cards.length + "</span></h2>" + cards.map(function (x) {
             var due = x.followUp && x.followUp <= td;
-            return '<div class="kcard" draggable="true" data-key="' + esc(x.key) + '"><a class="t" href="#family/' + encodeURIComponent(x.key) + '">' + esc(x.child || "—") + '</a><span class="s">' + esc(x.parent) + "</span>" +
+            return '<div class="kcard" draggable="' + (can("schools", "edit") ? "true" : "false") + '" data-key="' + esc(x.key) + '"><a class="t" href="#family/' + encodeURIComponent(x.key) + '">' + esc(x.child || "—") + '</a><span class="s">' + esc(x.parent) + "</span>" +
               '<span class="s">' + (x.next ? "Next " + dDate(x.next) : x.last ? "Last " + dDate(x.last) : x.intake ? "Intake received" : "No sessions yet") + (x.school ? " · " + esc(x.school) : "") + "</span>" +
               (x.followUp ? '<span class="pill ' + (due ? "bad" : "n") + '" style="margin-top:6px">Follow up ' + ymdLabel(x.followUp) + "</span>" : "") +
-              '<select class="kmove" data-move="' + esc(x.key) + '" aria-label="Move ' + esc(x.child || "client") + ' to another stage"><option value="">Move to…</option>' +
-              c.stages.filter(function (o) { return o !== st; }).map(function (o) { return "<option>" + esc(o) + "</option>"; }).join("") + "</select></div>";
+              (!can("schools", "edit") ? "" : '<select class="kmove" data-move="' + esc(x.key) + '" aria-label="Move ' + esc(x.child || "client") + ' to another stage"><option value="">Move to…</option>' +
+              c.stages.filter(function (o) { return o !== st; }).map(function (o) { return "<option>" + esc(o) + "</option>"; }).join("") + "</select>") + "</div>";
           }).join("") + "</section>";
         }).join("") + "</div>";
       shell("pipeline", html);
@@ -1966,7 +2054,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
     schoolsLoad().then(function (r) {
       var q = (S.sq || "").toLowerCase(), td = today10();
       var list = r.schools.filter(function (s) { return !q || (s.name + " " + s.city + " " + s.type).toLowerCase().indexOf(q) >= 0; });
-      var html = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Schools pipeline</h1><p class="sub" style="margin-bottom:8px">Drag a school to the next column as things move.</p></div><button class="btn p sm" id="ns">+ Add school</button></div>' +
+      var html = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Schools pipeline</h1><p class="sub" style="margin-bottom:8px">Drag a school to the next column as things move.</p></div>' + (can("schools", "edit") ? '<button class="btn p sm" id="ns">+ Add school</button>' : "") + '</div>' +
         '<input class="search" id="q" placeholder="Search schools" value="' + esc(S.sq || "") + '" />' +
         '<div class="chips stagetabs">' + r.statuses.map(function (st) { var n = list.filter(function (s) { return s.status === st; }).length; return '<button class="chip' + (st === (S.stage || r.statuses[0]) ? " on" : "") + '" data-stab="' + esc(st) + '">' + esc(st) + " · " + n + "</button>"; }).join("") + "</div>" +
         '<div class="kanban sales">' + r.statuses.map(function (st) {
@@ -1981,7 +2069,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
           }).join("") + (cards.length ? "" : '<p class="kempty">Nothing here</p>') + "</section>";
         }).join("") + "</div>";
       shell("sales", html);
-      $("#ns").onclick = function () { schoolForm(null); };
+      if ($("#ns")) $("#ns").onclick = function () { schoolForm(null); };
       [].forEach.call(root.querySelectorAll("[data-stab]"), function (b) { b.onclick = function () { S.stage = b.dataset.stab; salesBoardView(); }; });
       var qi = $("#q"); qi.oninput = function () { S.sq = qi.value; clearTimeout(S.t); S.t = setTimeout(function () { salesBoardView(); var n = $("#q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
       var moveTo = function (key, st) {
@@ -1998,7 +2086,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       [].forEach.call(root.querySelectorAll(".kcol"), function (col) {
         col.ondragover = function (e) { e.preventDefault(); col.classList.add("over"); };
         col.ondragleave = function () { col.classList.remove("over"); };
-        col.ondrop = function (e) { e.preventDefault(); col.classList.remove("over"); moveTo(e.dataTransfer.getData("text/plain"), col.dataset.stage); };
+        col.ondrop = function (e) { e.preventDefault(); col.classList.remove("over"); if (!can("schools", "edit")) return; moveTo(e.dataTransfer.getData("text/plain"), col.dataset.stage); };
       });
     }).catch(function (e) { fail("sales", e); });
   }
@@ -2017,8 +2105,8 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
         return '<div class="card fu" data-k="' + esc(s.key) + '"><div class="row" style="align-items:flex-start;flex-wrap:wrap"><div class="grow" style="min-width:200px"><a class="t" href="#school/' + esc(s.key) + '" style="font-weight:700;font-size:17px;color:var(--ink);text-decoration:none">' + esc(s.name) + '</a>' +
           '<div class="small muted">' + esc(s.status) + (s.city ? " · " + esc(s.city) : "") + "</div>" + (s.followNote ? '<div style="margin-top:6px">' + esc(s.followNote) + "</div>" : "") + "</div>" +
           (s.followUp ? '<span class="pill ' + tone + '">' + esc(s.followUp === td ? "Today" : ymdLabel(s.followUp)) + "</span>" : "") + "</div>" +
-          '<div class="btns" style="margin-top:10px">' + contactBtns(s) + (s.followUp ? '<button class="btn p sm" data-done="' + esc(s.key) + '">✓ Done</button><button class="btn o sm" data-snooze="' + esc(s.key) + '">+3 days</button>' : "") +
-          '<label class="btn o sm" style="position:relative">📅 ' + (s.followUp ? "Change date" : "Set date") + '<input type="date" data-date="' + esc(s.key) + '" style="position:absolute;inset:0;opacity:0;cursor:pointer" /></label></div></div>';
+          '<div class="btns" style="margin-top:10px">' + contactBtns(s) + (!can("schools", "edit") ? "" : (s.followUp ? '<button class="btn p sm" data-done="' + esc(s.key) + '">✓ Done</button><button class="btn o sm" data-snooze="' + esc(s.key) + '">+3 days</button>' : "") +
+          '<label class="btn o sm" style="position:relative">📅 ' + (s.followUp ? "Change date" : "Set date") + '<input type="date" data-date="' + esc(s.key) + '" style="position:absolute;inset:0;opacity:0;cursor:pointer" /></label>') + "</div></div>";
       };
       var fold = function (key, title, n, inner) { var open = S.fuOpen && S.fuOpen[key]; return '<details class="fold"' + (open ? " open" : "") + ' data-fold="' + key + '"><summary><span>' + title + '</span> <span class="pill n">' + n + "</span></summary>" + inner + "</details>"; };
       groups.forEach(function (g) {
@@ -2054,6 +2142,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
   }
   function createView() {
     mview("create", function (m) {
+      if (!can("create", "edit")) { shell("create", '<h1 class="h1">Create</h1><p class="sub">Your role can look at Marketing but not create posts. Ask Nidhi if you need this.</p>'); return; }
       shell("create", '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Create</h1><p class="sub" style="margin-bottom:6px">Pick a topic, let Gemini write it, and get posts and Reels ready to share.</p></div></div><div id="mb">' + studioHtml(m) + "</div>");
       studioWire(m);
     });
@@ -2096,7 +2185,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       var items = galleryItems(m), cats = []; items.forEach(function (i) { if (cats.indexOf(i.cat) < 0) cats.push(i.cat); });
       var f = S.galF && (S.galF === "All" || cats.indexOf(S.galF) >= 0) ? S.galF : "All", show = items.filter(function (i) { return f === "All" || i.cat === f; });
       if (f === "All") show.sort(function (a, b) { return (b.cat === "Made in Create") - (a.cat === "Made in Create"); });
-      var html = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Ready to post</h1><p class="sub" style="margin-bottom:6px">Everything finished and waiting to go out. Tap one to open it, download, and post.</p></div><a class="btn p sm" href="#create">✨ Make a new one</a></div>' +
+      var html = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Ready to post</h1><p class="sub" style="margin-bottom:6px">Everything finished and waiting to go out. Tap one to open it, download, and post.</p></div>' + (can("create", "edit") ? '<a class="btn p sm" href="#create">✨ Make a new one</a>' : "") + '</div>' +
         '<div class="chips">' + ["All"].concat(cats).map(function (c) { var n = c === "All" ? items.length : items.filter(function (i) { return i.cat === c; }).length; return '<button class="chip' + (c === f ? " on" : "") + '" data-gf="' + esc(c) + '">' + esc(c) + " · " + n + "</button>"; }).join("") + "</div>";
       html += show.length ? '<div class="gal">' + show.map(function (i) {
         return '<a class="gtile" href="' + esc(safeUrl(i.url)) + '" target="_blank" rel="noopener"><span class="gimg"><img loading="lazy" alt="" data-th="' + esc(i.thumb) + '"' + (S.thumbs && S.thumbs[i.thumb] ? ' src="' + esc(S.thumbs[i.thumb]) + '"' : "") + ' onerror="this.style.display=\'none\'" />' +
@@ -2123,7 +2212,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       var posts = m.calendar.filter(function (p) { return p.date >= wk && p.date <= days[6]; });
       var done = posts.filter(function (p) { return p.status === "Posted"; }).length;
       var nxt = m.calendar.filter(function (p) { return p.date > days[6]; }).map(function (p) { return p.date; }).sort()[0], nextWk = nxt ? mondayOf(nxt) : null;
-      var html = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Calendar</h1><p class="sub" style="margin-bottom:6px">Tap a post to update it or make it in Create.</p></div><a class="btn p sm" href="#create">✨ New post</a></div>' +
+      var html = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Calendar</h1><p class="sub" style="margin-bottom:6px">Tap a post to update it or make it in Create.</p></div>' + (can("create", "edit") ? '<a class="btn p sm" href="#create">✨ New post</a>' : "") + '</div>' +
         '<div class="row wknav"><button class="btn o sm" id="wp">‹</button><div class="grow" style="text-align:center"><b>' + esc(fmt(wk + "T12:00:00+05:30", { day: "numeric", month: "short" })) + " – " + esc(fmt(days[6] + "T12:00:00+05:30", { day: "numeric", month: "short" })) + "</b>" +
         (wk !== mondayOf(td) ? ' <button class="linkbtn" id="wt">This week</button>' : "") + '</div><button class="btn o sm" id="wn">›</button></div>' +
         (!posts.length && nextWk ? '<div class="card" style="text-align:center"><p>Nothing planned this week.</p><button class="btn o sm" id="wnext" style="margin-top:8px">Go to the next planned posts · week of ' + esc(fmt(nextWk + "T12:00:00+05:30", { day: "numeric", month: "short" })) + " →</button></div>" : "") +
@@ -2148,11 +2237,11 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
     var md = modal('<p class="small muted">' + chIcon(p.channel) + " " + esc(p.channel) + " · " + esc(p.format) + " · for " + esc(p.audience) + " · " + esc(dDate(p.date + "T12:00:00+05:30")) + '</p><h3 style="font-size:22px;margin:6px 0 14px">' + esc(p.topic) + "</h3>" +
       '<p class="sub3" style="margin-top:0">Status</p><div class="chips stwrap">' + m.options.postStatuses.map(function (s) { return '<button class="chip' + (s === p.status ? " on" : "") + '" data-ps="' + esc(s) + '">' + esc(s) + "</button>"; }).join("") + "</div>" +
       '<p class="sub3">Link to the live post</p><div class="row"><input id="pl" class="grow" placeholder="https://instagram.com/p/…" value="' + esc(p.link) + '" style="border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--paper)" /></div>' +
-      '<div class="btns" style="margin-top:16px"><button class="btn p" id="pmk">✨ Make it in Create</button><button class="btn o" id="psv">Save</button>' + (safeUrl(p.link) ? '<a class="btn o" href="' + esc(safeUrl(p.link)) + '" target="_blank" rel="noopener">Open post ↗</a>' : "") + "</div>");
+      '<div class="btns" style="margin-top:16px">' + (can("create", "edit") ? '<button class="btn p" id="pmk">✨ Make it in Create</button>' : "") + (can("calendar", "edit") ? '<button class="btn o" id="psv">Save</button>' : "") + (safeUrl(p.link) ? '<a class="btn o" href="' + esc(safeUrl(p.link)) + '" target="_blank" rel="noopener">Open post ↗</a>' : "") + "</div>");
     var status = p.status;
     [].forEach.call(md.querySelectorAll("[data-ps]"), function (b) { b.onclick = function () { status = b.dataset.ps; md.querySelectorAll("[data-ps]").forEach(function (x) { x.classList.toggle("on", x === b); }); }; });
-    md.querySelector("#pmk").onclick = function () { md.remove(); openInStudio({ topic: p.topic, audience: p.audience, format: p.format, branch: p.theme, row: p.row }); };
-    md.querySelector("#psv").onclick = function () {
+    if (md.querySelector("#pmk")) md.querySelector("#pmk").onclick = function () { md.remove(); openInStudio({ topic: p.topic, audience: p.audience, format: p.format, branch: p.theme, row: p.row }); };
+    if (md.querySelector("#psv")) md.querySelector("#psv").onclick = function () {
       var b = this, link = md.querySelector("#pl").value.trim(); if (link && !safeUrl(link)) { toast("The link should start with https://"); return; }
       b.disabled = true; api("mktSetPost", { row: row, status: status, link: link }).then(function (r) { if (!r.ok) throw new Error(r.message); if (r.item) m.calendar = m.calendar.map(function (x) { return x.row === row ? r.item : x; }); md.remove(); toast("Saved"); planView(); })
         .catch(function (e) { b.disabled = false; toast(e.message); });
@@ -2163,19 +2252,20 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
       var f = S.ideaF || "Open", open = function (s) { return s.status !== "Used" && s.status !== "Dropped"; };
       var list = m.seeds.filter(function (s) { return f === "All" || (f === "Open" ? open(s) : s.status === f); }).sort(function (a, b) { return a.added < b.added ? 1 : -1; });
       var aud = S.ideaAud || "Parents";
+      var ied = can("ideas", "edit") || can("create", "edit"), mk = can("create", "edit");
       var html = '<h1 class="h1">Ideas</h1><p class="sub">Questions parents ask, things you notice in sessions, moments worth a post. Catch them here, then turn one into a post with a tap.</p>' +
-        '<div class="card ideabox"><textarea id="sd" rows="2" placeholder="Got an idea? e.g. “A mum asked why her son only eats with the TV on”"></textarea>' +
-        '<div class="row" style="flex-wrap:wrap;margin-top:8px"><div class="chips" style="margin:0">' + m.options.audiences.map(function (a) { return '<button class="chip' + (a === aud ? " on" : "") + '" data-ia="' + esc(a) + '">' + esc(a) + "</button>"; }).join("") + '</div><span class="sp" style="flex:1"></span><button class="btn p" id="sadd">Add idea</button></div></div>' +
+        (!ied ? "" : '<div class="card ideabox"><textarea id="sd" rows="2" placeholder="Got an idea? e.g. “A mum asked why her son only eats with the TV on”"></textarea>' +
+        '<div class="row" style="flex-wrap:wrap;margin-top:8px"><div class="chips" style="margin:0">' + m.options.audiences.map(function (a) { return '<button class="chip' + (a === aud ? " on" : "") + '" data-ia="' + esc(a) + '">' + esc(a) + "</button>"; }).join("") + '</div><span class="sp" style="flex:1"></span><button class="btn p" id="sadd">Add idea</button></div></div>') +
         '<div class="chips" style="margin-top:14px">' + ["Open", "Used", "All"].map(function (x) { var n = m.seeds.filter(function (s) { return x === "All" || (x === "Open" ? open(s) : s.status === x); }).length; return '<button class="chip' + (x === f ? " on" : "") + '" data-if="' + x + '">' + x + " · " + n + "</button>"; }).join("") + "</div>";
       html += list.length ? '<div class="ideas">' + list.map(function (s) {
         return '<div class="idea' + (open(s) ? "" : " used") + '"><p>' + esc(s.seed) + '</p><div class="small muted">' + esc([s.audience, s.branch].filter(String).join(" · ")) + "</div>" +
-          '<div class="btns" style="margin-top:10px">' + (open(s) ? '<button class="btn p sm" data-make="' + esc(s.id) + '">✨ Make it</button><button class="btn o sm" data-ist="' + esc(s.id) + '" data-v="Used">✓ Used</button><button class="btn q sm" data-ist="' + esc(s.id) + '" data-v="Dropped">Drop</button>' :
+          '<div class="btns" style="margin-top:10px">' + (!ied ? "" : open(s) ? (mk ? '<button class="btn p sm" data-make="' + esc(s.id) + '">✨ Make it</button>' : "") + '<button class="btn o sm" data-ist="' + esc(s.id) + '" data-v="Used">✓ Used</button><button class="btn q sm" data-ist="' + esc(s.id) + '" data-v="Dropped">Drop</button>' :
             '<span class="pill n">' + esc(s.status) + '</span><button class="btn q sm" data-ist="' + esc(s.id) + '" data-v="Idea">Bring back</button>') + "</div></div>";
       }).join("") + "</div>" : '<p class="empty">' + (f === "Open" ? "No open ideas. Add one above, or tap “Need more ideas?” in Create." : "Nothing here.") + "</p>";
       shell("ideas", html);
       [].forEach.call(root.querySelectorAll("[data-if]"), function (b) { b.onclick = function () { S.ideaF = b.dataset.if; ideasView(); }; });
       [].forEach.call(root.querySelectorAll("[data-ia]"), function (b) { b.onclick = function () { S.ideaAud = b.dataset.ia; root.querySelectorAll("[data-ia]").forEach(function (x) { x.classList.toggle("on", x === b); }); }; });
-      $("#sadd").onclick = function () {
+      if ($("#sadd")) $("#sadd").onclick = function () {
         var b = this, seed = $("#sd").value.trim(); if (!seed) { toast("Write the idea first"); $("#sd").focus(); return; }
         b.disabled = true; api("mktSaveSeed", { seed: seed, source: "Team idea", branch: "", audience: S.ideaAud || "Parents" }).then(function (r) { if (!r.ok) throw new Error(r.message); m.seeds = r.seeds; toast("Idea saved"); S.ideaF = "Open"; ideasView(); })
           .catch(function (e) { b.disabled = false; toast(e.message); });
@@ -2244,7 +2334,10 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
     if (!S.token) return loginView();
     document.querySelectorAll(".modal").forEach(function (m) { m.remove(); });
     window.scrollTo(0, 0);
+    if (!S.meDone) { S.meDone = true; api("me").then(function (r) { if (r && r.ok && r.user) { S.user = r.user; try { store().setItem("sam_admin_u", JSON.stringify(r.user)); } catch (e) {} } route(); }).catch(function () { route(); }); return; }
     var p = h.split("/"), id = decodeURIComponent(p.slice(1).join("/"));
+    var gk = p[0] === "marketing" ? "create" : p[0];
+    if (gk && gk !== "apps" && gk !== "more" && !canSee(gk)) { var al = appList(); location.replace("#" + (al.length ? appHome(al[0]) : "apps")); return; }
     if (p[0] === "bookings") return bookingsView();
     if (p[0] === "booking") return bookingView(+id);
     if (p[0] === "families") return familiesView();
@@ -2252,12 +2345,12 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
     if (p[0] === "apps" || p[0] === "") return appsView();
     if (p[0] === "sales" || p[0] === "schools") { S.sch = null; return salesBoardView(); }
     if (p[0] === "followups") { S.sch = null; return followupsView(); }
-    if (p[0] === "talks" && isAdmin()) return talksView();
-    if (p[0] === "create" && isAdmin()) return createView();
-    if (p[0] === "gallery" && isAdmin()) return galleryView();
-    if (p[0] === "plan" && isAdmin()) return planView();
-    if (p[0] === "ideas" && isAdmin()) return ideasView();
-    if (p[0] === "marketing" && isAdmin()) { location.replace("#" + ({ calendar: "plan", library: "gallery", seeds: "ideas", leads: "talks" }[p[1]] || "create")); return; }
+    if (p[0] === "talks") return talksView();
+    if (p[0] === "create") return createView();
+    if (p[0] === "gallery") return galleryView();
+    if (p[0] === "plan") return planView();
+    if (p[0] === "ideas") return ideasView();
+    if (p[0] === "marketing") { location.replace("#" + ({ calendar: "plan", library: "gallery", seeds: "ideas", leads: "talks" }[p[1]] || "create")); return; }
     if (p[0] === "pipeline") return pipelineView();
     if (p[0] === "school") return schoolView(id);
     if (p[0] === "search") return searchView();
@@ -2270,6 +2363,7 @@ var BOOKING_API = "https://script.google.com/macros/s/AKfycbzw67eOs-JR0uudjn1Yu_
     if (p[0] === "enquiries") return enquiriesView();
     if (p[0] === "templates" && isAdmin()) return templatesView();
     if (p[0] === "users" && isAdmin()) return usersView();
+    if (!canSee("today")) { var al2 = appList(); location.replace("#" + (al2.length ? appHome(al2[0]) : "apps")); return; }
     return todayView();
   }
   window.addEventListener("hashchange", route);
