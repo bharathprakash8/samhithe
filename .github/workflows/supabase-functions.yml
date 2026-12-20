@@ -1,0 +1,20 @@
+# Deploys the Samhithe Admin API (Supabase Edge Function) whenever its code changes on main.
+# Needs one repository secret: SUPABASE_ACCESS_TOKEN (a Supabase personal access token).
+name: Deploy Supabase functions
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/functions/**", ".github/workflows/supabase-functions.yml"]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - name: Deploy api
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy api --project-ref phmbipzohczgvhsyfdth --no-verify-jwt --use-api
