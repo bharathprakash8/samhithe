@@ -40,3 +40,13 @@ transcripts it is a small CRM for Nidhi: client profiles with every document in 
 school accounts, reminders, smart search, an Inbox folder that files documents automatically, and a
 "Prep next session with Claude" pack. Documents are never stored twice in Drive.
 
+
+## Blog
+Posts reach the blog in two ways:
+- **AgentGrow** adds teacher posts through `blog/posts.json`, `_post.html` and `_index.html`.
+- **Our own drafts** are in `blog/_drafts/`. A draft goes live only when `approved` is `true` in `drafts.json`
+  and its `publish_on` date has come. Set `approved` only after Nidhi has read the post.
+
+`.github/workflows/blog.yml` runs `blog/_tools/build.py` each morning and after any blog change. It also keeps
+repeated posts as redirects (`redirects.json`) and rebuilds `sitemap.xml`. Edit our posts in `_drafts`, not in the
+published folders, because the build writes over those. Preview locally with `build.py --all`; don't commit that.

@@ -1,0 +1,31 @@
+# Publishes approved, due blog drafts and keeps the blog list, redirects and sitemap current.
+# Runs each morning at about 7:10 India time, on demand, and after any change to the blog.
+name: Blog
+
+on:
+  schedule: [{ cron: "40 1 * * *" }]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["blog/**"]
+
+permissions: { contents: write, pages: write }
+concurrency: { group: blog, cancel-in-progress: false }
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - run: python3 blog/_tools/build.py
+      - name: Save changes and refresh the website
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          git add -A blog sitemap.xml
+          if git diff --cached --quiet; then echo "Nothing to change"; exit 0; fi
+          git config user.name "Samhithe Blog"; git config user.email "nidhi@samhithe.in"
+          git commit -m "blog: publish due posts and refresh lists"
+          git pull --rebase origin main && git push origin HEAD:main
+          # A push made by this workflow does not rebuild GitHub Pages by itself, so ask for it.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
