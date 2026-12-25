@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /blog/_drafts/
+Disallow: /blog/_tools/
+
+Sitemap: https://www.samhithe.in/sitemap.xml
