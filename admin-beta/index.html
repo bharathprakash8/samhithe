@@ -255,6 +255,22 @@ mark{background:#FFE9A8;padding:0 2px;border-radius:3px}
 .seg button{padding:6px 12px;font-size:13px;font-weight:600;background:#fff;color:var(--ink-2);border:0;border-left:1px solid var(--line)}
 .seg button:first-child{border-left:0}
 .seg button.on.none{background:#EEE9E3;color:var(--ink)}.seg button.on.view{background:#DCEBF2;color:#1F5670}.seg button.on.edit{background:var(--leaf);color:#fff}
+/* videos for posting */
+.vbar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}.vbar .search{flex:2 1 200px;margin:0}
+.vbar select{flex:1 1 160px;min-width:0;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;font-size:15px;color:var(--ink)}
+.gal.vids .gimg{aspect-ratio:9/16}.gal.vids .gtile{position:relative}
+.gimg .pill{position:absolute;left:8px;top:8px}
+.vph{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink-2);opacity:.45}.vph svg{width:42px;height:42px}
+.vgrid{display:grid;gap:22px;align-items:start}
+@media(min-width:820px){.vgrid{grid-template-columns:minmax(240px,320px) 1fr}}
+.vplay{position:relative;aspect-ratio:9/16;max-height:72vh;margin:0 auto;width:100%;max-width:320px;border-radius:18px;overflow:hidden;background:#2B2622 center/cover no-repeat;display:grid;place-items:center}
+.vplay video{width:100%;height:100%;display:block;background:#000}
+.vload{background:rgba(43,38,34,.82);color:#fff;border-radius:999px;padding:9px 16px;font-weight:600;font-size:14px}
+.vcap{width:100%;min-height:250px;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--paper);font:inherit;font-size:15px;line-height:1.5;color:var(--ink);resize:vertical}
+.vsafe{border-left:4px solid var(--warn);background:var(--warn-soft);border-radius:0 10px 10px 0;padding:9px 12px;font-size:14px;margin-top:10px}
+.vrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}.vrow:first-child{border-top:0}
+.vform{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px}.vform .field{flex:1 1 150px;margin:0}.vform .field.w{flex:2 1 220px}.vform input,.vform select{height:50px}
+.btn[disabled]{opacity:.5;cursor:default}.btn[hidden]{display:none}
 /* content studio */
 .ststeps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 14px}
 .stp{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 6px;border-radius:12px;background:#fff;border:1.5px solid var(--line);font-weight:600;font-size:14px;color:var(--ink-2)}
@@ -348,7 +364,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
   function isAdmin() { return S.user && S.user.role === "admin"; }
   function can(mod, lvl) { if (isAdmin()) return true; var p = (S.user && S.user.perms && S.user.perms[mod]) || "none"; return lvl === "edit" ? p === "edit" : p === "view" || p === "edit"; }
   var NAV_MOD = { today: "today", families: "families", family: "families", pipeline: "pipeline", bookings: "bookings", booking: "bookings", availability: "availability", search: "search",
-    sales: "schools", schools: "schools", school: "schools", followups: "schools", talks: "talks", enquiries: "enquiries", create: "create", gallery: "gallery", plan: "calendar", ideas: "ideas" };
+    sales: "schools", schools: "schools", school: "schools", followups: "schools", talks: "talks", enquiries: "enquiries", create: "create", gallery: "gallery", videos: "gallery", plan: "calendar", ideas: "ideas" };
   var ADMIN_ONLY = ["transcripts", "transcript", "tofile", "templates", "users", "drivecheck"];
   function canSee(k) { if (ADMIN_ONLY.indexOf(k) >= 0) return isAdmin(); if (k === "more") return true; return NAV_MOD[k] ? can(NAV_MOD[k], "view") : true; }
   var ICON = {
@@ -356,6 +372,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     followups: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
     talks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>',
     create: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
+    videos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M10 8.5v7l5.5-3.5z"/></svg>',
     gallery: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>',
     plan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18M8 14h2M14 14h2M8 18h2"/></svg>',
     ideas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>',
@@ -405,7 +422,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
   function strip(d) { var x = Object.assign({}, d); delete x.now; return x; }
   function signOut(silent) {
     if (!silent && S.token) api("logout").catch(function () {});
-    S.token = null; S.user = null; S.d = null; S.cache = {}; S.prefetched = false; S.crm = null; S.sRes = null; S.mkt = null; S.sch = null;
+    S.token = null; S.user = null; S.d = null; S.cache = {}; S.prefetched = false; S.crm = null; S.sRes = null; S.mkt = null; S.vids = null; vBlobClear(); S.sch = null;
     try { [localStorage, sessionStorage].forEach(function (x) { ["sam_admin_t", "sam_admin_u", "sam_admin_d"].forEach(function (k) { x.removeItem(k); }); }); } catch (e) {}
     if (!silent) location.hash = "";
     route();
@@ -478,7 +495,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
   };
   var APP_OF = { today: "practice", families: "practice", pipeline: "practice", bookings: "practice", transcripts: "practice", tofile: "practice", availability: "practice", templates: "practice", users: "practice", drivecheck: "practice", search: "practice", more: "practice",
     sales: "sales", schools: "sales", followups: "sales", talks: "sales", enquiries: "sales",
-    create: "marketing", gallery: "marketing", plan: "marketing", ideas: "marketing" };
+    create: "marketing", gallery: "marketing", videos: "marketing", plan: "marketing", ideas: "marketing" };
   function appList() { return ["practice", "sales", "marketing"].filter(function (a) { return navItemsAll(true, a).some(function (i) { return i[0] !== "more" && canSee(i[0]); }); }); }
   function appHome(a) { var it = navItemsAll(true, a).filter(function (i) { return i[0] !== "more" && canSee(i[0]); })[0]; return it ? it[0] : "apps"; }
   function curApp(cur) {
@@ -493,7 +510,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
   }
   function navItemsAll(full, app) {
     if (app === "sales") return [["sales", "Pipeline"], ["followups", "Follow-ups"], ["talks", "Talks"], ["enquiries", "Enquiries"]];
-    if (app === "marketing") return [["create", "Create"], ["gallery", "Ready to post"], ["plan", "Calendar"], ["ideas", "Ideas"]];
+    if (app === "marketing") return [["create", "Create"], ["videos", "Videos"], ["gallery", "Ready to post"], ["plan", "Calendar"], ["ideas", "Ideas"]];
     var items = [["today", "Today"], ["families", "Clients"]];
     if (full) items.push(["pipeline", "Client pipeline"]);
     items.push(["bookings", "Bookings"]);
@@ -2438,7 +2455,117 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
       }).catch(function () {});
     });
   }
-  var CH_ICON = { instagram: "📸", facebook: "👍", whatsapp: "💬", linkedin: "💼", print: "🖨", email: "✉️" };
+  /* ── Videos: finished videos, ready to download, share and tick off. Files come through the server, so staff need no Drive access ── */
+  var V_PILL = { "To post": "n", Planned: "wait", Posted: "ok" }, VB = {};   // VB: the last few videos opened, kept in memory only
+  function vBlobClear() { Object.keys(VB).forEach(function (k) { if (VB[k].url) URL.revokeObjectURL(VB[k].url); }); VB = {}; }
+  function vidsLoad(force) {
+    if (S.vids && !force) return Promise.resolve(S.vids);
+    return api("videos", force ? { fresh: 1 } : {}).then(function (r) { if (!r.ok) throw new Error(r.message); S.vids = r; return r; });
+  }
+  function vLen(s) { return s ? Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2) : ""; }
+  function vFind(code) { return S.vids && S.vids.videos.filter(function (v) { return v.code === code; })[0]; }
+  function vPut(v) { S.vids.videos = S.vids.videos.map(function (x) { return x.code === v.code ? v : x; }); S.mkt = null; }
+  function vThumb(v) { return '<span class="vph">' + ICON.videos + "</span>" + (safeUrl(v.thumb) ? '<img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(safeUrl(v.thumb)) + '" onerror="this.remove()" style="position:relative" />' : ""); }
+  function videosView(force) {
+    if (!S.vids || force) loading("videos");
+    vidsLoad(force).then(function (r) {
+      var f = S.vF = S.vF || { series: "All", status: "All", topic: "", q: "" }, all = r.videos;
+      var uniq = function (k) { var o = []; all.forEach(function (v) { if (o.indexOf(v[k]) < 0) o.push(v[k]); }); return o; };
+      var match = function (v, skip) { var q = f.q.trim().toLowerCase();
+        return (skip === "status" || f.status === "All" || v.status === f.status) && (skip === "series" || f.series === "All" || v.series === f.series) && (!f.topic || v.topic === f.topic) && (!q || (v.title + " " + v.topic + " " + v.caption).toLowerCase().indexOf(q) >= 0); };
+      var chip = function (k, val) { var n = all.filter(function (v) { return match(v, k) && (val === "All" || v[k] === val); }).length; return '<button class="chip' + (f[k] === val ? " on" : "") + '" data-vk="' + k + '" data-vv="' + esc(val) + '">' + esc(val) + " · " + n + "</button>"; };
+      var show = all.filter(function (v) { return match(v); });
+      var html = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Videos</h1><p class="sub" style="margin-bottom:6px">Finished videos in Nidhi\'s voice. Open one to download it, copy the caption and post.</p></div><button class="btn o sm" id="vr">Refresh</button></div>' +
+        '<div class="chips">' + ["All", "To post", "Planned", "Posted"].map(function (x) { return chip("status", x); }).join("") + "</div>" +
+        '<div class="chips" style="margin-top:0">' + ["All"].concat(uniq("series")).map(function (x) { return chip("series", x); }).join("") + "</div>" +
+        '<div class="vbar"><input class="search" id="vq" type="search" aria-label="Search videos" placeholder="Search: exams, sleep, anger…" value="' + esc(f.q) + '" /><select id="vt" aria-label="Topic"><option value="">All topics</option>' + uniq("topic").sort().map(function (t) { return "<option" + (t === f.topic ? " selected" : "") + ">" + esc(t) + "</option>"; }).join("") + "</select></div>" +
+        (show.length ? '<div class="gal vids">' + show.map(function (v) {
+          return '<a class="gtile" href="#videos/' + esc(v.code) + '"><span class="gimg">' + vThumb(v) + '<span class="pill ' + V_PILL[v.status] + '">' + esc(v.status === "Planned" ? ymdLabel(v.plan) : v.status) + "</span>" + (v.secs ? '<span class="gbadge">▶ ' + vLen(v.secs) + "</span>" : "") + '</span><span class="gt">' + esc(v.title) + '</span><span class="gs">' + esc(v.series + " · " + v.topic) + "</span></a>";
+        }).join("") + "</div>" : '<p class="empty">' + (all.length ? "No videos match. Try another filter." : "No videos found in Drive. Tap Refresh to look again.") + "</p>");
+      shell("videos", html);
+      [].forEach.call(root.querySelectorAll("[data-vk]"), function (b) { b.onclick = function () { f[b.dataset.vk] = b.dataset.vv; videosView(); }; });
+      $("#vr").onclick = function () { videosView(true); };
+      $("#vt").onchange = function () { f.topic = this.value; videosView(); };
+      $("#vq").oninput = function () { f.q = this.value; clearTimeout(S.t); S.t = setTimeout(function () { if (location.hash !== "#videos") return; videosView(); setTimeout(function () { var n = $("#vq"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 0); }, 250); };
+    }).catch(function (e) { fail("videos", e); });
+  }
+  /* the file, with progress; kept in memory so play, download and share use one fetch */
+  function vFetch(v, onPct) {
+    var c = VB[v.code]; if (c) return c.p;
+    var keys = Object.keys(VB); if (keys.length >= 3) { var o = VB[keys[0]]; if (o.url) URL.revokeObjectURL(o.url); delete VB[keys[0]]; }
+    c = VB[v.code] = {};
+    c.p = fetch(ADMIN_API, { method: "POST", body: JSON.stringify({ action: "videoFile", token: S.token, code: v.code }) }).then(function (r) {
+      if (!/^video\//.test(r.headers.get("content-type") || "")) return r.json().then(function (j) { if (j.code === "AUTH") signOut(true); throw new Error(j.message || "Couldn't load the video."); });
+      if (!r.body || !r.body.getReader) return r.blob();
+      var rd = r.body.getReader(), parts = [], got = 0, total = v.size || 0;
+      return (function next() { return rd.read().then(function (x) { if (x.done) return new Blob(parts, { type: "video/mp4" }); parts.push(x.value); got += x.value.length; if (total && onPct) onPct(Math.min(99, Math.round(got / total * 100))); return next(); }); })();
+    }).then(function (b) {
+      if (v.size && b.size !== v.size) throw new Error("The video didn't load fully. Please try again.");
+      c.blob = b; c.url = URL.createObjectURL(b); return c;
+    }).catch(function (e) { if (VB[v.code] === c) delete VB[v.code]; throw e; });
+    return c.p;
+  }
+  function vCopy(t) { return (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).catch(function () { var a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(a); a.select(); var ok = false; try { ok = document.execCommand("copy"); } catch (e) {} a.remove(); if (!ok) throw new Error("copy"); }); }
+  function videoView(code) {
+    if (!S.vids) loading("videos");
+    vidsLoad().then(function (r) {
+      var v = vFind(code); if (!v) { shell("videos", '<p><a class="linkbtn" href="#videos">← Videos</a></p><p class="empty">This video isn\'t on the list. <a href="#videos">See all videos</a></p>'); return; }
+      var ed = can("gallery", "edit"), ce = ed && can("calendar", "edit"), fresh = r.channels.filter(function (c) { return !v.posts.some(function (p) { return p.channel === c; }); });
+      var chSel = function (id, list, cur) { return '<select id="' + id + '">' + list.map(function (c) { return "<option" + (c === cur ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>"; };
+      var html = '<p style="margin-bottom:8px"><a class="linkbtn" href="#videos">← Videos</a></p><div class="row" style="flex-wrap:wrap;margin-bottom:14px"><div class="grow"><h1 class="h1">' + esc(v.title) + '</h1><p class="sub" style="margin-bottom:0">' + esc([v.series + " " + v.no, v.topic, vLen(v.secs), (v.size / 1048576).toFixed(1) + " MB"].filter(String).join(" · ")) + '</p></div><span class="pill ' + V_PILL[v.status] + '">' + esc(v.status) + "</span></div>" +
+        '<div class="vgrid"><div><div class="vplay" id="vp"><span class="vload" role="status">Loading video…</span></div>' +
+        '<div class="btns" style="margin-top:12px;justify-content:center"><button class="btn p" id="vs" disabled hidden>Share to an app</button><button class="btn p" id="vd" disabled>Download</button></div><p class="small muted" id="vh" style="text-align:center;margin-top:8px"></p></div><div>' +
+        '<h2 class="sec" style="margin-top:0">1. Caption</h2><div class="card"><div class="row" style="margin-bottom:10px"><div class="grow">' + (v.captionOk ? '<span class="pill ok">Approved · ' + esc(v.captionOk.replace(/\d{4}-\d\d-\d\d$/, ymdLabel)) + "</span>" : '<span class="pill wait">Caption not approved yet</span>') + '</div><span class="small muted" id="vn"></span></div>' +
+        '<textarea class="vcap" id="vc" maxlength="2200" aria-label="Caption"' + (ed ? "" : " readonly") + ">" + esc(v.caption) + "</textarea>" + (v.safety ? '<div class="vsafe"><b>Keep this line:</b> ' + esc(v.safety) + "</div>" : "") +
+        '<div class="btns" style="margin-top:12px"><button class="btn p" id="vcp">Copy caption</button>' + (ed ? '<button class="btn o" id="vcs" disabled>Save changes</button>' + (v.edited ? '<button class="btn o" id="vcr">Use the original</button>' : "") : "") +
+        (isAdmin() ? '<button class="btn o" id="vok">' + (v.captionOk ? "Remove approval" : "✓ Approve caption") + "</button>" : "") + "</div></div>" +
+        '<h2 class="sec">2. Plan</h2><div class="card">' + (v.plan ? "<p>Planned for <b>" + esc(ymdLabel(v.plan)) + "</b> on " + esc(v.planChannel) + '. <a href="#plan">See the calendar</a></p>' : '<p class="muted">No date yet.' + (ce ? " Pick one and it goes on the calendar." : "") + "</p>") +
+        (ce ? '<div class="vform"><div class="field"><label for="vpd">Date</label><input id="vpd" type="date" min="' + esc(r.today) + '" value="' + esc(v.plan) + '" /></div><div class="field"><label for="vpc">Where</label>' + chSel("vpc", r.channels, v.planChannel) + '</div><button class="btn o" id="vps">' + (v.plan ? "Change" : "Add to calendar") + "</button>" + (v.plan ? '<button class="linkbtn" id="vpx">Remove date</button>' : "") + "</div>" : "") + "</div>" +
+        '<h2 class="sec">3. Posted</h2><div class="card">' + (v.posts.length ? v.posts.map(function (p) {
+          return '<div class="vrow"><b>' + chIcon(p.channel) + " " + esc(p.channel) + '</b><span class="grow small muted">' + esc(ymdLabel(p.date)) + (p.by ? " · " + esc(p.by) : "") + "</span>" + (safeUrl(p.link) ? '<a class="btn o sm" href="' + esc(safeUrl(p.link)) + '" target="_blank" rel="noopener">Open ↗</a>' : "") + (ed && p.by !== "Calendar" ? '<button class="linkbtn" data-un="' + esc(p.channel) + '">Undo</button>' : "") + "</div>";
+        }).join("") : '<p class="muted">Not posted anywhere yet.</p>') +
+        (ed && fresh.length ? '<div class="vform"><div class="field"><label for="vxc">Where</label>' + chSel("vxc", fresh, v.planChannel) + '</div><div class="field"><label for="vxd">Date</label><input id="vxd" type="date" max="' + esc(r.today) + '" value="' + esc(r.today) + '" /></div><div class="field w"><label for="vxl">Link to the post (optional)</label><input id="vxl" inputmode="url" placeholder="https://" /></div><button class="btn p" id="vxs">Mark as posted</button></div>' : "") + "</div>" +
+        (ed ? "" : '<p class="small muted" style="margin-top:10px">Your role can download and copy. Ask Nidhi if you also need to update the status.</p>') + "</div></div>";
+      shell("videos", html);
+      var here = function () { return location.hash === "#videos/" + code; };
+      var save = function (b, body, msg) { b.disabled = true; api("videoSave", Object.assign({ code: v.code }, body)).then(function (x) { if (!x.ok) throw new Error(x.message); vPut(x.video); toast(msg); if (here()) videoView(code); }).catch(function (e) { b.disabled = false; toast(e.message); }); };
+      var box = $("#vp"), cap = $("#vc"), dirty = function () { return cap.value.trim() !== v.caption.trim(); };
+      if (safeUrl(v.thumb)) box.style.backgroundImage = 'url("' + safeUrl(v.thumb) + '")';
+      /* caption */
+      var count = function () { $("#vn").textContent = cap.value.length + " / 2,200"; if ($("#vcs")) $("#vcs").disabled = !dirty(); if ($("#vok")) $("#vok").disabled = dirty(); }; cap.oninput = count; count();
+      $("#vcp").onclick = function () { vCopy(cap.value).then(function () { toast("Caption copied"); }, function () { cap.focus(); cap.select(); toast("Press Ctrl+C to copy"); }); };
+      if ($("#vcs")) $("#vcs").onclick = function () { save(this, { do: "caption", caption: cap.value }, "Caption saved"); };
+      if ($("#vcr")) $("#vcr").onclick = function () { if (confirm("Replace your caption with the original one?")) save(this, { do: "caption", caption: "" }, "Original caption is back"); };
+      if ($("#vok")) $("#vok").onclick = function () { save(this, { do: "captionOk", on: !v.captionOk }, v.captionOk ? "Approval removed" : "Caption approved"); };
+      /* plan and posted */
+      var keep = function () { if (!dirty()) return true; toast("Save your caption changes first"); cap.focus(); return false; };
+      if ($("#vps")) $("#vps").onclick = function () { var d = $("#vpd").value; if (!d) { toast("Pick a date"); return; } if (keep()) save(this, { do: "plan", date: d, channel: $("#vpc").value }, "On the calendar"); };
+      if ($("#vpx")) $("#vpx").onclick = function () { if (keep()) save(this, { do: "plan", date: "" }, "Date removed"); };
+      if ($("#vxs")) $("#vxs").onclick = function () { var l = $("#vxl").value.trim(); if (l && !safeUrl(l)) { toast("The link should start with https://"); return; } if (keep()) save(this, { do: "posted", channel: $("#vxc").value, date: $("#vxd").value, link: l }, "Marked as posted"); };
+      [].forEach.call(root.querySelectorAll("[data-un]"), function (b) { b.onclick = function () { if (keep()) save(b, { do: "unpost", channel: b.dataset.un }, "Undone"); }; });
+      /* the file */
+      var start = function () {
+        box.innerHTML = '<span class="vload" role="status">Loading video…</span>';
+        vFetch(v, function (n) { var l = box.querySelector(".vload"); if (l) l.textContent = "Loading video… " + n + "%"; }).then(function (c) {
+          if (!here() || !document.body.contains(box)) return;
+          var vid = document.createElement("video"); vid.controls = true; vid.playsInline = true; vid.preload = "metadata"; vid.src = c.url; if (safeUrl(v.thumb)) vid.poster = safeUrl(v.thumb);
+          box.innerHTML = ""; box.appendChild(vid);
+          var file = null; try { file = new File([c.blob], v.file, { type: "video/mp4" }); } catch (e) {}
+          var dl = $("#vd"), sh = $("#vs"), touch = window.matchMedia("(pointer: coarse)").matches; dl.disabled = false;
+          dl.onclick = function () { var a = document.createElement("a"); a.href = c.url; a.download = v.file; document.body.appendChild(a); a.click(); a.remove(); $("#vh").textContent = "Saved as " + v.file; };
+          if (touch && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+            sh.hidden = false; sh.disabled = false; dl.className = "btn o"; $("#vh").textContent = "Share copies the caption too. Choose Instagram, then paste it.";
+            sh.onclick = function () { vCopy(cap.value).catch(function () {}); navigator.share({ files: [file] }).catch(function (e) { if (e.name !== "AbortError") toast("Couldn't share. Use Download instead."); }); };
+          }
+        }).catch(function (e) {
+          if (!here() || !document.body.contains(box)) return;
+          box.innerHTML = '<button class="btn o sm" id="vre">Try again</button>'; $("#vh").textContent = e.message; $("#vre").onclick = function () { $("#vh").textContent = ""; start(); };
+        });
+      };
+      start();
+    }).catch(function (e) { fail("videos", e); });
+  }
+  var CH_ICON = { instagram: "📸", facebook: "👍", whatsapp: "💬", linkedin: "💼", print: "🖨", email: "✉️", youtube: "▶️" };
   function chIcon(ch) { var k = Object.keys(CH_ICON).filter(function (x) { return String(ch).toLowerCase().indexOf(x) >= 0; }); return k.map(function (x) { return CH_ICON[x]; }).join("") || "📣"; }
   function planView() {
     mview("plan", function (m) {
@@ -2470,10 +2597,11 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
   }
   function planPost(m, row) {
     var p = m.calendar.filter(function (x) { return x.row === row; })[0]; if (!p) return;
+    var vc = p.campaign === "Videos" && (String(p.source).match(/#((?:reel|try|new)-\d\d)$/) || [])[1];
     var md = modal('<p class="small muted">' + chIcon(p.channel) + " " + esc(p.channel) + " · " + esc(p.format) + " · for " + esc(p.audience) + " · " + esc(dDate(p.date + "T12:00:00+05:30")) + '</p><h3 style="font-size:22px;margin:6px 0 14px">' + esc(p.topic) + "</h3>" +
       '<p class="sub3" style="margin-top:0">Status</p><div class="chips stwrap">' + m.options.postStatuses.map(function (s) { return '<button class="chip' + (s === p.status ? " on" : "") + '" data-ps="' + esc(s) + '">' + esc(s) + "</button>"; }).join("") + "</div>" +
       '<p class="sub3">Link to the live post</p><div class="row"><input id="pl" class="grow" placeholder="https://instagram.com/p/…" value="' + esc(p.link) + '" style="border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--paper)" /></div>' +
-      '<div class="btns" style="margin-top:16px">' + (can("create", "edit") ? '<button class="btn p" id="pmk">✨ Make it in Create</button>' : "") + (can("calendar", "edit") ? '<button class="btn o" id="psv">Save</button>' : "") + (safeUrl(p.link) ? '<a class="btn o" href="' + esc(safeUrl(p.link)) + '" target="_blank" rel="noopener">Open post ↗</a>' : "") + "</div>");
+      '<div class="btns" style="margin-top:16px">' + (vc && can("gallery", "view") ? '<a class="btn p" href="#videos/' + vc + '">▶ Open the video</a>' : can("create", "edit") ? '<button class="btn p" id="pmk">✨ Make it in Create</button>' : "") + (can("calendar", "edit") ? '<button class="btn o" id="psv">Save</button>' : "") + (safeUrl(p.link) ? '<a class="btn o" href="' + esc(safeUrl(p.link)) + '" target="_blank" rel="noopener">Open post ↗</a>' : "") + "</div>");
     var status = p.status;
     [].forEach.call(md.querySelectorAll("[data-ps]"), function (b) { b.onclick = function () { status = b.dataset.ps; md.querySelectorAll("[data-ps]").forEach(function (x) { x.classList.toggle("on", x === b); }); }; });
     if (md.querySelector("#pmk")) md.querySelector("#pmk").onclick = function () { md.remove(); openInStudio({ topic: p.topic, audience: p.audience, format: p.format, branch: p.theme, row: p.row }); };
@@ -2584,6 +2712,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     if (p[0] === "followups") { S.sch = null; return followupsView(); }
     if (p[0] === "talks") return talksView();
     if (p[0] === "create") return createView();
+    if (p[0] === "videos") return id ? videoView(id) : videosView();
     if (p[0] === "gallery") return galleryView();
     if (p[0] === "plan") return planView();
     if (p[0] === "ideas") return ideasView();
