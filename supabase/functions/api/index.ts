@@ -8,6 +8,7 @@ import * as U from "./util.ts";
 import { geminiGenerate } from "./google.ts";
 import * as G from "./gwork.ts";
 import * as A from "./activity.ts";
+import * as VID from "./videos.ts";
 import { GoogleNotConnected } from "../_shared/gapi.ts";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, GET, OPTIONS" };
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -506,6 +507,7 @@ const API: Record<string, Api> = {
   mkt: { run: mkt, need: V("create", "gallery", "calendar", "ideas", "talks"), filter: mktFilter }, mktSetPost: { run: mktSetPost, need: E("calendar") },
   mktSaveSeed: { run: mktSaveSeed, need: E("ideas", "create") }, mktSaveSignup: { run: mktSaveSignup, need: E("talks") }, mktDeleteSignup: { run: mktDeleteSignup, need: E("talks") },
   mktThumbs: { run: G.mktThumbs, need: V("gallery") },
+  videos: { run: VID.videos, need: V("gallery") }, videoFile: { run: VID.videoFile, need: V("gallery") }, videoSave: { run: VID.videoSave, need: E("gallery") },
   studioStatus: { run: studioStatus, need: V("create") }, studioSetKey: { run: studioSetKey, admin: true }, studioWrite: { run: studioWrite, need: E("create") },
   studioSave: { run: G.studioSave, need: E("create") }, studioAddPost: { run: studioAddPost, need: E("create", "calendar") },
   mcpConnections: { run: mcpConnections, admin: true }, mcpRevoke: { run: mcpRevoke, admin: true },
@@ -529,7 +531,8 @@ Deno.serve(async (req) => {
     s.perms = s.role === "admin" ? null : await rolePerms(s.role);
     if (api.need && !api.need.some((n) => can(s, n[0], n[1])))
       return json({ ok: false, message: (api.need[0][1] === "edit" && api.need.some((n) => can(s, n[0], "view"))) ? "You can view this, but your role can't change it." : "You don't have access to this." });
-    let res = await api.run(b, s); if (api.filter) res = api.filter(res, s);
+    let res = await api.run(b, s); if (res instanceof Response) return new Response(res.body, { status: res.status, headers: { ...CORS, ...Object.fromEntries(res.headers) } });
+    if (api.filter) res = api.filter(res, s);
     return json(res);
   } catch (err) {
     console.error(err);
