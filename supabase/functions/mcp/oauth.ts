@@ -23,6 +23,7 @@ export function siteCors(req: Request): Record<string, string> {
   const o = req.headers.get("origin") || "";
   return SITE_ORIGINS.includes(o) ? { "Access-Control-Allow-Origin": o, "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Vary": "Origin" } : {};
 }
+export type Sess = { u: string, name: string, role: string, perms: Record<string, string> | null, tokenId?: string };
 const ANY_CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, mcp-protocol-version", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 
 /* ───────── discovery ───────── */
@@ -112,8 +113,8 @@ export async function clientInfo(url: URL, req: Request) {
     loopbackOnly: c ? (c.redirect_uris || []).every((u: string) => { try { return isLoopback(new URL(u)); } catch (_) { return false; } }) : false }, 200, siteCors(req));
 }
 
-/** Same password scheme and lockout as the admin sign-in. Only active admins may connect Claude. */
-async function verifyAdmin(username: string, password: string): Promise<{ ok: true, user: any } | { ok: false, message: string }> {
+/** Same password scheme and lockout as the admin sign-in. Any active member of staff may connect; what Claude can reach follows their role. */
+async function verifyStaff(username: string, password: string): Promise<{ ok: true, user: any } | { ok: false, message: string }> {
   const generic = { ok: false as const, message: "Wrong username or password." };
   const n = String(username || "").trim().toLowerCase();
   const r = n ? await q<any[]>(db.from("staff_users").select("*").eq("username", n).limit(1)) : [];
@@ -130,7 +131,6 @@ async function verifyAdmin(username: string, password: string): Promise<{ ok: tr
     await audit(u.username, "mcp-signin-failed", "attempt " + failed); return generic;
   }
   await q(db.from("staff_users").update({ failed: 0, locked_until: null }).eq("username", u.username));
-  if (String(u.role || "").trim().toLowerCase() !== "admin") { await audit(u.username, "mcp-signin-refused", "not an admin"); return { ok: false, message: "Only admins can connect Claude to Samhithe." }; }
   return { ok: true, user: u };
 }
 
@@ -145,7 +145,7 @@ export async function approve(req: Request) {
     back.searchParams.set("error", "access_denied"); if (p.state) back.searchParams.set("state", p.state); back.searchParams.set("iss", BASE);
     return json({ ok: true, redirect: back.toString() }, 200, cors);
   }
-  const v = await verifyAdmin(String(b.username || ""), String(b.password || ""));
+  const v = await verifyStaff(String(b.username || ""), String(b.password || ""));
   if (!v.ok) return json({ ok: false, message: v.message }, 200, cors);
   const code = U.rand();
   await q(db.from("mcp_codes").insert({ code_hash: await U.sha(code), client_id: c.client_id, username: v.user.username, redirect_uri: p.redirect_uri,
@@ -186,7 +186,7 @@ export async function token(req: Request) {
     if (f.redirect_uri && f.redirect_uri !== c.redirect_uri) return oerr("invalid_grant", "redirect_uri doesn't match.", 400, ANY_CORS);
     if (await s256(f.code_verifier) !== c.code_challenge) return oerr("invalid_grant", "PKCE verification failed.", 400, ANY_CORS);
     if (f.resource && !sameResource(f.resource)) return oerr("invalid_target", "Unknown resource.", 400, ANY_CORS);
-    const u = await activeAdmin(c.username); if (!u) return oerr("invalid_grant", "This account can no longer connect.", 400, ANY_CORS);
+    const u = await activeStaff(c.username); if (!u) return oerr("invalid_grant", "This account can no longer connect.", 400, ANY_CORS);
     return json(await issue({ client_id: c.client_id, username: c.username, scope: c.scope }), 200, ANY_CORS);
   }
   if (grant === "refresh_token") {
@@ -195,7 +195,7 @@ export async function token(req: Request) {
     const t = rows[0];
     if (!t || t.revoked_at || new Date(t.refresh_expires).getTime() < Date.now()) return oerr("invalid_grant", "The refresh token is invalid or expired.", 400, ANY_CORS);
     if (f.client_id && f.client_id !== t.client_id) return oerr("invalid_grant", "The refresh token belongs to another client.", 400, ANY_CORS);
-    const u = await activeAdmin(t.username); if (!u) return oerr("invalid_grant", "This account can no longer connect.", 400, ANY_CORS);
+    const u = await activeStaff(t.username); if (!u) return oerr("invalid_grant", "This account can no longer connect.", 400, ANY_CORS);
     return json(await issue({ id: t.id, client_id: t.client_id, username: t.username, scope: t.scope }), 200, ANY_CORS);
   }
   return oerr("unsupported_grant_type", "Use authorization_code or refresh_token.", 400, ANY_CORS);
@@ -210,24 +210,29 @@ export async function revoke(req: Request) {
 }
 
 /* ───────── bearer check for MCP calls ───────── */
-async function activeAdmin(username: string) {
+async function activeStaff(username: string) {
   const r = await q<any[]>(db.from("staff_users").select("username,name,role,active").eq("username", username).limit(1));
-  const u = r[0]; return u && u.active && String(u.role || "").trim().toLowerCase() === "admin" ? u : null;
+  return r[0] && r[0].active ? r[0] : null;
+}
+/** The role's permissions, read fresh on every call, so a change in Users & roles applies at once. (Same rules as api/auth.ts, which can't be imported here because it starts the api server.) */
+async function permsOf(role: string): Promise<Record<string, string>> {
+  const r = await q<any[]>(db.from("roles").select("perms").eq("key", role).limit(1)); return (r[0] && r[0].perms) || {};
 }
 export function unauthorized(invalid = false) {
   const h = 'Bearer resource_metadata="' + PRM_URL + '", scope="' + SCOPE + '"' + (invalid ? ', error="invalid_token", error_description="The access token is missing, expired or revoked."' : "");
   return json({ error: invalid ? "invalid_token" : "unauthorized", error_description: "Sign in to Samhithe to use this connector." }, 401, { "WWW-Authenticate": h, ...ANY_CORS, "Access-Control-Expose-Headers": "WWW-Authenticate" });
 }
-/** Returns the signed-in admin for a Bearer token, or null. */
-export async function bearer(req: Request): Promise<{ u: string, name: string, role: "admin", tokenId: string } | null> {
+/** Returns the signed-in person for a Bearer token, or null. */
+export async function bearer(req: Request): Promise<Sess | null> {
   const m = (req.headers.get("authorization") || "").match(/^Bearer\s+([A-Za-z0-9\-._~+/]+=*)$/i);
   if (!m) return null;
   const rows = await q<any[]>(db.from("mcp_tokens").select("*").eq("access_hash", await U.sha(m[1])).limit(1));
   const t = rows[0];
   if (!t || t.revoked_at || new Date(t.access_expires).getTime() < Date.now()) return null;
-  const u = await activeAdmin(t.username); if (!u) return null;
+  const u = await activeStaff(t.username); if (!u) return null;
   if (!t.last_used || Date.now() - new Date(t.last_used).getTime() > 60000) db.from("mcp_tokens").update({ last_used: new Date().toISOString() }).eq("id", t.id).then(() => {});
-  return { u: u.username, name: u.name || u.username, role: "admin", tokenId: t.id };
+  const role = String(u.role || "").trim().toLowerCase().replace(/\s+/g, " ") || "assistant";
+  return { u: u.username, name: u.name || u.username, role, perms: role === "admin" ? null : await permsOf(role), tokenId: t.id };
 }
 
 export async function audit(user: string, action: string, detail = "") {

@@ -33,7 +33,7 @@ j = await handleRpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { pro
 ok(j.result.protocolVersion === "2025-06-18" && j.result.capabilities.tools, "initialize");
 ok(await handleRpc({ jsonrpc: "2.0", method: "notifications/initialized" }, s) === null, "notification → no body");
 j = await handleRpc({ jsonrpc: "2.0", id: 2, method: "tools/list" }, s);
-ok(j.result.tools.length === 13 && j.result.tools.every((t: any) => t.inputSchema && t.inputSchema.type === "object"), "tools/list (" + j.result.tools.length + " tools)");
+ok(j.result.tools.length === 19 && j.result.tools.every((t: any) => t.inputSchema && t.inputSchema.type === "object"), "tools/list (" + j.result.tools.length + " tools)");
 console.log("  " + j.result.tools.map((t: any) => t.name).join(", "));
 j = await handleRpc({ jsonrpc: "2.0", id: 3, method: "nope" }, s); ok(j.error && j.error.code === -32601, "unknown method");
 j = await handleRpc([{ jsonrpc: "2.0", id: 4, method: "ping" }, { jsonrpc: "2.0", method: "notifications/x" }], s);

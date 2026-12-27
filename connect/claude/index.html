@@ -48,12 +48,12 @@
   fetch(API + "/oauth/client?" + new URLSearchParams(p).toString()).then(function (r) { return r.json(); }).then(function (c) {
     if (!c.ok) { fail(c.message || "This request can't be used."); return; }
     box.innerHTML =
-      '<div class="who"><b>' + esc(c.name || "Claude") + '</b> wants to use your Samhithe admin account. It will be able to read client families, sessions, intake forms, notes and transcripts, and add notes and follow-ups.<br><br>You will be sent back to <b>' + esc(c.redirectHost) + '</b>.</div>' +
+      '<div class="who"><b>' + esc(c.name || "Claude") + '</b> wants to use your Samhithe admin account. It will be able to see and change what your role allows in the admin, and nothing more. For admins, that includes client families, sessions, notes and transcripts.<br><br>You will be sent back to <b>' + esc(c.redirectHost) + '</b>.</div>' +
       (c.loopbackOnly ? '<div class="warn">This connection returns to an app on this computer (' + esc(c.redirectHost) + '). Only continue if you started it from Claude Code yourself.</div>' : "") +
-      '<form id="f" autocomplete="on"><label for="u">Admin username</label><input id="u" name="username" autocomplete="username" required>' +
+      '<form id="f" autocomplete="on"><label for="u">Your Samhithe username</label><input id="u" name="username" autocomplete="username" required>' +
       '<label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" required>' +
       '<div class="msg" id="m"></div><div class="row"><button type="button" class="o" id="no">Cancel</button><button class="p" id="yes">Allow</button></div></form>' +
-      '<p class="small">Only Samhithe admins can connect. You can disconnect Claude any time from Users &amp; roles in the admin.</p>';
+      '<p class="small">Use the same username and password as the Samhithe admin. You can disconnect Claude any time from Connect your AI in the admin.</p>';
     var f = document.getElementById("f"), m = document.getElementById("m"), yes = document.getElementById("yes"), no = document.getElementById("no");
     function send(extra) {
       yes.disabled = no.disabled = true; m.textContent = "";

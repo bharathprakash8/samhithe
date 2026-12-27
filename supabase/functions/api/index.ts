@@ -10,6 +10,7 @@ import * as G from "./gwork.ts";
 import * as A from "./activity.ts";
 import * as B from "./blog.ts";
 import { analytics } from "./analytics.ts";
+import * as AI from "./ai.ts";
 import * as O from "./outreach.ts";
 import * as P from "./push.ts";
 import * as VID from "./videos.ts";
@@ -519,6 +520,7 @@ const API: Record<string, Api> = {
   studioStatus: { run: studioStatus, need: V("create") }, studioSetKey: { run: studioSetKey, admin: true }, studioWrite: { run: studioWrite, need: E("create") },
   studioSave: { run: G.studioSave, need: E("create") }, studioAddPost: { run: studioAddPost, need: E("create", "calendar") },
   mcpConnections: { run: mcpConnections, admin: true }, mcpRevoke: { run: mcpRevoke, admin: true },
+  myAi: { run: AI.myAi }, myAiOff: { run: AI.myAiOff }, aiAsk: { run: (b, s) => AI.aiAsk(b, s, can) }, aiGet: { run: AI.aiGet },
   googleStatus: { run: G.googleStatus, admin: true }, googleConnectUrl: { run: async (b) => G.googleConnectUrl(b), admin: true },
   refresh: { run: G.refresh, admin: true },
 };
