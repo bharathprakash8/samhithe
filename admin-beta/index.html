@@ -1982,6 +1982,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
       "- No blame, guilt or fear. No made-up statistics, studies or testimonials. No real names of children.",
       "- Each slide: headline at most 9 words; body at most 28 words. At most one emoji in the whole piece.",
       "- The first slide must stop the scroll (a question or a 'that's me!' moment). The last content slide gives one small, practical step.",
+      "- Video voiceover: scene 1 opens with a question or a 'that's me!' moment, scene 2 explains it simply, scene 3 gives the one small step. Full sentences that sound right when spoken aloud. No emojis or hashtags in it.",
       "- Do not write a separate call-to-action slide; it is added automatically.",
       "",
       "JSON FORMAT:",
@@ -1993,7 +1994,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
       '  "hashtags": ["8 to 12 relevant hashtags without #"],',
       '  "whatsapp": "a WhatsApp message version, 40–70 words, friendly, no hashtags",',
       '  "image_prompt": "a detailed prompt for an AI image generator: warm flat illustration in soft cream, sage green, clay orange and sky blue; an Indian family scene that matches the first slide; no text or letters in the image; children shown from behind or as simple stylised figures, no realistic child faces; calm and hopeful; portrait 4:5",',
-      '  "video_prompt": "a detailed prompt for an 8-second AI video clip (vertical 9:16) showing the same scene with gentle motion; warm natural light; stylised animation, no realistic child faces, no text on screen"',
+      '  "video": [ exactly 3 scenes for a quick 24-second vertical video that tells this same story, 8 seconds each: { "scene": "what we see: place, people, light and one simple gentle action, 25–45 words; an everyday Indian home, school or street with ordinary clothes, not festive; keep the same people and look in all 3; children only as stylised figures or from behind, no realistic child faces", "voiceover": "the exact words the narrator speaks, 14–18 words, natural spoken language" } ]',
       "}"
     ].filter(function (l) { return l !== ""; }).join("\n").replace(/\n(VOICE|JSON)/g, "\n\n$1");
   }
@@ -2009,7 +2010,29 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     if (!slides.length) throw new Error("The reply had no slides. Try again in Gemini.");
     return { title: String(j.title || "").slice(0, 80), slides: slides.slice(0, 10), cta: String(j.cta || "").slice(0, 140), caption: String(j.caption || "").slice(0, 2200),
       hashtags: (Array.isArray(j.hashtags) ? j.hashtags : String(j.hashtags || "").split(/[\s,]+/)).map(function (h) { return String(h).replace(/^#/, "").replace(/[^\w]/g, ""); }).filter(Boolean).slice(0, 15),
-      whatsapp: String(j.whatsapp || "").slice(0, 1000), image_prompt: String(j.image_prompt || "").slice(0, 2000), video_prompt: String(j.video_prompt || "").slice(0, 2000) };
+      whatsapp: String(j.whatsapp || "").slice(0, 1000), image_prompt: String(j.image_prompt || "").slice(0, 2000), video_prompt: String(j.video_prompt || "").slice(0, 2000),
+      video: (Array.isArray(j.video) ? j.video : []).map(function (v) { v = v || {}; return { scene: String(v.scene || "").trim().slice(0, 700), say: String(v.voiceover || "").replace(/\s+/g, " ").trim().slice(0, 300) }; }).filter(function (v) { return v.scene && v.say; }).slice(0, 4) };
+  }
+
+  /* Quick video: one ready-to-paste Gemini prompt per 8-second clip. The voice, accent and caption rules are added here, so they can't go missing. */
+  function stClips(st) {
+    var c = st.content; if (c.video && c.video.length) return c.video;
+    var look = String(c.image_prompt || c.video_prompt || "").replace(/[^.;,]*\b(text|letters|portrait|4:5|9:16)\b[^.;,]*[.;,]?/gi, "").trim().slice(0, 500) || "An ordinary Indian family at home in a Bengaluru flat, everyday clothes, soft daylight, gentle movement";
+    c.video = c.slides.slice(0, 3).map(function (x) {   // drafts made before this existed: use the slide words
+      var out = x.headline.replace(/([^.?!])$/, "$1."), n = out.split(/\s+/).length;
+      (x.body.match(/[^.?!]+[.?!]*/g) || []).some(function (q) { var w = q.trim().split(/\s+/).length; if (n + w > 20) return true; out += " " + q.trim(); n += w; return false; });
+      return { scene: look, say: out };
+    });
+    return c.video;
+  }
+  function stClipPrompt(st, i) {
+    var v = stClips(st), k = v[i], l = st.lang, voice = l === "Kannada" ? "Kannada, the way it is spoken in Bengaluru" : l === "Hindi" ? "Hindi, the way it is spoken in everyday India" : "English with a natural Indian accent, the way an educated woman from Bengaluru speaks. Not American, not British, not exaggerated";
+    return ["Create an 8-second vertical video (9:16) with sound. This is clip " + (i + 1) + " of " + v.length + " of one short video, so keep the same style, people, narrator and captions in every clip.", "",
+      "SCENE: " + k.scene, "STYLE: warm, soft stylised animation in cream, sage green, clay orange and sky blue. Everyday Indian setting and ordinary clothes, not festive. Slow, gentle camera movement. No realistic child faces.", "",
+      "VOICEOVER (spoken aloud by a narrator we don't see; nobody on screen moves their lips): \"" + k.say.replace(/"/g, "'") + "\"",
+      "VOICE: an Indian woman in her thirties, warm, calm and kind, speaking " + voice + ". Clear, unhurried pace. Say exactly these words, once, and finish before the clip ends.", "",
+      "CAPTIONS: show the same words on screen as they are spoken, a few words at a time, in the lower middle of the frame. Clean, bold, white rounded letters on a soft dark strip, easy to read on a phone. Spell every word exactly as written above. No other text, logos or watermarks.",
+      "SOUND: very soft, calm background music and light natural room sounds, much quieter than the voice.", "Keep the top right corner plain, because a logo will be placed there."].join("\n");
   }
 
   /* ── drawing ── */
@@ -2202,7 +2225,11 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
       '<p class="small muted" style="margin-top:8px">Change any words below and the design updates.</p></div>';
     html += '<div class="card"><p class="sub3" style="margin-top:0">Picture (optional)</p><p class="small muted">Copy this, paste it into Gemini, download the picture it makes, then add it here. It goes on the first ' + (st.fmt === "poster" ? "part of the poster" : "slide") + '.</p>' +
       '<div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn o sm" id="stimgp">Copy prompt &amp; open Gemini</button><label class="btn p sm" style="cursor:pointer">Add picture<input type="file" id="stimg" accept="image/*" hidden /></label>' + (st.img ? '<button class="btn q sm" id="stimgx">Remove picture</button>' : "") + "</div>" +
-      (st.fmt === "reel" ? '<p class="small muted" style="margin-top:12px">Want a moving clip too? <button class="btn o sm" id="stvidp">Copy video-clip prompt</button> Gemini can make a short clip you can add in Instagram\'s editor before or after this Reel.</p>' : "") + "</div>";
+      "</div>";
+    if (st.fmt !== "poster") html += '<div class="card"><p class="sub3" style="margin-top:0">Quick video with voice and captions (optional)</p><p class="small muted">Gemini makes about 8 seconds at a time, so there is one prompt for each clip. Each one asks for the voiceover' + (st.lang === "Kannada" || st.lang === "Hindi" ? " in " + st.lang : " in an Indian accent") + ', captions and soft music. Copy, paste in Gemini, download the clip, then join them in Instagram\'s editor.</p>' +
+      stClips(st).map(function (v, i) {
+        return '<div class="stedit" data-clip="' + i + '"><div class="small muted" style="font-weight:700">Clip ' + (i + 1) + ' · what the voice says</div><textarea rows="2" data-say aria-label="Voiceover for clip ' + (i + 1) + '">' + esc(v.say) + '</textarea><p class="small stlong" style="color:var(--bad);margin:0" hidden>That is a lot for 8 seconds. Try to keep it under 20 words.</p><div class="small muted" style="font-weight:700">What we see</div><textarea rows="2" data-scene aria-label="Scene for clip ' + (i + 1) + '">' + esc(v.scene) + '</textarea><button class="btn o sm" data-clipgo="' + i + '">Copy clip ' + (i + 1) + ' prompt &amp; open Gemini</button></div>';
+      }).join("") + '<div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="btn q sm" id="stvo">Copy the whole voiceover</button></div><p class="small muted" style="margin-top:8px">Watch each clip before you use it. AI captions can have spelling mistakes; if so, ask Gemini to make the clip again.</p></div>';
     html += '<div class="card"><p class="sub3" style="margin-top:0">Words</p>' + c.slides.map(function (s, i) {
       return '<div class="stedit" data-i="' + i + '"><div class="small muted" style="font-weight:700">' + (st.fmt === "poster" ? (i ? "Point " + i : "Title") : "Slide " + (i + 1)) + '</div><input data-f="label" value="' + esc(s.label) + '" placeholder="Tag" /><input data-f="headline" value="' + esc(s.headline) + '" placeholder="Headline" /><textarea data-f="body" rows="2" placeholder="Text">' + esc(s.body) + "</textarea>" +
         (c.slides.length > 1 ? '<button class="btn q sm" data-del="' + i + '">Remove</button>' : "") + "</div>";
@@ -2265,7 +2292,12 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
       $("#stcta").oninput = function () { st.content.cta = this.value; stSave(); clearTimeout(tm); tm = setTimeout(paint, 250); };
       [].forEach.call(box.querySelectorAll("[data-del]"), function (b) { b.onclick = function () { st.content.slides.splice(+b.dataset.del, 1); stSave(); createView(); }; });
       $("#stimgp").onclick = function () { window.open("https://gemini.google.com/app", "_blank", "noopener"); stCopy(st.content.image_prompt || "Warm flat illustration of an Indian family moment, soft cream, sage green, clay orange and sky blue, no text, no realistic child faces, portrait 4:5", this); };
-      if ($("#stvidp")) $("#stvidp").onclick = function () { stCopy(st.content.video_prompt || "", this); };
+      [].forEach.call(box.querySelectorAll("[data-clip]"), function (d) {
+        var i = +d.dataset.clip, say = d.querySelector("[data-say]"), sc = d.querySelector("[data-scene]"), long = function () { d.querySelector(".stlong").hidden = say.value.trim().split(/\s+/).length <= 20; }; long();
+        say.oninput = function () { st.content.video[i].say = say.value.replace(/\s+/g, " ").trim(); long(); stSave(); }; sc.oninput = function () { st.content.video[i].scene = sc.value.trim(); stSave(); };
+        d.querySelector("[data-clipgo]").onclick = function () { if (!st.content.video[i].say) { toast("Write what the voice should say first"); say.focus(); return; } var p = stClipPrompt(st, i); stCopyFallback(p); stCopy(p, this); window.open("https://gemini.google.com/app", "_blank", "noopener"); toast("Copied. Paste it in Gemini."); };
+      });
+      if ($("#stvo")) $("#stvo").onclick = function () { stCopy(stClips(st).map(function (v) { return v.say; }).join("\n\n"), this); };
       $("#stimg").onchange = function () {
         var file = this.files[0]; if (!file) return; if (file.size > 15e6) { toast("That picture is too big (max 15 MB)"); return; }
         var url = URL.createObjectURL(file), im = new Image(); im.onload = function () { st.img = im; createView(); }; im.onerror = function () { toast("Couldn't open that picture"); }; im.src = url;
