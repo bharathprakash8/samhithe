@@ -2004,6 +2004,12 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, function () { stCopyFallback(text); done(); });
     else { stCopyFallback(text); done(); }
   }
+  /* ChatGPT fills its box from the link; the copy is a backup (very long text, or a phone app that ignores the link) */
+  function openGPT(text) {
+    stCopyFallback(text); if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).catch(function () {});
+    var u = "https://chatgpt.com/?q=" + encodeURIComponent(text), fits = u.length < 14000; window.open(fits ? u : "https://chatgpt.com/", "_blank", "noopener");
+    toast(fits ? "Opening ChatGPT. If nothing appears there, just paste." : "Copied. Paste it in ChatGPT.");
+  }
   function stCopyFallback(text) { var t = document.createElement("textarea"); t.value = text; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e) {} t.remove(); }
 
   /* The long prompt Nidhi pastes into Gemini (or the Studio sends for her) */
@@ -2051,8 +2057,8 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
   }
   function stParse(text) {
     var t = String(text || "").trim(), m = t.match(/```(?:json)?\s*([\s\S]*?)```/i); if (m) t = m[1];
-    var a = t.indexOf("{"), b = t.lastIndexOf("}"); if (a < 0 || b < a) throw new Error("I couldn't find the reply's JSON. Copy Gemini's whole answer and paste it again.");
-    var j; try { j = JSON.parse(t.slice(a, b + 1)); } catch (e) { try { j = JSON.parse(t.slice(a, b + 1).replace(/[\u201C\u201D]/g, '"').replace(/,\s*([}\]])/g, "$1")); } catch (e2) { throw new Error("Gemini's reply was cut off or not in the right shape. Ask Gemini to “reply again with the full JSON”, then paste it."); } }
+    var a = t.indexOf("{"), b = t.lastIndexOf("}"); if (a < 0 || b < a) throw new Error("I couldn't find the reply's JSON. Copy the whole answer and paste it again.");
+    var j; try { j = JSON.parse(t.slice(a, b + 1)); } catch (e) { try { j = JSON.parse(t.slice(a, b + 1).replace(/[\u201C\u201D]/g, '"').replace(/,\s*([}\]])/g, "$1")); } catch (e2) { throw new Error("The reply was cut off or not in the right shape. Ask the AI to “reply again with the full JSON”, then paste it."); } }
     var slides = (Array.isArray(j.slides) ? j.slides : []).map(function (s) { return { label: String(s.label || "").slice(0, 40), headline: String(s.headline || "").slice(0, 140), body: String(s.body || "").slice(0, 320) }; }).filter(function (s) { return s.headline || s.body; });
     if (!slides.length) throw new Error("The reply had no slides. Try again in Gemini.");
     return { title: String(j.title || "").slice(0, 80), slides: slides.slice(0, 10), cta: String(j.cta || "").slice(0, 140), caption: String(j.caption || "").slice(0, 2200),
@@ -2252,12 +2258,11 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
   }
   function stWriteHtml(st) {
     var auto = S.stStatus && S.stStatus.hasKey;
-    var html = '<div class="card"><h3 style="font-size:22px">Let Gemini write it</h3><p class="small muted" style="margin:4px 0 14px">' + esc(stFmt(st.fmt)[1]) + " for " + esc(ST_AUD.filter(function (a) { return a[0] === st.aud; })[0][1].toLowerCase()) + " · " + esc(st.topic || stBranch(st)[3][0]) + "</p>" +
+    var html = '<div class="card"><h3 style="font-size:22px">Let AI write it</h3><p class="small muted" style="margin:4px 0 14px">' + esc(stFmt(st.fmt)[1]) + " for " + esc(ST_AUD.filter(function (a) { return a[0] === st.aud; })[0][1].toLowerCase()) + " · " + esc(st.topic || stBranch(st)[3][0]) + "</p>" +
       (auto ? '<button class="btn p" id="stauto" style="width:100%;margin-bottom:12px">✨ Write it for me</button><p class="small muted" style="text-align:center;margin-bottom:12px">— or do it by hand —</p>' : "") +
-      '<ol class="stol"><li><button class="btn p sm" id="stcopy">✨ Copy &amp; open Gemini</button> <span class="small muted">then paste (Ctrl+V, or long-press → Paste) and send</span></li>' +
-      '<li class="small muted" style="list-style:none;margin-left:-20px">or <a href="' + esc("https://chatgpt.com/?q=" + encodeURIComponent(stPrompt(st))) + '" target="_blank" rel="noopener">open it in ChatGPT, already filled in ↗</a></li>' +
-      '<li>Copy Gemini\'s whole answer and paste it here:</li></ol>' +
-      '<textarea id="streply" rows="6" placeholder="Paste Gemini\'s answer here…" style="width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:var(--paper)"></textarea>' +
+      '<ol class="stol"><li><button class="btn p sm" id="stgpt">Open in ChatGPT</button> <span class="small muted">fills in by itself; press Enter if it hasn\'t started</span><div style="margin-top:8px"><button class="btn o sm" id="stcopy">✨ Copy &amp; open Gemini</button> <span class="small muted">then paste (Ctrl+V, or long-press → Paste) and send</span></div></li>' +
+      '<li>Copy the whole answer and paste it here:</li></ol>' +
+      '<textarea id="streply" rows="6" placeholder="Paste the answer here…" style="width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:var(--paper)"></textarea>' +
       '<div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn q sm" data-step="1">← Back</button><button class="btn p" id="stuse">Use this →</button></div>' +
       '<details style="margin-top:14px"><summary class="small muted">See the prompt</summary><pre class="stpre">' + esc(stPrompt(st)) + "</pre></details></div>";
     if (st.content) html += '<div class="card"><p class="small">You already have a draft: <b>' + esc(st.content.title || "Untitled") + '</b>. <button class="btn o sm" data-step="3">Keep it and go to Design →</button></p></div>';
@@ -2270,8 +2275,8 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     var html = '<div class="card"><div class="row" style="flex-wrap:wrap;align-items:center"><h3 class="grow" style="font-size:22px">' + esc(c.title || "Your post") + '</h3><div class="chips" style="margin:0">' + ST_THEME.map(function (t) { return '<button class="chip' + (t[0] === st.theme ? " on" : "") + '" data-theme="' + t[0] + '">' + t[1] + "</button>"; }).join("") + "</div></div>" +
       '<div class="stprev" id="stprev"></div>' +
       '<p class="small muted" style="margin-top:8px">Change any words below and the design updates.</p></div>';
-    html += '<div class="card"><p class="sub3" style="margin-top:0">Picture (optional)</p><p class="small muted">Copy this, paste it into Gemini, download the picture it makes, then add it here. It goes on the first ' + (st.fmt === "poster" ? "part of the poster" : "slide") + '.</p>' +
-      '<div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn o sm" id="stimgp">Copy prompt &amp; open Gemini</button><label class="btn p sm" style="cursor:pointer">Add picture<input type="file" id="stimg" accept="image/*" hidden /></label>' + (st.img ? '<button class="btn q sm" id="stimgx">Remove picture</button>' : "") + "</div>" +
+    html += '<div class="card"><p class="sub3" style="margin-top:0">Picture (optional)</p><p class="small muted">Make a picture in ChatGPT (already filled in) or Gemini (paste it), download it, then add it here. It goes on the first ' + (st.fmt === "poster" ? "part of the poster" : "slide") + '.</p>' +
+      '<div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn o sm" id="stimgg">Open in ChatGPT</button><button class="btn o sm" id="stimgp">Copy prompt &amp; open Gemini</button><label class="btn p sm" style="cursor:pointer">Add picture<input type="file" id="stimg" accept="image/*" hidden /></label>' + (st.img ? '<button class="btn q sm" id="stimgx">Remove picture</button>' : "") + "</div>" +
       "</div>";
     if (st.fmt !== "poster") html += '<div class="card"><p class="sub3" style="margin-top:0">Quick video with voice and captions (optional)</p><p class="small muted">Gemini makes about 8 seconds at a time, so there is one prompt for each clip. Each one asks for the voiceover' + (st.lang === "Kannada" || st.lang === "Hindi" ? " in " + st.lang : " in an Indian accent") + ', captions and soft music. Copy, paste in Gemini, download the clip, then join them in Instagram\'s editor.</p>' +
       stClips(st).map(function (v, i) {
@@ -2315,6 +2320,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
       $("#stideas").onclick = function () { keep(); stCopy(stIdeasPrompt(st), this); };
       $("#stnext1").onclick = function () { keep(); if (!st.topic) st.topic = stBranch(st)[3][0]; go(2); };
     }
+    if ($("#stgpt")) $("#stgpt").onclick = function () { openGPT(stPrompt(st)); };
     if ($("#stcopy")) {
       $("#stcopy").onclick = function () { var w = window.open("https://gemini.google.com/app", "_blank", "noopener"); stCopy(stPrompt(st), this); if (!w) toast("Copied. Now open gemini.google.com and paste."); };
       $("#stuse").onclick = function () { try { st.content = stParse($("#streply").value); st.folderUrl = null; st.step = 3; stSave(); createView(); window.scrollTo(0, 0); } catch (e) { toast(e.message); } };
@@ -2338,7 +2344,9 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
       [].forEach.call(box.querySelectorAll(".stedit [data-f]"), function (el) { el.oninput = function () { var i = +el.closest("[data-i]").dataset.i; st.content.slides[i][el.dataset.f] = el.value; stSave(); clearTimeout(tm); tm = setTimeout(paint, 250); }; });
       $("#stcta").oninput = function () { st.content.cta = this.value; stSave(); clearTimeout(tm); tm = setTimeout(paint, 250); };
       [].forEach.call(box.querySelectorAll("[data-del]"), function (b) { b.onclick = function () { st.content.slides.splice(+b.dataset.del, 1); stSave(); createView(); }; });
-      $("#stimgp").onclick = function () { window.open("https://gemini.google.com/app", "_blank", "noopener"); stCopy(st.content.image_prompt || "Warm flat illustration of an Indian family moment, soft cream, sage green, clay orange and sky blue, no text, no realistic child faces, portrait 4:5", this); };
+      var picP = function () { return st.content.image_prompt || "Warm flat illustration of an Indian family moment, soft cream, sage green, clay orange and sky blue, no text, no realistic child faces, portrait 4:5"; };
+      $("#stimgp").onclick = function () { window.open("https://gemini.google.com/app", "_blank", "noopener"); stCopy(picP(), this); };
+      $("#stimgg").onclick = function () { openGPT("Create this image: " + picP()); };
       [].forEach.call(box.querySelectorAll("[data-clip]"), function (d) {
         var i = +d.dataset.clip, say = d.querySelector("[data-say]"), sc = d.querySelector("[data-scene]"), long = function () { d.querySelector(".stlong").hidden = say.value.trim().split(/\s+/).length <= 20; }; long();
         say.oninput = function () { st.content.video[i].say = say.value.replace(/\s+/g, " ").trim(); long(); stSave(); }; sc.oninput = function () { st.content.video[i].scene = sc.value.trim(); stSave(); };
@@ -2461,10 +2469,10 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
   }
   function emParse(text, school, contact) {
     var t = String(text || "").replace(/\r/g, "").replace(/^\s*```.*$/gm, "").replace(/\*\*/g, "").trim(), k = t.match(/^[ \t#>*]*subject(?: line)?[ \t]*:[ \t]*(.+)$/im);
-    if (!t) throw new Error("Paste Gemini's answer first.");
-    if (/^Write one email for Samhithe/.test(t)) throw new Error("That is the question, not Gemini's answer. Paste it in Gemini, then copy what Gemini writes.");
+    if (!t) throw new Error("Paste the answer first.");
+    if (/^Write one email for Samhithe/.test(t)) throw new Error("That is the question, not the answer. Send it to ChatGPT or Gemini, then copy what it writes.");
     var body = (k ? t.slice(k.index + k[0].length) : t).trim(), a = body.search(/^Dear\b/m); if (a > 0) body = body.slice(a);
-    if (!k || body.length < 20) throw new Error("I couldn't find the subject and the email. Copy Gemini's whole answer, starting from “Subject:”, and paste it again.");
+    if (!k || body.length < 20) throw new Error("I couldn't find the subject and the email. Copy the whole answer, starting from “Subject:”, and paste it again.");
     var p = String(contact || "").trim().split(/\s+/), who = /^(mrs?|ms|miss|dr|smt|sri|shri|prof)\.?$/i.test(p[0]) ? p.slice(0, 2).join(" ") : p[0];
     var fill = function (v) { return v.replace(/\{contact\}/gi, function () { return who || "Sir / Madam"; }).replace(/\{school\}/gi, function () { return school; }); };
     return { subject: fill(k[1]).trim().slice(0, 200), body: fill(body).slice(0, 5000) };
@@ -2475,8 +2483,8 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     if (!list.length) { toast("No school has an email address saved yet"); return; }
     var m = modal('<h2 style="font-size:22px">' + (e ? "Change the email" : "New email") + "</h2>" + (e && e.status === "back" ? '<div class="emnote"><b>Please change:</b> ' + esc(e.note) + "</div>" : "") + (e && e.status === "approved" && !isAdmin() ? '<div class="emnote">This email is approved. If you change it, it needs approval again.</div>' : "") +
       '<div class="grid two"><div class="field"><label for="es">School</label><select id="es"' + (key ? " disabled" : "") + ">" + (key ? "" : '<option value="">Choose…</option>') + list.map(function (x) { return '<option value="' + esc(x.key) + '"' + (x.key === key ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + '</select></div><div class="field"><label for="et">To</label><select id="et"></select></div></div>' +
-      '<div class="aibox"><div class="field"><label for="ex">What should this email say?</label><textarea id="ex" rows="3" maxlength="1500" placeholder="e.g. We met on Tuesday. She liked the free parent talk. Offer 14 or 16 January and ask which suits them.">' + esc(e ? e.context : "") + '</textarea></div><p class="small muted" style="margin-top:6px">' + (r.ai ? "Google AI sees only this box, not the school's or contact's name. " : "Gemini gets only this box, not the school's or contact's name. ") + 'Don\'t write about children or families.</p>' + (r.ai ? '<button class="btn p sm" id="ew" style="margin-top:8px">✨ Write with Google AI</button>' :
-        '<ol class="stol" style="margin-top:8px"><li><button class="btn p sm" id="ecg">✨ Copy &amp; open Gemini</button> <span class="small muted">then paste (Ctrl+V, or long-press → Paste) and send</span></li><li>Copy Gemini\'s whole answer and paste it here:</li></ol><div class="field"><textarea id="erp" rows="4" aria-label="Gemini\'s answer" placeholder="Paste Gemini\'s answer here…"></textarea></div><button class="btn o sm" id="eus" style="margin-top:8px">Put it in the email ↓</button>') + "</div>" +
+      '<div class="aibox"><div class="field"><label for="ex">What should this email say?</label><textarea id="ex" rows="3" maxlength="1500" placeholder="e.g. We met on Tuesday. She liked the free parent talk. Offer 14 or 16 January and ask which suits them.">' + esc(e ? e.context : "") + '</textarea></div><p class="small muted" style="margin-top:6px">' + (r.ai ? "Google AI sees only this box, not the school's or contact's name. " : "The AI gets only this box, not the school's or contact's name. ") + 'Don\'t write about children or families.</p>' + (r.ai ? '<button class="btn p sm" id="ew" style="margin-top:8px">✨ Write with Google AI</button>' :
+        '<ol class="stol" style="margin-top:8px"><li><button class="btn p sm" id="ect">Open in ChatGPT</button> <span class="small muted">fills in by itself; press Enter if it hasn\'t started</span><div style="margin-top:8px"><button class="btn o sm" id="ecg">✨ Copy &amp; open Gemini</button> <span class="small muted">then paste (Ctrl+V, or long-press → Paste) and send</span></div></li><li>Copy the whole answer and paste it here:</li></ol><div class="field"><textarea id="erp" rows="4" aria-label="The AI answer" placeholder="Paste the answer here…"></textarea></div><button class="btn o sm" id="eus" style="margin-top:8px">Put it in the email ↓</button>') + "</div>" +
       '<div class="field"><label for="ej">Subject</label><input id="ej" maxlength="200" value="' + esc(e ? e.subject : "") + '" /></div><div class="field"><label for="eo">Email</label><textarea id="eo" maxlength="5000" style="min-height:230px">' + esc(e ? e.body : "") + "</textarea></div>" +
       '<div class="field"><label>When should it go?</label><label class="radio"><input type="radio" name="ew2" value="now"' + (e && e.sendAt ? "" : " checked") + " /> " + (isAdmin() ? "Now" : "As soon as it's approved") + '</label><label class="radio"><input type="radio" name="ew2" value="at"' + (e && e.sendAt ? " checked" : "") + ' /> At a set time</label><input type="datetime-local" id="ed2" aria-label="Date and time" value="' + (e && e.sendAt ? localDT(e.sendAt) : "") + '"' + (e && e.sendAt ? "" : " hidden") + " /></div>" +
       '<div class="btns" style="margin-top:16px"><button class="btn p" id="eg">' + (isAdmin() ? "Approve" : "Send for approval") + '</button><button class="btn o" id="ev">Save as draft</button></div><div id="mm"></div>');
@@ -2484,6 +2492,10 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     m.onclick = function (x) { if (x.target.className === "x" && (!$m("#eo").value || ($m("#eo").value === (e ? e.body : "")) || confirm("Close without saving?"))) m.remove(); };   // a tap outside must not lose the text
     var tos = function () { var sc = list.filter(function (x) { return x.key === $m("#es").value; })[0]; $m("#et").innerHTML = sc ? sc.contacts.map(function (c) { return '<option value="' + esc(c.email) + '"' + (e && e.to === c.email ? " selected" : "") + ">" + esc((c.name ? c.name + " · " : "") + c.email) + "</option>"; }).join("") : ""; }; tos(); $m("#es").onchange = tos;
     [].forEach.call(m.querySelectorAll('[name="ew2"]'), function (x) { x.onchange = function () { $m("#ed2").hidden = m.querySelector('[name="ew2"]:checked').value !== "at"; }; });
+    if ($m("#ect")) $m("#ect").onclick = function () {
+      var about = $m("#ex").value.trim(); if (about.length < 10) { err("First write what the email should say, in a sentence or two."); $m("#ex").focus(); return; }
+      err(""); openGPT(emPrompt(about));
+    };
     if ($m("#ecg")) $m("#ecg").onclick = function () {
       var about = $m("#ex").value.trim(); if (about.length < 10) { err("First write what the email should say, in a sentence or two."); $m("#ex").focus(); return; }
       err(""); var p = emPrompt(about); stCopyFallback(p); stCopy(p, this); window.open("https://gemini.google.com/app", "_blank", "noopener"); toast("Copied. Paste it in Gemini.");
