@@ -13,6 +13,7 @@ export const MODULES = [
   { key: "enquiries", app: "Sales", label: "School enquiries" },
   { key: "create", app: "Marketing", label: "Create posts & Reels" }, { key: "gallery", app: "Marketing", label: "Ready to post" },
   { key: "calendar", app: "Marketing", label: "Calendar" }, { key: "ideas", app: "Marketing", label: "Ideas" },
+  { key: "blog", app: "Marketing", label: "Blog (approving is for admins only)" },
 ];
 export const PRACTICE = ["today", "families", "pipeline", "bookings", "availability", "search"];
 export const ROLE_SEED: [string, Record<string, string>][] = [
