@@ -9,6 +9,8 @@ import { geminiGenerate } from "./google.ts";
 import * as G from "./gwork.ts";
 import * as A from "./activity.ts";
 import * as B from "./blog.ts";
+import * as O from "./outreach.ts";
+import * as P from "./push.ts";
 import { GoogleNotConnected } from "../_shared/gapi.ts";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, GET, OPTIONS" };
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -507,6 +509,8 @@ const API: Record<string, Api> = {
   mkt: { run: mkt, need: V("create", "gallery", "calendar", "ideas", "talks"), filter: mktFilter }, mktSetPost: { run: mktSetPost, need: E("calendar") },
   mktSaveSeed: { run: mktSaveSeed, need: E("ideas", "create") }, mktSaveSignup: { run: mktSaveSignup, need: E("talks") }, mktDeleteSignup: { run: mktDeleteSignup, need: E("talks") },
   mktThumbs: { run: G.mktThumbs, need: V("gallery") },
+  emails: { run: O.emails, need: V("schools") }, emailDraft: { run: O.emailDraft, need: E("schools") }, emailSave: { run: O.emailSave, need: E("schools") }, emailDecide: { run: O.emailDecide, need: E("schools") },
+  pushKey: { run: P.pushKey, need: V("schools") }, pushOn: { run: P.pushOn, need: V("schools") }, pushOff: { run: P.pushOff },
   blogList: { run: B.blogList, need: V("blog") }, blogPost: { run: B.blogPost, need: V("blog") }, blogNew: { run: B.blogNew, need: E("blog") }, blogSave: { run: B.blogSave, need: E("blog") }, blogMove: { run: B.blogMove, need: E("blog") },
   studioStatus: { run: studioStatus, need: V("create") }, studioSetKey: { run: studioSetKey, admin: true }, studioWrite: { run: studioWrite, need: E("create") },
   studioSave: { run: G.studioSave, need: E("create") }, studioAddPost: { run: studioAddPost, need: E("create", "calendar") },
@@ -524,6 +528,7 @@ Deno.serve(async (req) => {
     if (a === "login") return json(await login(b));
     if (a === "forgot") return json(await forgot(b));
     if (a === "reset") return json(await reset(b));
+    if (a === "emailTick") return json(await O.emailTick(b));
     const s = await session(b.token);
     if (!s) return json({ ok: false, code: "AUTH", message: "Please sign in again." });
     const api = API[a]; if (!api) return json({ ok: false, message: "Unknown request." });

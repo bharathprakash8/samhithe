@@ -206,7 +206,7 @@ const b64url = (bytes: Uint8Array) => b64(bytes).replace(/\+/g, "-").replace(/\/
 const encHeader = (v: string) => /^[\x20-\x7e]*$/.test(v) ? v : "=?UTF-8?B?" + b64(new TextEncoder().encode(v)) + "?=";
 /** Sends an email: through the connected Google Workspace Gmail (from nidhi@samhithe.in, appears in Sent) when allowed,
  *  otherwise through Resend if RESEND_API_KEY is set. */
-export async function sendMail(m: { to: string | string[], subject: string, html: string, replyTo?: string, fromName?: string }): Promise<void> {
+export async function sendMail(m: { to: string | string[], subject: string, html: string, replyTo?: string, fromName?: string }): Promise<string> {
   const to = (Array.isArray(m.to) ? m.to : [m.to]).map((x) => String(x).replace(/[\r\n<>]/g, "").trim()).filter(Boolean);
   if (!to.length) throw new Error("No recipient.");
   const g = await gmailCanSend();
@@ -223,11 +223,11 @@ export async function sendMail(m: { to: string | string[], subject: string, html
       "",
       b64(new TextEncoder().encode(m.html)).replace(/(.{76})/g, "$1\r\n"),
     ];
-    await gfetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+    const sent = await gfetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ raw: b64url(new TextEncoder().encode(lines.join("\r\n"))) }),
     });
-    return;
+    return String((sent && sent.id) || "");
   }
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) throw new Error("Email is not set up yet: reconnect Google and allow sending email.");
@@ -241,6 +241,7 @@ export async function sendMail(m: { to: string | string[], subject: string, html
     body: JSON.stringify({ from, to, subject: m.subject, html: m.html, reply_to: replyTo || undefined }),
   });
   if (!r.ok) { const t = await r.text(); throw new Error("Email could not be sent: " + t.slice(0, 200)); }
+  return "";
 }
 export async function mailReady(): Promise<boolean> { return !!Deno.env.get("RESEND_API_KEY") || (await gmailCanSend()).ok; }
 
