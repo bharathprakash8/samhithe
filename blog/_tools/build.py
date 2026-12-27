@@ -134,6 +134,9 @@ def main():
         t = f.read_text(encoding="utf-8").replace('"author": {"@type": "Organization", "name": "Samhithe"}', who)
         if "../views.js" not in t:
             t = t.replace('<link rel="stylesheet" href="../blog.css" />', '<link rel="stylesheet" href="../blog.css" />\n<script src="../views.js" defer></script>', 1)
+        if "og:image" not in t:                       # picture shown when a link is shared on WhatsApp
+            m = re.search(r'(<meta property="og:image".*?)<meta property="article', (BLOG / "_post.html").read_text(encoding="utf-8"), re.S)
+            t = t.replace('<meta property="article:published_time"', m[1] + '<meta property="article:published_time"', 1)
         write(f, t)
 
     write(BLOG / "posts.json", json.dumps(posts, ensure_ascii=False, indent=2) + "\n")

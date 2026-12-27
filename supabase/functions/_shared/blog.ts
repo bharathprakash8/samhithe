@@ -1,6 +1,6 @@
 // Shared by the admin API (editing, approval) and the public blog function (website feed, view counter).
 export const SITE = "https://www.samhithe.in";
-export const SOURCES = ["search", "ai", "social", "samhithe", "other", "direct"];
+export const SOURCES = ["search", "ai", "whatsapp", "instagram", "social", "samhithe", "other", "direct"];
 
 const KEEP: Record<string, string> = { h2: "h2", h3: "h3", p: "p", div: "p", ul: "ul", ol: "ol", li: "li", strong: "strong", b: "strong", em: "em", i: "em", a: "a", br: "br", blockquote: "blockquote",
   table: "table", thead: "thead", tbody: "tbody", tr: "tr", th: "th", td: "td" };

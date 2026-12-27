@@ -318,6 +318,10 @@ button.blst{text-align:left;font:inherit;cursor:pointer;width:100%}button.blst:h
 .blbo table{border-collapse:collapse;width:100%;font-size:15px}.blbo th,.blbo td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
 .blpg [contenteditable]{border-radius:8px;outline:none}.blpg [contenteditable]:hover{box-shadow:0 0 0 6px rgba(203,85,33,.05)}.blpg [contenteditable]:focus{box-shadow:0 0 0 6px rgba(203,85,33,.09)}.blpg [data-ph]:empty::before{content:attr(data-ph);color:#a99b90}
 .blct{background:var(--paper-2);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-top:28px}.blct b{font-family:var(--serif);font-weight:400;font-size:21px}.blct p{color:var(--ink-2);margin:4px 0 10px}.blab{font-size:14px;font-style:italic;color:var(--ink-2);margin-top:18px}
+.blsh{margin-top:14px}.blsh h2{font-size:23px}.blsh h3{font-family:var(--sans);font-size:15px;font-weight:700;margin:18px 0 6px}.blsh .btns{margin-top:8px}.blsh .btns+p{margin-top:8px}.blsh details{margin-top:18px}.blsh summary{cursor:pointer;font-weight:600;color:var(--clay-d)}
+.blsg{display:flex;flex-direction:column;gap:18px;margin-top:14px}.blpo{display:flex;gap:12px;align-items:flex-start;flex:none}.blpo canvas{height:auto;border-radius:12px;border:1px solid var(--line);display:block}#bcs{width:calc(41.3% - 6px)}#bcp2{width:calc(58.7% - 6px)}
+@media(min-width:760px){.blsg{flex-direction:row}.blsg>.grow{flex:1;min-width:0}.blpo{width:340px}}
+.blln{display:flex;gap:8px}.blln input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:10px;padding:7px 10px;background:var(--paper);font-size:14px;color:var(--ink-2)}.blln .btn{flex:none}
 .bltool{position:sticky;top:70px;z-index:12;display:flex;gap:4px;overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:5px;margin-bottom:8px;box-shadow:0 8px 20px -14px rgba(43,38,34,.5)}.bltool button{padding:8px 12px;white-space:nowrap;border-radius:8px;font-size:14px;font-weight:600}.bltool button:hover{background:var(--paper-2)}
 @media(min-width:900px){.bltool{top:8px}}
 .blsave{display:flex;align-items:center;gap:8px;flex-wrap:wrap}@media(max-width:560px){.blsave .grow{flex:1 1 100%}.blsave .btn{flex:1}}
@@ -2390,7 +2394,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
   }
 
   /* ── Blog: pipeline, approval and views. Posts from AgentGrow appear once they are on the website. ── */
-  var BL_SRC = { search: "Search engines", ai: "AI assistants", social: "Social media", samhithe: "Other Samhithe pages", other: "Other websites", direct: "Typed in or shared link" };
+  var BL_SRC = { search: "Search engines", ai: "AI assistants", whatsapp: "WhatsApp", instagram: "Instagram", social: "Other social media", samhithe: "Other Samhithe pages", other: "Other websites", direct: "Typed in or shared link" };
   function blLoad(force) {
     if (S.bl && !force) return Promise.resolve(S.bl);
     return api("blogList").then(function (r) { if (!r.ok) throw new Error(r.message); S.bl = r; return r; });
@@ -2427,7 +2431,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
       '<p class="small muted" style="margin-bottom:10px">' + (next ? "Next to go live: <b>" + esc(next.title) + "</b>, " + esc(next.st === "going" ? "within about an hour" : blDay(next.date)) + "." : "Nothing is approved to go live yet.") + "</p>" +
       (d.liveError ? '<div class="err">' + esc(d.liveError) + "</div>" : "") +
       '<div class="chips">' + groups.map(function (x) { return '<button class="chip' + (x[0] === f ? " on" : "") + '" data-bf="' + x[0] + '">' + x[1] + " · " + x[2].length + "</button>"; }).join("") + "</div>";
-    if (f === "live") html += '<p class="small muted" style="margin:0 2px 10px">' + (d.since ? "Views counted since " + esc(blDay(d.since)) + ": " + blNum(tot) + " in all." : "View counting has just started, so the numbers begin at zero.") + ' <button class="linkbtn" id="bsort">' + (S.blS === "views" ? "Show newest first" : "Show most viewed first") + "</button></p>";
+    if (f === "live") html += '<p class="small muted" style="margin:0 2px 10px">' + (d.since ? "Views counted since " + esc(blDay(d.since)) + ": " + blNum(tot) + " in all." : "View counting has just started, so the numbers begin at zero.") + ' <button class="linkbtn" id="bsort">' + (S.blS === "views" ? "Show newest first" : "Show most viewed first") + '</button></p><button class="btn o sm" id="ball" style="margin-bottom:12px">Download all posters and links</button>';
     if (f === "idea") html += '<p class="small muted" style="margin:0 2px 10px">Topics nobody has written yet. Open one and start typing, and it becomes a draft.</p>';
     html += rows.length ? rows.map(function (p) {
       var late = p.st === "review" && p.date && p.date < d.today, v = blV(d, p.slug);
@@ -2438,6 +2442,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     shell("blog", html);
     [].forEach.call(root.querySelectorAll("[data-bf]"), function (b) { b.onclick = function () { S.blF = b.dataset.bf; blDraw(d); }; });
     if ($("#bsort")) $("#bsort").onclick = function () { S.blS = S.blS === "views" ? "" : "views"; blDraw(d); };
+    if ($("#ball")) $("#ball").onclick = function () { blAll(d, this); };
     if ($("#bnew")) $("#bnew").onclick = blNew;
   }
   function blNew() {
@@ -2459,7 +2464,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     blLoad().then(function (d) {
       var it = blItems(d).filter(function (p) { return p.slug === slug; })[0];
       if (!it) { shell("blog", '<a class="back" href="#blog">← Blog</a><p class="empty">This post was not found.</p>'); return; }
-      if (!it.ours) { shell("blog", '<a class="back" href="#blog">← Blog</a><h1 class="h1">' + esc(it.title) + '</h1><p class="sub">Live since ' + esc(blDay(it.date)) + " · by AgentGrow</p>" + blStats(d, slug) + '<div class="btns" style="margin-top:14px"><a class="btn p" href="/blog/' + esc(slug) + '/" target="_blank" rel="noopener">Read it on the website</a><button class="btn o" id="bcp">Copy link</button></div><p class="small muted" style="margin-top:14px">AgentGrow writes and publishes this post straight to the website, so it can’t be edited or approved here.</p>'); blCopy(slug); return; }
+      if (!it.ours) { shell("blog", '<a class="back" href="#blog">← Blog</a><h1 class="h1">' + esc(it.title) + '</h1><p class="sub">Live since ' + esc(blDay(it.date)) + " · by AgentGrow</p>" + blStats(d, slug) + blShareHtml(it) + '<div class="btns" style="margin-top:14px"><a class="btn p" href="/blog/' + esc(slug) + '/" target="_blank" rel="noopener">Read it on the website</a><button class="btn o" id="bcp">Copy link</button></div><p class="small muted" style="margin-top:14px">AgentGrow writes and publishes this post straight to the website, so it can’t be edited or approved here.</p>'); blCopy(slug); blShareWire(it); return; }
       return api("blogPost", { slug: slug }).then(function (r) { if (!r.ok) throw new Error(r.message); if (location.hash === "#blog/" + slug) blEditor(d, Object.assign({}, it, r.post, { st: it.st })); });
     }).catch(function (e) { fail("blog", e); });
   }
@@ -2480,15 +2485,16 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     shell("blog", '<a class="back" href="#blog">← Blog</a>' +
       '<div class="row" style="flex-wrap:wrap;margin-bottom:10px">' + blPill(p.st) + '<span class="small muted grow">' + esc(p.st === "live" ? "On the website since " + blDay(p.date) : p.st === "going" ? "On the website within about an hour" : p.st === "leaving" ? "Leaves the website within about an hour" : p.date ? "Planned for " + blDay(p.date) : "No date yet") + (p.approvedBy && p.status === "approved" ? " · approved by " + esc(p.approvedBy) : "") + "</span>" +
         (p.st === "live" ? '<a class="btn o sm" href="/blog/' + esc(p.slug) + '/" target="_blank" rel="noopener">Open on website</a><button class="btn o sm" id="bcp">Copy link</button>' : "") + "</div>" +
-      (p.st === "live" ? blStats(d, p.slug) : "") +
+      (p.st === "live" ? blStats(d, p.slug) + blShareHtml(p) : "") +
       (p.note && p.status === "draft" ? '<div class="card" style="border-color:var(--warn);margin-bottom:12px"><b>Sent back</b><p>' + esc(p.note) + "</p></div>" : "") +
       (p.ask && !live ? '<div class="card" style="background:var(--leaf-soft);border-color:transparent;margin-bottom:12px"><b>' + (p.st === "idea" ? "Notes" : "For Nidhi") + "</b><p>" + esc(p.ask) + (p.st === "idea" ? "" : " A line or two from your own work, with no names, makes this post yours.") + "</p></div>" : "") +
       (edit ? '<p class="small muted" style="margin:12px 2px 6px">This is how it reads on the website. Tap anywhere in the text to change it.</p><div class="bltool" hidden>' + [["bold", "<b>B</b>", "Bold"], ["h2", "Heading", "Heading"], ["h3", "Small heading", "Small heading"], ["p", "Text", "Normal text"], ["ul", "List", "List"], ["link", "Link", "Link"]].map(function (t) { return '<button data-tl="' + t[0] + '" aria-label="' + t[2] + '">' + t[1] + "</button>"; }).join("") + "</div>" : "") +
       '<article class="blpg"><h1 id="bti"' + (edit ? ' contenteditable="true" role="textbox" aria-label="Title"' : "") + ">" + esc(p.title) + '</h1><p class="blde" id="bde"' + (edit ? ' contenteditable="true" role="textbox" aria-label="Short description" data-ph="Short description: one or two sentences, also shown in Google"' : "") + ">" + esc(p.description) + '</p><p class="blme">Nidhi Rao, Samhithe · ' + esc(p.date ? fmt(p.date + "T12:00:00+05:30", { day: "numeric", month: "short", year: "numeric" }) : "date to be decided") + "</p>" +
         '<div class="blbo" id="bbo"' + (edit ? ' contenteditable="true" role="textbox" aria-multiline="true" aria-label="Post text" data-ph="Start writing here"' : "") + ">" + blSafe(p.body) + '</div><div class="blct"><b>' + esc(c.heading) + "</b><p>" + blSafe(c.text || "") + '</p><span class="btn p sm">' + esc(c.label) + '</span></div><p class="blab">' + esc(p.about) + "</p></article>" +
       (edit && !live ? '<div class="card" style="margin-top:14px"><div class="field" style="margin-top:0"><label for="bda">Planned date</label><input type="date" id="bda" value="' + esc(p.date) + '" min="' + esc(d.today) + '" /></div><p class="small muted" style="margin-top:10px">Web address: samhithe.in/blog/' + esc(p.slug) + "/</p></div>" : "") +
+      (!live && p.description && (p.st === "review" || p.st === "approved") ? blShareHtml(p) : p.st === "going" ? blShareHtml(p) : "") +
       (foot ? '<div class="savebar blsave"><span class="small muted grow" id="bmsg">' + (p.updatedBy ? "Last changed by " + esc(p.updatedBy) : "") + "</span>" + foot + "</div>" : ""));
-    blCopy(p.slug);
+    blCopy(p.slug); blShareWire(p);
     var bo = $("#bbo"), ti = $("#bti"), de = $("#bde"), da = $("#bda"), tl = root.querySelector(".bltool");
     [].forEach.call(root.querySelectorAll(".blpg a"), function (a) { a.addEventListener("click", function (e) { e.preventDefault(); if (!edit) window.open(a.href, "_blank", "noopener"); }); });
     function dirty() { S.blDirty = true; var m = $("#bmsg"); if (m) m.textContent = "Not saved yet"; }
@@ -2530,6 +2536,135 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     });
   }
   window.addEventListener("beforeunload", function (e) { if (S.blDirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  /* ── Blog sharing: tagged links and posters, made on this device for any post ── */
+  var BL_C = { ink: "#2B2622", clay: "#CB5521", leaf: "#4D7A2E", dark: "#2F4F1C", sand: "#F3CDB6", cream: "#FDF8F5", sun: "#E9AE45", sky: "#A9C8D6", pale: "#E4EDD8" };
+  /* simple flat pictures, 400 × 400 */
+  var BL_ART = {
+    talk: '<path d="M60 70h190a34 34 0 0 1 34 34v88a34 34 0 0 1-34 34H140l-52 44v-44H60a34 34 0 0 1-34-34v-88a34 34 0 0 1 34-34z" fill="$clay"/><path d="M190 176h150a34 34 0 0 1 34 34v78a34 34 0 0 1-34 34h-14v42l-50-42h-86a34 34 0 0 1-34-34v-78a34 34 0 0 1 34-34z" fill="$sun"/><circle cx="104" cy="148" r="13" fill="$cream"/><circle cx="154" cy="148" r="13" fill="$cream"/><circle cx="204" cy="148" r="13" fill="$cream"/><path d="M212 236h106M212 268h70" stroke="$ink" stroke-width="13" stroke-linecap="round"/>',
+    storm: '<circle cx="282" cy="118" r="62" fill="$sun"/><path d="M282 22v24M378 118h-24M350 50l-17 17" stroke="$sun" stroke-width="13" stroke-linecap="round"/><path d="M112 262a66 66 0 0 1-6-132 92 92 0 0 1 172-14 74 74 0 0 1 14 146z" fill="$sky"/><path d="M122 196c26-34 60 24 88-8s52-14 66 2" fill="none" stroke="$ink" stroke-width="11" stroke-linecap="round"/><path d="M132 296l-16 40M202 296l-16 40M272 296l-16 40" stroke="$leaf" stroke-width="15" stroke-linecap="round"/>',
+    ladder: '<path d="M128 372L168 60M272 372L232 60" stroke="$clay" stroke-width="22" stroke-linecap="round"/><path d="M136 312h128M146 238h108M156 164h88M164 100h72" stroke="$clay" stroke-width="18" stroke-linecap="round"/><path d="M200 8l13 27 30 4-22 21 5 30-26-14-26 14 5-30-22-21 30-4z" fill="$sun"/><circle cx="318" cy="330" r="27" fill="$sand"/><path d="M286 388c0-52 64-52 64 0z" fill="$leaf"/><path d="M292 326c2-34 52-36 53 0-14-12-36-14-53 0z" fill="$ink"/>',
+    cushion: '<path d="M70 128c70 22 190 22 260 0 16 60 16 124 0 186-70-20-190-20-260 0-16-62-16-126 0-186z" fill="$clay"/><path d="M70 128c-26-8-34-24-24-34s26 0 24 34zM330 128c26-8 34-24 24-34s-26 0-24 34zM70 314c-26 8-34 24-24 34s26 0 24-34zM330 314c26 8 34 24 24 34s-26 0-24-34z" fill="$sun"/><path d="M200 276c-58-36-74-66-58-92 16-24 46-18 58 8 12-26 42-32 58-8 16 26 0 56-58 92z" fill="$cream"/>',
+    tiffin: '<path d="M116 118c0-86 168-86 168 0" fill="none" stroke="$ink" stroke-width="16"/><rect x="92" y="110" width="216" height="38" rx="14" fill="$ink"/><rect x="78" y="152" width="244" height="84" rx="20" fill="$sky"/><rect x="78" y="244" width="244" height="104" rx="24" fill="$sky"/><path d="M78 238h244" stroke="$ink" stroke-width="9"/><path d="M104 178v32M104 272v46" stroke="$cream" stroke-width="13" stroke-linecap="round"/><rect x="180" y="222" width="40" height="34" rx="8" fill="$sun"/>',
+    phone: '<rect x="124" y="28" width="152" height="272" rx="28" fill="$ink"/><rect x="138" y="56" width="124" height="210" rx="10" fill="$sky"/><path d="M182 126l52 34-52 34z" fill="$cream"/><path d="M50 268h300l-26 98a22 22 0 0 1-22 16H98a22 22 0 0 1-22-16z" fill="$clay"/><path d="M50 268h300" stroke="$sun" stroke-width="18" stroke-linecap="round"/><path d="M112 306l14 44M200 306v44M288 306l-14 44" stroke="$sand" stroke-width="10" stroke-linecap="round"/>',
+    cards: '<path d="M20 62h360" stroke="$ink" stroke-width="9" stroke-linecap="round"/><g><rect x="26" y="92" width="106" height="150" rx="16" fill="$sun"/><circle cx="79" cy="156" r="27" fill="$cream"/><path d="M79 112v9M79 191v9M35 156h9M114 156h9" stroke="$cream" stroke-width="8" stroke-linecap="round"/></g><g><rect x="147" y="92" width="106" height="150" rx="16" fill="$clay"/><path d="M168 152h64l-8 44a10 10 0 0 1-10 8h-28a10 10 0 0 1-10-8z" fill="$cream"/><path d="M186 140c-6-10 8-14 0-26M210 140c-6-10 8-14 0-26" stroke="$cream" stroke-width="6" fill="none" stroke-linecap="round"/></g><g><rect x="268" y="92" width="106" height="150" rx="16" fill="$leaf"/><path d="M340 184a36 36 0 1 1-32-52 28 28 0 0 0 32 52z" fill="$cream"/></g><path d="M66 74h26v30H66zM187 74h26v30h-26zM308 74h26v30h-26z" fill="$ink"/><path d="M60 300h240M300 300l-26-24M300 300l-26 24" stroke="$ink" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+    bag: '<path d="M150 92c0-62 100-62 100 0" fill="none" stroke="$ink" stroke-width="16"/><path d="M92 170c0-70 34-92 108-92s108 22 108 92v158a30 30 0 0 1-30 30H122a30 30 0 0 1-30-30z" fill="$clay"/><path d="M92 222H70a18 18 0 0 0-18 18v72a18 18 0 0 0 18 18h22zM308 222h22a18 18 0 0 1 18 18v72a18 18 0 0 1-18 18h-22z" fill="$sun"/><rect x="126" y="226" width="148" height="104" rx="18" fill="$sand"/><path d="M126 262h148" stroke="$ink" stroke-width="8"/><rect x="188" y="252" width="24" height="34" rx="7" fill="$ink"/><path d="M146 146h108" stroke="$cream" stroke-width="13" stroke-linecap="round"/>',
+    coffee: '<path d="M32 292h148c0 44-30 62-74 62s-74-18-74-62z" fill="$sun"/><ellipse cx="106" cy="292" rx="74" ry="15" fill="$ink"/><path d="M48 152h116l-15 142a60 13 0 0 1-86 0z" fill="$sky"/><ellipse cx="106" cy="152" rx="66" ry="18" fill="$cream"/><ellipse cx="106" cy="154" rx="53" ry="12" fill="$clay"/><path d="M68 186l8 82" stroke="$cream" stroke-width="11" stroke-linecap="round"/><path d="M86 118c-18-24 18-36 0-66M126 118c-18-24 18-36 0-66" fill="none" stroke="$sun" stroke-width="12" stroke-linecap="round"/><path d="M220 292h148c0 44-30 62-74 62s-74-18-74-62z" fill="$sun"/><ellipse cx="294" cy="292" rx="74" ry="15" fill="$ink"/><path d="M236 152h116l-15 142a60 13 0 0 1-86 0z" fill="$sky"/><ellipse cx="294" cy="152" rx="66" ry="18" fill="$cream"/><ellipse cx="294" cy="154" rx="53" ry="12" fill="$clay"/><path d="M256 186l8 82" stroke="$cream" stroke-width="11" stroke-linecap="round"/><path d="M274 118c-18-24 18-36 0-66M314 118c-18-24 18-36 0-66" fill="none" stroke="$sun" stroke-width="12" stroke-linecap="round"/>',
+    play: '<circle cx="146" cy="244" r="106" fill="$sun"/><path d="M146 138c-46 60-46 152 0 212M146 138c46 60 46 152 0 212M42 222c60 26 148 26 208 0" fill="none" stroke="$clay" stroke-width="13"/><path d="M300 60l16 34 37 5-27 25 7 37-33-18-33 18 7-37-27-25 37-5z" fill="$leaf"/><path d="M276 330c30-14 58-14 88 0M292 288c16-8 40-8 60 0" stroke="$ink" stroke-width="13" fill="none" stroke-linecap="round"/>',
+    look: '<rect x="54" y="62" width="214" height="286" rx="24" fill="$cream"/><rect x="54" y="62" width="214" height="286" rx="24" fill="none" stroke="$ink" stroke-width="12"/><rect x="116" y="40" width="90" height="44" rx="14" fill="$clay"/><path d="M86 136l14 14 24-28M86 206l14 14 24-28" stroke="$leaf" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M150 138h84M150 208h52M88 278h60" stroke="$sand" stroke-width="15" stroke-linecap="round"/><circle cx="262" cy="252" r="68" fill="$sky"/><circle cx="262" cy="252" r="68" fill="none" stroke="$ink" stroke-width="16"/><path d="M312 302l50 52" stroke="$ink" stroke-width="28" stroke-linecap="round"/>',
+    heart: '<path d="M200 352C62 262 24 184 64 124c36-54 110-38 136 24 26-62 100-78 136-24 40 60 2 138-136 228z" fill="$clay"/><path d="M200 292c-58-40-78-76-60-104 18-24 48-16 60 12 12-28 42-36 60-12 18 28-2 64-60 104z" fill="$sun"/><path d="M306 128c12 12 17 28 14 46" stroke="$cream" stroke-width="13" stroke-linecap="round" fill="none"/>',
+    talkhall: '<rect x="54" y="40" width="292" height="176" rx="20" fill="$leaf"/><path d="M96 94h142M96 136h92" stroke="$cream" stroke-width="15" stroke-linecap="round"/><circle cx="288" cy="144" r="30" fill="$sun"/><circle cx="88" cy="272" r="28" fill="$ink"/><circle cx="200" cy="272" r="28" fill="$clay"/><circle cx="312" cy="272" r="28" fill="$ink"/><path d="M36 368c0-84 104-84 104 0zM260 368c0-84 104-84 104 0z" fill="$sky"/><path d="M148 368c0-84 104-84 104 0z" fill="$sun"/>',
+    dabba: '<g transform="rotate(-9 150 100)"><rect x="96" y="34" width="86" height="104" rx="8" fill="$cream"/><path d="M114 64h50M114 88h36" stroke="$clay" stroke-width="9" stroke-linecap="round"/></g><g transform="rotate(12 262 96)"><rect x="216" y="22" width="86" height="116" rx="8" fill="$sun"/><path d="M234 54h50M234 78h50M234 102h28" stroke="$ink" stroke-width="9" stroke-linecap="round"/></g><path d="M72 164h256v150c0 56-256 56-256 0z" fill="$sky"/><ellipse cx="200" cy="164" rx="128" ry="36" fill="$ink"/><path d="M106 214v92" stroke="$cream" stroke-width="15" stroke-linecap="round"/><path d="M72 252c60 34 196 34 256 0" stroke="$ink" stroke-width="8" fill="none"/><path d="M160 148l-6-52 74-8 6 66c-20 8-52 6-74-6z" fill="$sand"/>',
+    choice: '<path d="M192 372V232c0-60-90-40-90-116M208 372V232c0-60 90-40 90-116" fill="none" stroke="$ink" stroke-width="22" stroke-linecap="round"/><path d="M102 42l-52 78h104zM298 42l-52 78h104z" fill="$ink"/><circle cx="72" cy="214" r="52" fill="$sun"/><circle cx="328" cy="214" r="52" fill="$clay"/><path d="M50 214l16 16 28-32M306 214l16 16 28-32" stroke="$cream" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+    baby: '<path d="M72 196h256c0 84-52 126-128 126S72 280 72 196z" fill="$clay"/><path d="M200 196c0-86 52-130 128-126v126z" fill="$sun"/><circle cx="146" cy="166" r="38" fill="$sand"/><path d="M130 166c4 6 10 6 13 0M151 166c4 6 10 6 13 0" stroke="$ink" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M92 354c70 28 146 28 216 0" stroke="$ink" stroke-width="17" fill="none" stroke-linecap="round"/><path d="M100 238h200" stroke="$cream" stroke-width="13" stroke-linecap="round" stroke-dasharray="2 27"/>',
+    sprout: '<path d="M200 350V170" stroke="$leaf" stroke-width="17" stroke-linecap="round"/><path d="M200 214C110 214 84 156 84 104c74 0 116 42 116 110zM200 178c0-78 46-124 122-124 0 74-46 124-122 124z" fill="$leaf"/><path d="M96 352c60-34 148-34 208 0z" fill="$clay"/>'
+  };
+  var BL_KEY = [["dabba", /exam|test|marks|homework/], ["tiffin", /lunch|tiffin|eating|food/], ["phone", /screen|phone|video game/], ["talkhall", /host-a|parent-talk/], ["baby", /baby|sibling/], ["coffee", /grandparent|ajji/], ["ladder", /shy|mutism|anxiety-in|anxious|brave|praise|not-yet/], ["cushion", /cushion|calming-corner|lie|lying/], ["choice", /choice/],
+    ["cards", /schedule|first-then|social-stor|feelings-chart|bedtime/], ["storm", /tantrum|meltdown|angry|anger|crying|hitting|co-regulation/], ["bag", /morning|preschool-sep|separation|transition|school-visit|tidy/], ["play", /friend|movement|play|bath|special-time/], ["look", /observation|attention|understanding|sensory|signs|behaviour-training/], ["heart", /connection|calm-adult|working-parent|heart/], ["talk", /listen|teenager|conversation|talk|psychologist|words/]];
+  function blArtFor(slug) { for (var i = 0; i < BL_KEY.length; i++) if (BL_KEY[i][1].test(slug)) return BL_KEY[i][0]; return "sprout"; }
+  /* background, big shape, headline, text, tag fill, tag text */
+  var BL_LOOK = [["#FDF8F5", "#F7DFD2", "#A8411A", "#5A4F47", "#2F4F1C", "#FDF8F5"], ["#2F4F1C", "#4A6E33", "#FDF8F5", "#DDE7CF", "#E9AE45", "#2B2622"], ["#F7DFD2", "#FDF8F5", "#8E3614", "#5A4038", "#CB5521", "#FFFFFF"], ["#E4EDD8", "#FDF8F5", "#2F4F1C", "#46543A", "#CB5521", "#FFFFFF"], ["#A8411A", "#C2602F", "#FFF6EE", "#F9DFCF", "#E9AE45", "#2B2622"]];
+  function blLook(slug) { var h = 0, i; for (i = 0; i < slug.length; i++) h = (h * 31 + slug.charCodeAt(i)) >>> 0; return BL_LOOK[h % BL_LOOK.length]; }
+  /* "Long title: the rest" → a short headline and a second line */
+  function blHead(p) {
+    var t = String(p.title || "").trim(), m = t.match(/^(.{12,}?)(\?["”]?|:|["”]:)\s+(.+)$/), a = m ? m[1] + (m[2] === ":" ? "" : m[2].replace(/:$/, "")) : t, b = m ? m[3] : "";
+    if (/^(A |An )?(practical )?guide( for .*)?$/i.test(b)) b = "";
+    var q = (a.match(/[“"]/g) || []).length > (a.match(/[”"]/g) || []).length; if (q) a += "”";
+    var first1 = String(p.description || "").match(/^.*?[.?!][”"]?(?=\s|$)/); if (!b || b.length < 14) b = first1 ? first1[0] : b;
+    if (b.length > 96) b = "";
+    return [a, b];
+  }
+  function blUrl(slug, src, medium) { return "https://www.samhithe.in/blog/" + slug + "/?utm_source=" + src + "&utm_medium=" + medium + "&utm_campaign=blog"; }
+  function blAud(p) { return "For " + String(p.ours === false ? "Teachers" : p.audience || "Parents").toLowerCase(); }
+  function blImg(src) { return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = src; }); }
+  function blReady() {
+    if (!S.blFonts) S.blFonts = Promise.all(["400 60px 'DM Serif Display'", "400 40px Figtree", "600 40px Figtree", "700 40px Figtree"].map(function (f) { return document.fonts.load(f, "abc “”"); })).catch(function () {});
+    if (!S.blMark) S.blMark = blImg("../blog/assets/mark.webp").catch(function () { return null; });
+    return Promise.all([S.blFonts, S.blMark]);
+  }
+  function blPoster(p, kind, text) {
+    var W = 1080, H = kind === "story" ? 1920 : 1350, st = kind === "story", L = blLook(p.slug), hd = text || blHead(p), art = blArtFor(p.slug), dark = L[2].toUpperCase().charAt(1) === "F";
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 400 400">' + BL_ART[art].replace(/\$(\w+)/g, function (_, k) { return dark && k === "ink" ? "#1D1A17" : dark && k === "leaf" && L[0] === "#2F4F1C" ? "#9DBB7E" : dark && k === "clay" && L[0] === "#A8411A" ? "#7C2C0E" : BL_C[k]; }) + "</svg>";
+    return Promise.all([blReady(), blImg("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg))]).then(function (r) {
+      var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d"), pad = 84, cw = W - pad * 2, mark = r[0][1], SF = "'DM Serif Display',Georgia,serif", FT = "Figtree,sans-serif";
+      var y0 = st ? 250 : 76, yEnd = st ? H - 330 : H - 84;                    // Instagram covers the top and bottom of a story
+      c.fillStyle = L[0]; c.fillRect(0, 0, W, H);
+      // tag left, logo right
+      c.font = "700 32px " + FT; var tg = blAud(p), tw = c.measureText(tg).width + 56; c.fillStyle = L[4]; rr(c, pad, y0 + 14, tw, 64, 32); c.fill(); c.fillStyle = L[5]; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(tg, pad + 28, y0 + 47);
+      c.fillStyle = "#FDF8F5"; rr(c, W - pad - 268, y0, 268, 92, 26); c.fill(); if (mark) c.drawImage(mark, W - pad - 252, y0 + 21, 95, 50); c.fillStyle = BL_C.clay; c.font = "400 34px " + SF; c.textAlign = "right"; c.fillText("Samhithe", W - pad - 20, y0 + 49);
+      // foot
+      c.textAlign = "left"; c.textBaseline = "alphabetic"; c.font = "700 36px " + FT; c.fillStyle = L[2];
+      var foot = yEnd; if (st) { c.textAlign = "center"; c.fillText("Read it here", W / 2, foot - 150); c.strokeStyle = L[2]; c.lineWidth = 7; c.lineCap = c.lineJoin = "round"; c.beginPath(); c.moveTo(W / 2 - 20, foot - 128); c.lineTo(W / 2, foot - 108); c.lineTo(W / 2 + 20, foot - 128); c.stroke(); foot -= 215; c.textAlign = "left"; }
+      else { c.fillText("Read it at samhithe.in/blog", pad, foot); c.font = "600 30px " + FT; c.fillStyle = L[3]; c.textAlign = "right"; c.fillText("@samhithe.wellness", W - pad, foot); c.textAlign = "left"; foot -= 92; }
+      // words, measured from the foot upwards; the picture takes the rest
+      var hf = fitText(c, hd[0], "400 {s}px " + SF, cw, st ? 440 : 350, st ? 112 : 100, 56, 1.06), bf = hd[1] ? fitText(c, hd[1], "400 {s}px " + FT, cw, st ? 200 : 140, st ? 46 : 42, 30, 1.32) : null;
+      var hh = hf.lines.length * hf.size * 1.06, bh = bf ? bf.lines.length * bf.size * 1.32 + 26 : 0, ty = foot - hh - bh, top = y0 + 122, room = ty - top - 44, d = Math.min(room, st ? 760 : 660);
+      c.fillStyle = L[1]; c.beginPath(); c.arc(W / 2, top + room / 2, d / 2, 0, 7); c.fill();
+      var a = d * .7; c.drawImage(r[1], W / 2 - a / 2, top + room / 2 - a / 2, a, a);
+      c.fillStyle = L[2]; c.font = "400 " + hf.size + "px " + SF; drawLines(c, hf, pad, ty, 1.06);
+      if (bf) { c.fillStyle = L[3]; c.font = "400 " + bf.size + "px " + FT; drawLines(c, bf, pad, ty + hh + 26, 1.32); }
+      return cv;
+    });
+  }
+  function blBlob(cv) { return new Promise(function (ok, no) { cv.toBlob(function (b) { b ? ok(b) : no(new Error("The picture couldn't be made.")); }, "image/png"); }); }
+
+  /* a plain zip file, no compression (pictures are already compressed) */
+  function blZip(files) {
+    var T = blZip.t; if (!T) { T = blZip.t = []; for (var n = 0; n < 256; n++) { var k = n; for (var j = 0; j < 8; j++) k = k & 1 ? 0xEDB88320 ^ (k >>> 1) : k >>> 1; T[n] = k >>> 0; } }
+    var enc = new TextEncoder(), parts = [], dir = [], off = 0;
+    files.forEach(function (f) {
+      var nm = enc.encode(f.name), d = f.data, c = 0xFFFFFFFF; for (var i = 0; i < d.length; i++) c = T[(c ^ d[i]) & 255] ^ (c >>> 8); c = (c ^ 0xFFFFFFFF) >>> 0;
+      var h = function (sig, cen) { var b = new DataView(new ArrayBuffer(cen ? 46 : 30)), o = cen ? 2 : 0; b.setUint32(0, sig, true); if (cen) b.setUint16(4, 20, true); b.setUint16(4 + o, 20, true); b.setUint16(6 + o, 0x800, true); b.setUint16(12 + o, 0x21, true); b.setUint32(14 + o, c, true); b.setUint32(18 + o, d.length, true); b.setUint32(22 + o, d.length, true); b.setUint16(26 + o, nm.length, true); if (cen) b.setUint32(42, off, true); return new Uint8Array(b.buffer); };
+      parts.push(h(0x04034b50), nm, d); dir.push(h(0x02014b50, true), nm); off += 30 + nm.length + d.length;
+    });
+    var ds = dir.reduce(function (a, x) { return a + x.length; }, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, ds, true); e.setUint32(16, off, true);
+    return new Blob(parts.concat(dir, [new Uint8Array(e.buffer)]), { type: "application/zip" });
+  }
+  function blCap(p) {
+    var a = p.ours === false ? "Teachers" : p.audience || "Parents", tags = a === "Teachers" ? "#TeachersOfIndia #ClassroomIdeas #BengaluruSchools #Samhithe" : a === "Principals" ? "#SchoolLeaders #BengaluruSchools #Samhithe" : "#ParentingIndia #ChildPsychologist #BengaluruParents #Samhithe";
+    return p.title + "\n\n" + p.description + "\n\nRead the full post: link in bio.\n\n" + tags;
+  }
+  function blWa(p) { return "*" + p.title + "*\n\n" + p.description + "\n\n" + blUrl(p.slug, "whatsapp", "message"); }
+  function blFile(p, kind) { return p.slug + (kind === "story" ? "-story.png" : "-post.png"); }
+  function blSave(blob, name) { var u = URL.createObjectURL(blob); stDownload(u, name); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); }
+  function blClip(t, msg) { return navigator.clipboard.writeText(t).then(function () { toast(msg); }, function () { toast("Couldn't copy. Press and hold the link to copy it."); }); }
+  function blShareHtml(p) {
+    var live = p.st === "live", h = blHead(p), can1 = false; try { can1 = !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.png", { type: "image/png" })] })); } catch (e) {}
+    var link = function (id, u) { return '<div class="blln"><input readonly aria-label="Link" value="' + esc(u) + '" /><button class="btn o sm" data-cl="' + id + '">Copy link</button></div>'; };
+    return '<section class="card blsh"><h2>Share this post</h2>' + (live ? '<p class="small muted">Each link carries its own tag, so you can see which place brings readers.</p>' : '<p class="small muted">You can get the posters ready now. The links start working once the post is on the website.</p>') +
+      '<div class="blsg"><div class="blpo"><canvas width="216" height="384" id="bcs" role="img" aria-label="Story poster"></canvas><canvas width="288" height="360" id="bcp2" role="img" aria-label="Post poster"></canvas></div><div class="grow">' +
+      '<h3>WhatsApp</h3>' + (live ? link("wa", blUrl(p.slug, "whatsapp", "message")) : "") + '<div class="btns">' + (live ? '<a class="btn g sm" target="_blank" rel="noopener" href="https://wa.me/?text=' + esc(encodeURIComponent(blWa(p))) + '">Send on WhatsApp</a>' : "") + (can1 && live ? '<button class="btn o sm" data-sh="wa">Share poster with link</button>' : "") + "</div>" +
+      '<h3>Instagram story</h3>' + (live ? link("st", blUrl(p.slug, "instagram", "story")) : "") + '<div class="btns">' + (can1 && live ? '<button class="btn p sm" data-sh="st">Share story</button>' : "") + '<button class="btn o sm" data-dl="story">Download story poster</button></div>' + (live ? '<p class="small muted">In Instagram, add the <b>Link</b> sticker, paste the link, and place it under “Read it here”.</p>' : "") +
+      '<h3>Instagram post</h3>' + (live ? link("po", blUrl(p.slug, "instagram", "bio")) : "") + '<div class="btns">' + (can1 && live ? '<button class="btn p sm" data-sh="po">Share post</button>' : "") + '<button class="btn o sm" data-dl="post">Download post poster</button><button class="btn o sm" id="bcap">Copy caption</button></div>' + (live ? '<p class="small muted">Links in a caption can’t be tapped, so put this link in your Instagram bio.</p>' : "") +
+      '<details><summary>Change the words on the posters</summary><div class="field"><label for="bh1">Headline</label><input id="bh1" maxlength="90" value="' + esc(h[0]) + '" /></div><div class="field"><label for="bh2">Second line</label><input id="bh2" maxlength="120" value="' + esc(h[1]) + '" /></div><p class="small muted" style="margin-top:6px">Only for these pictures. The post itself doesn’t change.</p></details></div></div></section>';
+  }
+  function blShareWire(p) {
+    var bl = {}, n = 0, box = root.querySelector(".blsh"); if (!box) return;
+    var q = function (s) { return box.querySelector(s); }, all = function (s, f) { [].forEach.call(box.querySelectorAll(s), f); };
+    function draw() {
+      var me = ++n, t = [q("#bh1").value.trim() || blHead(p)[0], q("#bh2").value.trim()]; bl = {};
+      ["story", "post"].forEach(function (k) { blPoster(p, k, t).then(function (cv) { if (me !== n) return; var v = q(k === "story" ? "#bcs" : "#bcp2"); if (v) { v.width = cv.width / 2; v.height = cv.height / 2; v.getContext("2d").drawImage(cv, 0, 0, v.width, v.height); } return blBlob(cv).then(function (b) { if (me === n) bl[k] = b; }); }).catch(function (e) { toast(e.message || "The poster couldn't be made."); }); });
+    }
+    var tm; all("#bh1,#bh2", function (i) { i.oninput = function () { clearTimeout(tm); tm = setTimeout(draw, 350); }; });
+    all(".blln input", function (i) { i.onfocus = function () { i.select(); }; });
+    all("[data-cl]", function (b) { b.onclick = function () { blClip(b.previousSibling.value, "Link copied"); }; });
+    all("[data-dl]", function (b) { b.onclick = function () { var k = b.dataset.dl; if (!bl[k]) { toast("The poster is still being made. Try again in a moment."); return; } blSave(bl[k], blFile(p, k)); }; });
+    all("[data-sh]", function (b) { b.onclick = function () {
+      var w = b.dataset.sh, k = w === "st" ? "story" : "post"; if (!bl[k]) { toast("The poster is still being made. Try again in a moment."); return; }
+      var o = { files: [new File([bl[k]], blFile(p, k), { type: "image/png" })] }; if (w === "wa") o.text = blWa(p); else blClip(w === "st" ? blUrl(p.slug, "instagram", "story") : blCap(p), w === "st" ? "Link copied. Paste it in the Link sticker." : "Caption copied. Paste it in Instagram.");
+      navigator.share(o).catch(function (e) { if (e && e.name !== "AbortError") toast("Sharing didn't open. Download the poster instead."); }); }; });
+    q("#bcap").onclick = function () { blClip(blCap(p), "Caption copied"); };
+    draw();
+  }
+  /* every poster and link for the posts on the website, in one file */
+  function blAll(d, btn) {
+    var ps = blItems(d).filter(function (p) { return p.st === "live"; }), files = [], old = btn.textContent, q = function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; };
+    var csv = ["Post,WhatsApp link,Instagram story link,Instagram bio link"].concat(ps.map(function (p) { return [q(p.title), blUrl(p.slug, "whatsapp", "message"), blUrl(p.slug, "instagram", "story"), blUrl(p.slug, "instagram", "bio")].join(","); })).join("\r\n");
+    files.push({ name: "Links for sharing.csv", data: new TextEncoder().encode("\ufeff" + csv) }); btn.disabled = true;
+    return ps.reduce(function (pr, p, i) { return pr.then(function () { btn.textContent = "Making posters… " + (i + 1) + " of " + ps.length;
+      return ["post", "story"].reduce(function (a, k) { return a.then(function () { return blPoster(p, k).then(blBlob).then(function (b) { return b.arrayBuffer(); }).then(function (x) { files.push({ name: (k === "post" ? "Instagram posts/" : "Instagram and WhatsApp stories/") + p.slug + ".png", data: new Uint8Array(x) }); }); }); }, Promise.resolve()); }); }, Promise.resolve())
+      .then(function () { blSave(blZip(files), "Samhithe blog posters.zip"); toast("Posters are ready"); }).catch(function (e) { toast(e.message || "The posters couldn't be made."); }).then(function () { btn.disabled = false; btn.textContent = old; });
+  }
 
   /* ── MARKETING ── */
   function mview(cur, draw) {
