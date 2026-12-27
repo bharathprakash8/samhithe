@@ -1,6 +1,6 @@
 /* Samhithe website visitor counting (Google Analytics 4).
    - Does nothing at all until MEASUREMENT_ID is filled in.
-   - Loads Google's script only after the visitor presses Accept.
+   - Loads Google's script only after the visitor presses "Accept analytics only".
    - Runs on the home page, blog and privacy policy. Do NOT add it to /booking/ (it holds the intake form) or /admin/.
    - Sends only page addresses and which button was pressed, never anything typed into a form. */
 (function () {
@@ -86,8 +86,8 @@
     bar = document.createElement("section");
     bar.id = "ck";
     bar.setAttribute("aria-label", "Cookie choice");
-    bar.innerHTML = '<p>May we count your visit? We use Google Analytics cookies to see which pages help families, never for advertising. <a href="/privacy/">Privacy policy</a></p>' +
-      '<div><button type="button" data-v="no">Decline</button><button type="button" data-v="yes">Accept</button></div>';
+    bar.innerHTML = '<p><b>Help us make this site more useful for families</b>May we use Google Analytics cookies to see which pages people read? Never for advertising, and never anything you type. <a href="/privacy/">Privacy policy</a></p>' +
+      '<div><button type="button" data-v="no">Decline</button><button type="button" data-v="yes">Accept analytics only</button></div>';
     bar.addEventListener("click", function (e) { var v = e.target.dataset.v; if (v) choose(v); });
     document.body.appendChild(bar);
     window.addEventListener("resize", liftChat);
@@ -98,11 +98,11 @@
   var css = document.createElement("style");
   css.textContent =
     "#ck{position:fixed;left:14px;right:14px;bottom:14px;z-index:70;max-width:760px;margin:0 auto;background:#fff;color:#2B2622;border:1px solid #EADFD4;border-radius:16px;box-shadow:0 18px 44px -16px rgba(43,38,34,.45);padding:14px 18px;display:flex;align-items:center;gap:12px 22px;font:400 14.5px/1.5 Figtree,system-ui,sans-serif}" +
-    "#ck p{margin:0;flex:1}#ck a{color:#A8411A;text-decoration:underline}#ck div{display:flex;gap:10px;flex:none}" +
+    "#ck p{margin:0;flex:1}#ck b{display:block;font-weight:600;font-size:15.5px}#ck a{color:#A8411A;text-decoration:underline}#ck div{display:flex;gap:10px;flex:none}" +
     "#ck button{font:600 14.5px/1 Figtree,system-ui,sans-serif;min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid #2F4F1C;background:#fff;color:#2F4F1C;cursor:pointer}" +
     "#ck button:hover{background:#E4EDD8}#ck button:focus-visible,.ck-open:focus-visible{outline:3px solid #CB5521;outline-offset:2px}" +
     ".ck-open{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}" +
-    "@media (max-width:600px){#ck{flex-direction:column;align-items:stretch}#ck button{flex:1}}";
+    "@media (max-width:600px){#ck{flex-direction:column;align-items:stretch}#ck button{flex:1 1 auto;padding:0 14px}}";
   document.head.appendChild(css);
 
   /* "Cookie choice" link, so that a visitor can change their mind */
