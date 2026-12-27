@@ -1,7 +1,7 @@
 /* Samhithe Admin – service worker.
    Caches only the app shell (this page, icons, logo, fonts) so the portal opens instantly and installs to the home screen.
    It never caches or touches the data requests to Google (script.google.com) – families' data is not stored here. */
-var CACHE = "sam-admin-v11";
+var CACHE = "sam-admin-v12";
 var SHELL = ["./", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/apple-touch-icon.png", "../blog/assets/mark.webp"];
 
 self.addEventListener("install", function (e) {
@@ -36,4 +36,17 @@ self.addEventListener("fetch", function (e) {
       });
     }));
   }
+});
+
+// Notifications (emails to schools)
+self.addEventListener("push", function (e) {
+  var d = {}; try { d = e.data.json(); } catch (x) {}
+  e.waitUntil(self.registration.showNotification(d.title || "Samhithe Admin", { body: d.body || "", icon: "./icons/icon-192.png", tag: d.tag || undefined, renotify: !!d.tag, data: { url: /^#[\w\/-]*$/.test(d.url || "") ? d.url : "#emails" } }));
+});
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close(); var url = new URL("./" + e.notification.data.url, self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (l) {
+    var w = l.filter(function (c) { return c.url.indexOf(self.registration.scope) === 0; })[0];
+    return w && w.navigate ? w.navigate(url).then(function (c) { return (c || w).focus(); }).catch(function () { return self.clients.openWindow(url); }) : self.clients.openWindow(url);
+  }));
 });

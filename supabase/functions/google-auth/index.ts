@@ -3,7 +3,7 @@
 // Env: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET (set as Edge Function secrets in the Supabase dashboard).
 import { db, q, getSetting, setSetting, delSetting } from "../_shared/db.ts";
 
-const BACK = "https://www.samhithe.in/admin-beta/#settings";
+const BACK = "https://www.samhithe.in/admin/#settings";
 const SCOPES = [
   "openid", "email",
   "https://www.googleapis.com/auth/calendar.events",
