@@ -259,6 +259,11 @@ mark{background:#FFE9A8;padding:0 2px;border-radius:3px}
 .emi{cursor:pointer;text-align:left;width:100%}.emi .s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .emb{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:10px;line-height:1.55}
 .emnote{border-left:4px solid var(--warn);background:var(--warn-soft);border-radius:0 10px 10px 0;padding:9px 12px;margin-top:10px}
+.cstep h3{font-size:19px;display:flex;align-items:center;gap:10px;margin-bottom:8px}.cn{width:28px;height:28px;border-radius:50%;background:var(--clay);color:#fff;font:700 14px/28px system-ui;text-align:center;flex:none}.cstep ol{padding-left:20px;margin:0}.cstep li{margin:10px 0}
+.clink{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}.clink code{background:var(--paper-2);border-radius:8px;padding:8px 10px;font-size:13px;overflow-wrap:anywhere;user-select:all}
+.cmock{max-width:300px;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px;background:#fff;font-size:13px;display:grid;gap:8px}.cmock .cf{border:1px solid var(--line);border-radius:8px;padding:6px 9px}.cmock small{display:block;color:var(--ink-2);font-size:11px}.cmock .cb{justify-self:end;background:var(--ink);color:#fff;border-radius:8px;padding:5px 16px}
+.cchk{display:flex;gap:12px;align-items:flex-start;padding:9px 0;color:var(--ink-2)}.cchk .ci{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);text-align:center;font:700 14px/24px system-ui;flex:none}.cchk.ok{color:var(--ink)}.cchk.ok .ci{background:var(--leaf);border-color:var(--leaf);color:#fff}.cchk.now{color:var(--ink)}.cchk.now .ci{border-color:var(--clay);color:var(--clay-d)}.cchk.bad{color:var(--ink)}.cchk.bad .ci{background:var(--bad);border-color:var(--bad);color:#fff}
+.cq{background:var(--paper-2);border-radius:12px;padding:12px 14px;margin:10px 0}.chelp{background:var(--leaf-soft);border-radius:12px;padding:12px 14px;margin-top:10px}.chelp p{margin:4px 0 0}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#ahc .chip{white-space:normal;text-align:left;height:auto;line-height:1.3}
 .aibox{background:var(--leaf-soft);border-radius:14px;padding:14px;margin-top:14px}.aibox .field{margin-top:0}
 .modal label.radio{display:flex;gap:10px;align-items:center;margin-top:8px;font-size:15px;font-weight:400}.modal .radio input{width:auto;flex:none;min-height:0}
 /* videos for posting */
@@ -610,7 +615,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     return '<div class="appsw-wrap"><button class="appsw" data-act="apps" aria-haspopup="true" aria-expanded="false"><span class="appdot ' + app + '">' + ICON[a.icon] + '</span><span class="appnm"><small>App</small>' + a.name + '</span><span class="caret">▾</span></button>' +
       '<div class="appmenu" hidden>' + appList().map(function (k) {
         return '<a href="#' + appHome(k) + '" class="' + (k === app ? "on" : "") + '"><span class="appdot ' + k + '">' + ICON[APPS[k].icon] + '</span><span><b>' + APPS[k].name + "</b><small>" + APPS[k].sub + "</small></span></a>";
-      }).join("") + '<a href="#apps" class="all">All apps</a></div></div>';
+      }).join("") + '<a href="#connect"><span class="appdot analytics">' + ICON.create + "</span><span><b>Connect your AI</b><small>Use your own Claude with Samhithe</small></span></a>" + '<a href="#apps" class="all">All apps</a></div></div>';
   }
   function shell(cur, inner) {
     var app = curApp(cur); S.app = app; try { localStorage.setItem("sam_app", app); } catch (e) {}
@@ -635,7 +640,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     var h = new Date().getHours(), hi = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
     shell("apps", '<div class="apphome"><h1 class="h1">' + hi + ", " + esc(first(S.user.name)) + '</h1><p class="sub">What are you working on?</p><div class="apptiles">' + appList().map(function (k) {
       var a = APPS[k]; return '<a class="apptile ' + k + '" href="#' + appHome(k) + '"><span class="appdot big ' + k + '">' + ICON[a.icon] + "</span><b>" + a.name + "</b><span>" + a.sub + '</span><span class="go">Open →</span></a>';
-    }).join("") + "</div></div>");
+    }).join("") + '</div><a class="card row" href="#connect" style="margin-top:16px;align-items:center;text-decoration:none;color:inherit"><span class="grow"><b>✨ Connect your AI</b><br><span class="small muted">Use your own Claude with Samhithe. Step by step, with live checks.</span></span><span>→</span></a></div>');
     root.querySelector(".bnav").style.display = "none";
   }
   function loading(cur) { shell(cur, '<div class="spin"></div>'); }
@@ -1310,13 +1315,103 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     };
   }
 
+  /* ── Connect your AI: guided set-up with live checks, a help box, and "Write with my Claude" ── */
+  var AI_HELP = [
+    ["add", "I can't find Customize or Connectors in Claude", "Use a laptop or computer browser for this part. Open claude.ai, sign in, then use the “Open Claude's connector page” button in step 2. It goes straight to the right place.", "find customize connectors menu settings where page phone mobile app missing"],
+    ["add", "I don't see “Add custom connector”", "On a Team or Enterprise Claude plan, only the plan's owner can add it. Ask the owner to add the link under Organization settings > Connectors. After that you only press Connect. On a personal plan, look for a + or Add button at the top of the Connectors page.", "add custom button missing plus team enterprise owner not showing"],
+    ["add", "It says I can only have one connector", "Claude's free plan allows one custom connector. Remove the other one, or use a paid plan.", "limit one free plan only upgrade maximum"],
+    ["add", "What do I type for name, client ID or advanced settings?", "Name: Samhithe. Leave client ID, client secret and advanced settings empty. If it asks about sign-in, choose “Sign in now”. If it asks about the OAuth client, choose “Register automatically”.", "name oauth client id secret advanced settings authentication register transport headers"],
+    ["add", "Claude says it couldn't connect to the server", "Usually the link was cut off when copying. Remove the connector, copy the link again with the button in step 2, and paste it with no spaces. If check 1 on this page is red, wait a few minutes: the problem is on our side.", "error server could not connect failed reach url link wrong invalid"],
+    ["signin", "Which username and password do I use?", "The same ones you use for this Samhithe admin, not your Claude or Gmail ones. Your username is shown in step 3.", "username password login sign in which account credentials"],
+    ["signin", "It says wrong username or password", "Check the username in step 3 and type the password again. After 5 wrong tries the account locks for 15 minutes. If you forgot the password, sign out here and tap “Forgot password”.", "wrong incorrect password locked forgot too many attempts reset"],
+    ["signin", "The Samhithe sign-in page didn't open", "Your browser may have blocked the pop-up. Allow pop-ups for claude.ai, then press Connect next to Samhithe in Claude's connector list.", "popup pop-up blocked window did not open nothing happened sign in page"],
+    ["signin", "I pressed Allow but it isn't connected", "Go back to Claude's connector page. If Samhithe shows Connect, press it once more and finish within 5 minutes.", "allow pressed not connected expired unfinished stuck again"],
+    ["ask", "Claude says it can't see Samhithe", "In the Claude chat, press + , open Connectors, and switch Samhithe on. Then start a new chat and ask again.", "cannot see tools not using switched off toggle chat enable unavailable"],
+    ["ask", "Claude asks for permission. Is that OK?", "Yes. Claude asks before it uses Samhithe. Read what it wants to do, then allow it. For looking things up you can choose “Always allow”. For saving, it is safer to allow each time.", "permission allow always approve safe ask confirm"],
+    ["ask", "Can Claude send emails to schools by itself?", "No. Claude can only save a draft. Nidhi or an admin approves every email here before it goes out.", "send email automatically itself approve draft school"],
+    ["ask", "What can Claude see?", "Only what your role allows in this admin. Client details are only for admins. You can disconnect any time at the bottom of this page.", "privacy data see access clients safe secure role what can"],
+    ["ask", "Claude says my role doesn't allow it", "Your role in the admin doesn't include that. Ask Nidhi to change it in Users & roles.", "role allow denied refused not permitted access"],
+    ["any", "Can I use ChatGPT or Gemini instead?", "Not connected this way yet. You can still use the “Open in ChatGPT” and “Copy & open Gemini” buttons in Create and in school emails.", "chatgpt gemini other ai copilot perplexity instead"],
+    ["any", "How do I disconnect?", "At the bottom of this page, press Disconnect. Claude loses access at once. You can also remove Samhithe on Claude's connector page.", "disconnect remove stop off delete revoke"],
+    ["any", "Will this work on my phone?", "Do the set-up once on a computer. After that, Samhithe should also be available in the Claude app when you use the same Claude account.", "phone mobile android iphone app"]
+  ];
+  function aiFind(text, step) {
+    var ws = String(text || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(function (w) { return w.length > 2 && ["the", "and", "for", "can", "how", "what", "not", "does", "this", "that", "with", "are", "was", "but", "you", "claude"].indexOf(w) < 0; });
+    return AI_HELP.map(function (h) { var hay = (h[1] + " " + h[3]).toLowerCase(), n = 0; ws.forEach(function (w) { if (hay.indexOf(w) >= 0) n += 2; else if (w.length > 5 && hay.indexOf(w.slice(0, 5)) >= 0) n += 1; }); return [n ? n + (h[0] === step ? .5 : 0) : 0, h]; })
+      .filter(function (x) { return x[0] > 0; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 3).map(function (x) { return x[1]; });
+  }
+  function connectView() {
+    if (!S.aiApp) S.aiApp = "claude"; var r = S.myAi && S.myAi.ok ? S.myAi : null, live = null, ex = can("schools", "view") ? "Which schools should I follow up with this week?" : can("calendar", "view") ? "What posts are planned for the next two weeks?" : "What can you help me with in Samhithe?";
+    var ask = "Use the Samhithe connector: check the connection, then tell me: " + ex;
+    shell("connect", '<h1 class="h1">Connect your AI</h1><p class="sub">Let your own Claude work with Samhithe. About 5 minutes, once, on a computer.</p>' +
+      '<div class="chips" id="aiapps">' + [["claude", "Claude"], ["chatgpt", "ChatGPT"], ["gemini", "Gemini"]].map(function (a) { return '<button class="chip' + (S.aiApp === a[0] ? " on" : "") + '" data-app="' + a[0] + '">' + a[1] + "</button>"; }).join("") + "</div>" +
+      (S.aiApp !== "claude" ? '<div class="card"><h3 style="font-size:20px">' + (S.aiApp === "chatgpt" ? "ChatGPT can't be connected yet" : "Gemini can't be connected yet") + '</h3><p style="margin-top:8px">' + (S.aiApp === "chatgpt" ? "It needs a paid ChatGPT plan, and we haven't tested it with Samhithe yet." : "Google allows this only for some personal accounts so far, not for work accounts.") + ' You can still use it for writing: the buttons in Create and in school emails open it for you.</p><p style="margin-top:8px">Want the full connection? Claude works even on its free plan.</p></div>' :
+      '<div class="card" id="aichecks" aria-live="polite"></div>' +
+      '<div class="card cstep"><h3><span class="cn">1</span> Have a Claude account</h3><p>Sign in at claude.ai in this browser. A free account is enough.</p><a class="btn o sm" href="https://claude.ai" target="_blank" rel="noopener">Open Claude ↗</a></div>' +
+      '<div class="card cstep"><h3><span class="cn">2</span> Add Samhithe to Claude</h3><ol><li>Copy this link:<div class="clink"><code id="aiurl">' + esc(r ? r.url : "…") + '</code><button class="btn p sm" id="aicopy">Copy link</button></div></li><li><a class="btn o sm" href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">Open Claude\'s connector page ↗</a></li><li>Press <b>Add custom connector</b>. You will see a small form like this:' +
+        '<div class="cmock" aria-hidden="true"><b>Add custom connector</b><span class="cf"><small>Name</small>Samhithe</span><span class="cf"><small>Server URL</small>paste the link here</span><span class="cb">Add</span></div></li><li>Type <b>Samhithe</b> as the name, paste the link, and press <b>Add</b>. Leave everything else as it is.</li></ol></div>' +
+      '<div class="card cstep"><h3><span class="cn">3</span> Sign in and allow</h3><ol><li>In Claude, press <b>Connect</b> next to Samhithe. The Samhithe sign-in page opens.</li><li>Sign in with your username <b>' + esc(S.user.u || "") + '</b> and the password you use here.</li><li>Press <b>Allow</b>. The checks above turn green by themselves.</li></ol></div>' +
+      '<div class="card cstep"><h3><span class="cn">4</span> Try your first question</h3><p>This opens Claude with a question ready. Press Enter, and allow Samhithe if Claude asks.</p><div class="cq">“' + esc(ex) + '”</div><button class="btn p sm" id="aitry">Ask it in Claude ↗</button></div>') +
+      '<div class="card" id="aihelp"><h3 style="font-size:20px">Stuck? Ask here</h3><p class="small muted">Type what you see on your screen, or tap a common problem.</p><form class="row" id="ahf" style="gap:8px;margin-top:10px"><input class="search" id="ahq" style="margin:0" maxlength="200" aria-label="What are you stuck on?" placeholder="e.g. it says wrong password" /><button class="btn p">Ask</button></form><div id="ahout" aria-live="polite"></div><div class="chips stwrap" id="ahc" style="margin-top:12px"></div></div>' +
+      '<div class="card" id="aiconn" hidden></div>');
+    [].forEach.call(root.querySelectorAll("[data-app]"), function (b) { b.onclick = function () { S.aiApp = b.dataset.app; connectView(); }; });
+    var step = function () { return S.aiApp !== "claude" ? "any" : !r || !r.signedIn ? "add" : !r.allowed ? "signin" : "ask"; };
+    var ans = function (h) { return '<div class="chelp"><b>' + esc(h[1]) + "</b><p>" + esc(h[2]) + "</p></div>"; };
+    var more = function (q) { return '<button class="btn o sm" id="ahg">Ask ChatGPT about this ↗</button>'; };
+    var wireMore = function (q) { $("#ahg").onclick = function () { openGPT("I am connecting my Claude account to a company tool called Samhithe, using a custom connector (remote MCP server with OAuth sign-in). The steps: 1) sign in to claude.ai, 2) Customize > Connectors > Add custom connector, paste the server link, press Add, 3) press Connect, sign in on the Samhithe page, press Allow, 4) ask Claude a question.\n\nI am at: " + ({ add: "step 2", signin: "step 3", ask: "step 4", any: "the start" })[step()] + ".\nMy problem: " + q + "\n\nI am not technical. Tell me in short, simple steps what to try. Never ask me for a password."); }; };
+    var show = function (q, list) { $("#ahout").innerHTML = (list.length ? list.map(ans).join("") + '<p class="small muted" style="margin:10px 0 6px">Didn\'t help?</p>' : '<p style="margin:12px 0 8px">I don\'t have an answer for that. Try other words, or:</p>') + more(q); wireMore(q); };
+    $("#ahf").onsubmit = function (e) { e.preventDefault(); var q = $("#ahq").value.trim(); if (q) show(q, aiFind(q, step())); };
+    var chips = function () { var s = step(); $("#ahc").innerHTML = AI_HELP.filter(function (h) { return h[0] === s; }).slice(0, 5).map(function (h) { return '<button type="button" class="chip" data-hq="' + AI_HELP.indexOf(h) + '">' + esc(h[1]) + "</button>"; }).join(""); [].forEach.call(root.querySelectorAll("[data-hq]"), function (b) { b.onclick = function () { var h = AI_HELP[+b.dataset.hq]; show(h[1], [h]); }; }); };
+    var lastStep = "";
+    var draw = function () {
+      if (lastStep !== step()) { lastStep = step(); chips(); }
+      var box = $("#aichecks"); if (box) {
+        var rows = [[live, "Samhithe is ready", live === false ? "We can't reach the connection right now. Try again in a few minutes." : ""],
+          [r && r.signedIn, "You signed in from Claude", !r || r.signedIn ? "" : r.trouble === "password" ? "The last try had a wrong password. Check your username in step 3." : "Waiting for steps 2 and 3"],
+          [r && r.allowed, "Claude is connected", !r || r.allowed ? "" : r.trouble === "unfinished" ? "You signed in, but Claude didn't finish. Press Connect in Claude once more." : ""],
+          [r && r.used, "First question answered", r && r.allowed && !r.used ? "Do step 4" : r && r.used ? "Last used " + dDate(r.lastUsed) + ", " + dTime(r.lastUsed) : ""]];
+        var next = rows.findIndex(function (x) { return !x[0]; });
+        box.innerHTML = '<div class="row"><h3 class="grow" style="font-size:20px">' + (next < 0 ? "All done. Your Claude is connected 🎉" : "Live checks") + '</h3><span class="small muted">updates by itself</span></div>' + rows.map(function (x, i) { var bad = (i === 0 && live === false) || (i === next && r && r.trouble);
+          return '<div class="cchk ' + (x[0] ? "ok" : bad ? "bad" : i === next ? "now" : "") + '"><span class="ci" aria-hidden="true">' + (x[0] ? "✓" : bad ? "!" : i + 1) + '</span><div><b>' + x[1] + '</b><span class="sr">' + (x[0] ? " done" : " not yet") + "</span>" + (x[2] ? '<div class="small muted">' + esc(x[2]) + "</div>" : "") + "</div></div>"; }).join("");
+      }
+      if (r && $("#aiurl")) $("#aiurl").textContent = r.url;
+      var cb = $("#aiconn"); if (cb && r) { cb.hidden = !r.connections.length; cb.innerHTML = "<b>Connected to your account</b>" + r.connections.map(function (c) { return '<div class="row" style="align-items:center;gap:10px;margin-top:8px"><div class="grow small">' + esc(c.app) + " · since " + esc(dDate(c.connected)) + '</div><button class="btn o sm" data-aoff="' + esc(c.id) + '">Disconnect</button></div>'; }).join("");
+        [].forEach.call(cb.querySelectorAll("[data-aoff]"), function (b) { b.onclick = function () { if (!confirmBtn(b)) return; b.disabled = true; api("myAiOff", { id: b.dataset.aoff }).then(function (x) { if (!x.ok) throw new Error(x.message); S.myAi = r = x; toast("Disconnected"); draw(); }).catch(function (e) { b.disabled = false; toast(e.message); }); }; }); }
+    };
+    draw();
+    if ($("#aicopy")) $("#aicopy").onclick = function () { if (r) stCopy(r.url, this); };
+    if ($("#aitry")) $("#aitry").onclick = function () { window.open("https://claude.ai/new?q=" + encodeURIComponent(ask), "_blank", "noopener"); };
+    var mark = $("#aihelp"), busy = false, tm;
+    var ping = function () { if (!r) return; fetch(r.url + "/.well-known/openid-configuration").then(function (x) { return x.json(); }).then(function (j) { live = !!j.token_endpoint; }).catch(function () { live = false; }).then(function () { if (mark.isConnected) draw(); }); };
+    var tick = function () { if (!mark.isConnected) { clearInterval(tm); return; } if (busy || document.hidden) return; busy = true; var firstTime = !r;
+      api("myAi").then(function (x) { busy = false; if (!x.ok) return; var same = r && JSON.stringify(r) === JSON.stringify(x); S.myAi = r = x; if (!mark.isConnected) return; if (firstTime || live !== true) ping(); if (!same && !root.querySelector("#aiconn [data-sure]")) draw(); }).catch(function () { busy = false; }); };
+    tick(); tm = setInterval(tick, 4000); if (r) ping();
+  }
+  /* Opens the person's own Claude with the request filled in. When Claude delivers the text, onText gets it. */
+  function askMyClaude(kind, prompt, box, alive, onText) {
+    if (!S.myAi || !S.myAi.allowed) { box.innerHTML = '<div class="emnote">Your Claude isn\'t connected yet. <a href="#connect">Connect it now</a> (about 5 minutes, once).</div>'; myAiLoad(true); return; }
+    var id = "", a = new Uint8Array(12); crypto.getRandomValues(a); a.forEach(function (x) { id += "abcdefghijkmnpqrstuvwxyz23456789"[x % 32]; });
+    var full = prompt + "\n\nWhen it is ready, deliver exactly that reply with the Samhithe connector: use send_to_samhithe with the code " + id + ". If you can't, just show me the reply here so I can copy it.", u = "https://claude.ai/new?q=" + encodeURIComponent(full);
+    stCopyFallback(full); window.open(u.length < 14000 ? u : "https://claude.ai/new", "_blank", "noopener");
+    box.innerHTML = '<div class="emnote">⏳ Waiting for your Claude. Press Enter there, and allow Samhithe if it asks. The text will appear here by itself. <button type="button" class="linkbtn" data-stopai>Stop waiting</button></div>';
+    var on = true, n = 0, stop = function () { on = false; clearInterval(t); }; box.querySelector("[data-stopai]").onclick = function () { stop(); box.innerHTML = ""; };
+    var sent = api("aiAsk", { id: id, kind: kind }).then(function (x) { if (!x.ok) throw new Error(x.message); });
+    sent.catch(function (e) { stop(); box.innerHTML = '<div class="err">' + esc(e.message) + "</div>"; });
+    var get = function () {
+      if (!on) return; if (!alive()) { stop(); return; } if (++n > 400) { stop(); box.innerHTML = '<div class="emnote">Stopped waiting. If Claude has answered, copy its answer and paste it below.</div>'; return; }
+      sent.then(function () { return api("aiGet", { id: id }); }).then(function (x) { if (!on || !x.ok || !x.answer) return; stop(); box.innerHTML = ""; onText(x.answer); }).catch(function () {});
+    };
+    var t = setInterval(get, 3000);
+  }
+  function myAiLoad(force) { if (S.myAi && !force) return Promise.resolve(S.myAi); return api("myAi").then(function (r) { if (r.ok) S.myAi = r; return S.myAi; }).catch(function () {}); }
+
   /* ── Users ── */
   function fillMcpConn(tries, data) {
     var el = document.getElementById("mcpconn");
     if (!el) { if ((tries || 0) < 25) setTimeout(function () { fillMcpConn((tries || 0) + 1, data); }, 200); return; }
     var draw = function (r) {
       if (!r || !r.ok) { el.innerHTML = '<span class="muted small">' + esc((r && r.message) || "Could not check Claude connections.") + "</span>"; return; }
-      el.innerHTML = '<b>Claude connector</b><div class="small muted">Lets an admin use their own Claude for client work. In Claude: Settings → Connectors → Add custom connector, and paste <code style="user-select:all">' + esc(r.url) + "</code></div>" +
+      el.innerHTML = '<b>Claude connector</b><div class="small muted">Everyone can connect their own Claude from <a href="#connect">Connect your AI</a>. It can do only what their role allows; client details are for admins only.</div>' +
         (r.connections.length ? r.connections.map(function (c) {
           return '<div class="row" style="flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px"><div class="grow small"><b>' + esc(c.app) + "</b> · " + esc(c.user) +
             " · connected " + esc(dDate(c.connected)) + (c.lastUsed ? " · last used " + esc(dDate(c.lastUsed)) : "") + '</div><button class="btn o sm" data-mrv="' + esc(c.id) + '">Disconnect</button></div>';
@@ -2260,7 +2355,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     var auto = S.stStatus && S.stStatus.hasKey;
     var html = '<div class="card"><h3 style="font-size:22px">Let AI write it</h3><p class="small muted" style="margin:4px 0 14px">' + esc(stFmt(st.fmt)[1]) + " for " + esc(ST_AUD.filter(function (a) { return a[0] === st.aud; })[0][1].toLowerCase()) + " · " + esc(st.topic || stBranch(st)[3][0]) + "</p>" +
       (auto ? '<button class="btn p" id="stauto" style="width:100%;margin-bottom:12px">✨ Write it for me</button><p class="small muted" style="text-align:center;margin-bottom:12px">— or do it by hand —</p>' : "") +
-      '<ol class="stol"><li><button class="btn p sm" id="stgpt">Open in ChatGPT</button> <span class="small muted">fills in by itself; press Enter if it hasn\'t started</span><div style="margin-top:8px"><button class="btn o sm" id="stcopy">✨ Copy &amp; open Gemini</button> <span class="small muted">then paste (Ctrl+V, or long-press → Paste) and send</span></div></li>' +
+      '<ol class="stol"><li><button class="btn p sm" id="stcl">✨ Write with my Claude</button> <span class="small muted">the answer comes back here by itself</span><div id="stclb"></div><div style="margin-top:8px"><button class="btn o sm" id="stgpt">Open in ChatGPT</button> <span class="small muted">fills in by itself; press Enter if it hasn\'t started</span><div style="margin-top:8px"><button class="btn o sm" id="stcopy">✨ Copy &amp; open Gemini</button> <span class="small muted">then paste (Ctrl+V, or long-press → Paste) and send</span></div></div></li>' +
       '<li>Copy the whole answer and paste it here:</li></ol>' +
       '<textarea id="streply" rows="6" placeholder="Paste the answer here…" style="width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:var(--paper)"></textarea>' +
       '<div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn q sm" data-step="1">← Back</button><button class="btn p" id="stuse">Use this →</button></div>' +
@@ -2320,6 +2415,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
       $("#stideas").onclick = function () { keep(); stCopy(stIdeasPrompt(st), this); };
       $("#stnext1").onclick = function () { keep(); if (!st.topic) st.topic = stBranch(st)[3][0]; go(2); };
     }
+    if ($("#stcl")) { myAiLoad(); $("#stcl").onclick = function () { var b = $("#stclb"); askMyClaude("post", stPrompt(st), b, function () { return b.isConnected; }, function (t) { try { st.content = stParse(t); st.folderUrl = null; st.step = 3; stSave(); toast("Your Claude's text is in"); createView(); window.scrollTo(0, 0); } catch (e) { $("#streply").value = t; toast(e.message); } }); }; }
     if ($("#stgpt")) $("#stgpt").onclick = function () { openGPT(stPrompt(st)); };
     if ($("#stcopy")) {
       $("#stcopy").onclick = function () { var w = window.open("https://gemini.google.com/app", "_blank", "noopener"); stCopy(stPrompt(st), this); if (!w) toast("Copied. Now open gemini.google.com and paste."); };
@@ -2483,8 +2579,8 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     if (!list.length) { toast("No school has an email address saved yet"); return; }
     var m = modal('<h2 style="font-size:22px">' + (e ? "Change the email" : "New email") + "</h2>" + (e && e.status === "back" ? '<div class="emnote"><b>Please change:</b> ' + esc(e.note) + "</div>" : "") + (e && e.status === "approved" && !isAdmin() ? '<div class="emnote">This email is approved. If you change it, it needs approval again.</div>' : "") +
       '<div class="grid two"><div class="field"><label for="es">School</label><select id="es"' + (key ? " disabled" : "") + ">" + (key ? "" : '<option value="">Choose…</option>') + list.map(function (x) { return '<option value="' + esc(x.key) + '"' + (x.key === key ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + '</select></div><div class="field"><label for="et">To</label><select id="et"></select></div></div>' +
-      '<div class="aibox"><div class="field"><label for="ex">What should this email say?</label><textarea id="ex" rows="3" maxlength="1500" placeholder="e.g. We met on Tuesday. She liked the free parent talk. Offer 14 or 16 January and ask which suits them.">' + esc(e ? e.context : "") + '</textarea></div><p class="small muted" style="margin-top:6px">' + (r.ai ? "Google AI sees only this box, not the school's or contact's name. " : "The AI gets only this box, not the school's or contact's name. ") + 'Don\'t write about children or families.</p>' + (r.ai ? '<button class="btn p sm" id="ew" style="margin-top:8px">✨ Write with Google AI</button>' :
-        '<ol class="stol" style="margin-top:8px"><li><button class="btn p sm" id="ect">Open in ChatGPT</button> <span class="small muted">fills in by itself; press Enter if it hasn\'t started</span><div style="margin-top:8px"><button class="btn o sm" id="ecg">✨ Copy &amp; open Gemini</button> <span class="small muted">then paste (Ctrl+V, or long-press → Paste) and send</span></div></li><li>Copy the whole answer and paste it here:</li></ol><div class="field"><textarea id="erp" rows="4" aria-label="The AI answer" placeholder="Paste the answer here…"></textarea></div><button class="btn o sm" id="eus" style="margin-top:8px">Put it in the email ↓</button>') + "</div>" +
+      '<div class="aibox"><div class="field"><label for="ex">What should this email say?</label><textarea id="ex" rows="3" maxlength="1500" placeholder="e.g. We met on Tuesday. She liked the free parent talk. Offer 14 or 16 January and ask which suits them.">' + esc(e ? e.context : "") + '</textarea></div><p class="small muted" style="margin-top:6px">' + (r.ai ? "Google AI sees only this box, not the school's or contact's name. " : "The AI gets only this box, not the school's or contact's name. ") + 'Don\'t write about children or families.</p>' + (r.ai ? '<button class="btn p sm" id="ew" style="margin-top:8px">✨ Write with Google AI</button> <button class="btn o sm" id="ecl" style="margin-top:8px">✨ Write with my Claude</button><div id="eclb"></div>' :
+        '<ol class="stol" style="margin-top:8px"><li><button class="btn p sm" id="ecl">✨ Write with my Claude</button> <span class="small muted">the answer comes back here by itself</span><div id="eclb"></div><div style="margin-top:8px"><button class="btn o sm" id="ect">Open in ChatGPT</button> <span class="small muted">fills in by itself; press Enter if it hasn\'t started</span><div style="margin-top:8px"><button class="btn o sm" id="ecg">✨ Copy &amp; open Gemini</button> <span class="small muted">then paste (Ctrl+V, or long-press → Paste) and send</span></div></div></li><li>Copy the whole answer and paste it here:</li></ol><div class="field"><textarea id="erp" rows="4" aria-label="The AI answer" placeholder="Paste the answer here…"></textarea></div><button class="btn o sm" id="eus" style="margin-top:8px">Put it in the email ↓</button>') + "</div>" +
       '<div class="field"><label for="ej">Subject</label><input id="ej" maxlength="200" value="' + esc(e ? e.subject : "") + '" /></div><div class="field"><label for="eo">Email</label><textarea id="eo" maxlength="5000" style="min-height:230px">' + esc(e ? e.body : "") + "</textarea></div>" +
       '<div class="field"><label>When should it go?</label><label class="radio"><input type="radio" name="ew2" value="now"' + (e && e.sendAt ? "" : " checked") + " /> " + (isAdmin() ? "Now" : "As soon as it's approved") + '</label><label class="radio"><input type="radio" name="ew2" value="at"' + (e && e.sendAt ? " checked" : "") + ' /> At a set time</label><input type="datetime-local" id="ed2" aria-label="Date and time" value="' + (e && e.sendAt ? localDT(e.sendAt) : "") + '"' + (e && e.sendAt ? "" : " hidden") + " /></div>" +
       '<div class="btns" style="margin-top:16px"><button class="btn p" id="eg">' + (isAdmin() ? "Approve" : "Send for approval") + '</button><button class="btn o" id="ev">Save as draft</button></div><div id="mm"></div>');
@@ -2492,6 +2588,17 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     m.onclick = function (x) { if (x.target.className === "x" && (!$m("#eo").value || ($m("#eo").value === (e ? e.body : "")) || confirm("Close without saving?"))) m.remove(); };   // a tap outside must not lose the text
     var tos = function () { var sc = list.filter(function (x) { return x.key === $m("#es").value; })[0]; $m("#et").innerHTML = sc ? sc.contacts.map(function (c) { return '<option value="' + esc(c.email) + '"' + (e && e.to === c.email ? " selected" : "") + ">" + esc((c.name ? c.name + " · " : "") + c.email) + "</option>"; }).join("") : ""; }; tos(); $m("#es").onchange = tos;
     [].forEach.call(m.querySelectorAll('[name="ew2"]'), function (x) { x.onchange = function () { $m("#ed2").hidden = m.querySelector('[name="ew2"]:checked').value !== "at"; }; });
+    var put = function (text) {
+      var sc = list.filter(function (x) { return x.key === $m("#es").value; })[0], c = sc.contacts.filter(function (x) { return x.email === $m("#et").value; })[0], d;
+      try { d = emParse(text, sc.name, c && c.name); } catch (x) { err(x.message); return; }
+      if ($m("#eo").value.trim() && !confirm("Replace the email below with this one?")) return;
+      err(""); $m("#ej").value = d.subject; $m("#eo").value = d.body; if ($m("#erp")) $m("#erp").value = ""; $m("#ej").scrollIntoView({ block: "center" }); toast("Please read it before you send it for approval");
+    };
+    myAiLoad(); $m("#ecl").onclick = function () {
+      if (!$m("#es").value) { err("Choose the school first."); return; }
+      var about = $m("#ex").value.trim(); if (about.length < 10) { err("First write what the email should say, in a sentence or two."); $m("#ex").focus(); return; }
+      err(""); askMyClaude("email", emPrompt(about), $m("#eclb"), function () { return m.isConnected; }, put);
+    };
     if ($m("#ect")) $m("#ect").onclick = function () {
       var about = $m("#ex").value.trim(); if (about.length < 10) { err("First write what the email should say, in a sentence or two."); $m("#ex").focus(); return; }
       err(""); openGPT(emPrompt(about));
@@ -2502,10 +2609,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     };
     if ($m("#eus")) $m("#eus").onclick = function () {
       if (!$m("#es").value) { err("Choose the school first."); return; }
-      var sc = list.filter(function (x) { return x.key === $m("#es").value; })[0], c = sc.contacts.filter(function (x) { return x.email === $m("#et").value; })[0], d;
-      try { d = emParse($m("#erp").value, sc.name, c && c.name); } catch (x) { err(x.message); return; }
-      if ($m("#eo").value.trim() && !confirm("Replace the email below with this one?")) return;
-      err(""); $m("#ej").value = d.subject; $m("#eo").value = d.body; $m("#erp").value = ""; $m("#ej").scrollIntoView({ block: "center" }); toast("Please read it before you send it for approval");
+      put($m("#erp").value);
     };
     if ($m("#ew")) $m("#ew").onclick = function () {
       var b = this; if (!$m("#es").value) { err("Choose the school first."); return; } if ($m("#eo").value.trim() && !confirm("Replace the email below with a new draft?")) return;
@@ -3343,6 +3447,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     if (p[0] === "families") return familiesView();
     if (p[0] === "family") return familyView(decodeURIComponent(p[1] || ""), p[2], p[3]);
     if (p[0] === "apps" || p[0] === "") return appsView();
+    if (p[0] === "connect") return connectView();
     if (p[0] === "sales" || p[0] === "schools") { S.sch = null; return salesBoardView(); }
     if (p[0] === "followups") { S.sch = null; return followupsView(); }
     if (p[0] === "emails") return emailsView(id);

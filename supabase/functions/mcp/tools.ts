@@ -1,14 +1,18 @@
 // Tools Claude can use through the Samhithe connector. Same data and rules as the admin; every call is audited.
-import { db, q, audit, Ctx, publicBooking, famGet, aliasesOf, clientFor, stageOf, clientView, saveClientRow, notesFor, addNoteRow, templates, todayIST } from "../api/core.ts";
+// "need" lists the permissions that allow a tool (any one is enough; [] = everyone). A tool without "need" is for admins only: that is every client tool.
+import { db, q, audit, Ctx, publicBooking, famGet, aliasesOf, clientFor, stageOf, clientView, saveClientRow, notesFor, addNoteRow, templates, todayIST, enquiries } from "../api/core.ts";
 import * as U from "../api/util.ts";
 import * as G from "../api/gwork.ts";
 import { GoogleNotConnected } from "../_shared/gapi.ts";
+import * as O from "../api/outreach.ts";
+import type { Sess } from "./oauth.ts";
 
-type Sess = { u: string, name: string, role: "admin" };
-type Tool = { name: string, title: string, description: string, inputSchema: any, write?: boolean, run: (a: any, s: Sess) => Promise<any> };
+type Tool = { name: string, title: string, description: string, inputSchema: any, write?: boolean, need?: [string, "view" | "edit"][], run: (a: any, s: Sess) => Promise<any> };
 
 const str = (d: string) => ({ type: "string", description: d });
 const obj = (props: Record<string, any>, required: string[] = []) => ({ type: "object", properties: props, required, additionalProperties: false });
+const can = (s: Sess, mod: string, lvl: "view" | "edit") => { if (s.role === "admin") return true; const p = (s.perms || {})[mod]; return lvl === "view" ? p === "view" || p === "edit" : p === "edit"; };
+const allowed = (t: Tool, s: Sess) => s.role === "admin" || (!!t.need && (!t.need.length || t.need.some((n) => can(s, n[0], n[1]))));
 class UserError extends Error {}
 const need = (v: unknown, msg: string) => { if (!v) throw new UserError(msg); return v; };
 const DAY = 86400000;
@@ -84,11 +88,11 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "list_follow_ups", title: "Follow-ups due",
-    description: "Client and school follow-ups due on or before a date (default today, India time), including overdue ones. Closed clients are skipped.",
+    name: "list_follow_ups", title: "Follow-ups due", need: [["schools", "view"]],
+    description: "Follow-ups due (schools; for admins also clients) on or before a date (default today, India time), including overdue ones. Closed clients are skipped.",
     inputSchema: obj({ due_by: str("YYYY-MM-DD. Default today.") }),
     run: async (a, s) => {
-      const ctx = new Ctx(s), by = dateOrBlank(a.due_by) || todayIST(), fam = await ctx.families(), clients = await ctx.clients();
+      const ctx = new Ctx(s), by = dateOrBlank(a.due_by) || todayIST(), admin = s.role === "admin", fam = admin ? await ctx.families() : { list: [] as any[] }, clients = admin ? await ctx.clients() : [];
       const cl = fam.list.map((f: any) => ({ f, c: clientFor(clients, f) })).filter(({ f, c }: any) => c && c.followUp && c.followUp <= by && stageOf(f, c) !== "Closed")
         .map(({ f, c }: any) => ({ type: "client", key: f.key, name: (f.children.join(", ") || "—") + " · " + (f.parents.join(", ") || ""), due: c.followUp, note: c.followNote, overdue: c.followUp < todayIST() }));
       const sc = (await ctx.schools()).filter((x: any) => x.followUp && x.followUp <= by)
@@ -145,7 +149,7 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "list_schools", title: "List schools",
+    name: "list_schools", title: "List schools", need: [["schools", "view"]],
     description: "Schools in the sales pipeline, optionally filtered by status (" + U.SCHOOL_STATUSES.join(", ") + ") or a name/area search.",
     inputSchema: obj({ status: { type: "string", enum: U.SCHOOL_STATUSES }, query: str("Words to match in name, type or area.") }),
     run: async (a, s) => {
@@ -155,18 +159,20 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "get_school", title: "Get school details",
+    name: "get_school", title: "Get school details", need: [["schools", "view"]],
     description: "One school's record: contacts, status, notes, follow-up, workshops and linked client families.",
     inputSchema: obj({ key: str("School key from list_schools.") }, ["key"]),
     run: async (a, s) => {
-      const ctx = new Ctx(s), sc = await getSchool(ctx, a.key), fam = await ctx.families(), n = U.norm(sc.name);
+      const ctx = new Ctx(s), sc = await getSchool(ctx, a.key), o: any = { ...sc }; delete o.folders;
+      const workshops = (await ctx.workshops()).filter((w: any) => w.school === sc.key);
+      if (s.role !== "admin") return { school: o, workshops };
+      const fam = await ctx.families(), n = U.norm(sc.name);
       const kids = (await ctx.clients()).filter((c: any) => c.school && U.norm(c.school) === n).map((c: any) => { const f = famGet(fam, c.key); return f ? { key: f.key, name: (f.children[0] || "") + " · " + (f.parents[0] || "") } : null; }).filter(Boolean);
-      const o: any = { ...sc }; delete o.folders;
-      return { school: o, workshops: (await ctx.workshops()).filter((w: any) => w.school === sc.key), linkedClients: kids };
+      return { school: o, workshops, linkedClients: kids };
     },
   },
   {
-    name: "add_school_note", title: "Add a school note", write: true,
+    name: "add_school_note", title: "Add a school note", need: [["schools", "edit"]], write: true,
     description: "Adds a dated line to the top of a school's notes.",
     inputSchema: obj({ key: str("School key."), text: str("The note.") }, ["key", "text"]),
     run: async (a, s) => {
@@ -177,7 +183,7 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "set_school_follow_up", title: "Set a school follow-up", write: true,
+    name: "set_school_follow_up", title: "Set a school follow-up", need: [["schools", "edit"]], write: true,
     description: "Sets (or clears) a school's follow-up date and note, and optionally its status.",
     inputSchema: obj({ key: str("School key."), date: str("YYYY-MM-DD, or empty to clear."), note: str("What to follow up about."), status: { type: "string", enum: U.SCHOOL_STATUSES } }, ["key", "date"]),
     run: async (a, s) => {
@@ -207,20 +213,74 @@ export const TOOLS: Tool[] = [
       return { to: b.email || "", subject: U.fill(t.subject, b, extra), body: U.fill(t.body, b, extra), note: "Draft only – nothing was sent." };
     },
   },
+  {
+    name: "check_connection", title: "Check the Samhithe connection", need: [],
+    description: "Says who is connected to Samhithe and what they can do here. Use when the person asks to test the connection or asks what you can help with.",
+    inputSchema: obj({}),
+    run: async (_a, s) => ({ connected: true, name: s.name, role: s.role, canUse: TOOLS.filter((t) => allowed(t, s)).map((t) => t.title) }),
+  },
+  {
+    name: "send_to_samhithe", title: "Send the text to the waiting Samhithe form", write: true, need: [["schools", "edit"], ["create", "edit"]],
+    description: "Delivers finished text to the form that is waiting in the Samhithe admin. Use only when the person's message has a 12-character Samhithe request code. Send exactly the reply format they asked for. Nothing is emailed or posted; the person reads it first.",
+    inputSchema: obj({ code: str("The request code from the person's message."), text: str("The complete finished text, in the requested format.") }, ["code", "text"]),
+    run: async (a, s) => {
+      const code = String(a.code || "").trim().toLowerCase(), text = String(a.text || "").trim();
+      if (text.length < 20) throw new UserError("Please send the complete text."); if (text.length > 20000) throw new UserError("That text is too long.");
+      const r = await q<any[]>(db.from("ai_requests").update({ answer: text, answered_at: new Date().toISOString() }).eq("id", code).eq("username", s.u).gt("created_at", new Date(Date.now() - 3 * 3600000).toISOString()).select("id"));
+      if (!r.length) throw new UserError("No form is waiting for that code. Give the person the text in the chat so they can paste it.");
+      return { delivered: true, next: "The text is now in the person's Samhithe screen, for them to read and check." };
+    },
+  },
+  {
+    name: "save_school_email_draft", title: "Save a school email draft", write: true, need: [["schools", "edit"]],
+    description: "Saves an email to a school as a draft in Sales > Emails. It is never sent from here: the person reviews it, submits it, and Nidhi or an admin approves it. Use get_school first for the contact's email address. Use only facts you were given; no invented names, dates, prices or results; at most 150 words; sign off as Nidhi Rao, Child Psychologist, Samhithe – Child and Family Wellness.",
+    inputSchema: obj({ school_key: str("School key."), to: str("Email address, one saved in the school's contacts."), subject: str("Subject, under 60 characters."), body: str("The whole email as plain text.") }, ["school_key", "to", "subject", "body"]),
+    run: async (a, s) => {
+      const r: any = await O.emailSave({ school: a.school_key, to: a.to, subject: a.subject, body: a.body, context: "Written with Claude", submit: false }, s);
+      if (!r.ok) throw new UserError(r.message || "The draft could not be saved."); return { saved: true, draftId: r.email.id, status: "draft", next: "It is in Sales > Emails in the Samhithe admin, to be checked and sent for approval." };
+    },
+  },
+  {
+    name: "list_enquiries", title: "School enquiries", need: [["enquiries", "view"]],
+    description: "Enquiries that schools sent through the website, newest first.",
+    inputSchema: obj({ limit: { type: "integer", minimum: 1, maximum: 50, description: "Default 20." } }),
+    run: async (a) => { const l = await enquiries(); return { enquiries: l.slice().reverse().slice(0, Math.min(50, Number(a.limit) || 20)) }; },
+  },
+  {
+    name: "list_content_calendar", title: "Content calendar", need: [["calendar", "view"]],
+    description: "Planned social media posts between two dates (default: the next 14 days).",
+    inputSchema: obj({ from: str("YYYY-MM-DD. Default today."), to: str("YYYY-MM-DD.") }),
+    run: async (a) => {
+      const from = dateOrBlank(a.from) || todayIST(), to = dateOrBlank(a.to) || new Date(new Date(from + "T00:00:00Z").getTime() + 14 * DAY).toISOString().slice(0, 10);
+      const r = await q<any[]>(db.from("content_calendar").select("date,channel,audience,format,topic,theme,status").gte("date", from).lte("date", to).order("date").limit(200)); return { from, to, posts: r };
+    },
+  },
+  {
+    name: "add_post_idea", title: "Add a post idea", write: true, need: [["ideas", "edit"], ["create", "edit"]],
+    description: "Adds an idea to Marketing > Ideas. No client stories or anything that could identify a family.",
+    inputSchema: obj({ idea: str("The idea, in one or two sentences."), audience: { type: "string", enum: U.MKT_AUDIENCES }, notes: str("Optional notes.") }, ["idea"]),
+    run: async (a, s) => {
+      const seed = String(need(String(a.idea || "").trim(), "Please write the idea.")).slice(0, 1000);
+      await q(db.from("marketing_seeds").insert({ id: U.rand().slice(0, 10), seed, source: "Team idea", branch: "", audience: U.MKT_AUDIENCES.includes(a.audience) ? a.audience : "Parents", status: "Idea", nidhi_ok: false, notes: String(a.notes || "").trim().slice(0, 1000), added_by: s.u }));
+      return { saved: true, idea: seed };
+    },
+  },
 ];
 
-export function toolList() {
-  return TOOLS.map((t) => ({ name: t.name, title: t.title, description: t.description, inputSchema: t.inputSchema,
+export function toolList(s: Sess) {
+  return TOOLS.filter((t) => allowed(t, s)).map((t) => ({ name: t.name, title: t.title, description: t.description, inputSchema: t.inputSchema,
     annotations: { title: t.title, readOnlyHint: !t.write, destructiveHint: false, idempotentHint: !t.write, openWorldHint: false } }));
 }
 
 export async function callTool(name: string, args: any, s: Sess) {
   const t = TOOLS.filter((x) => x.name === name)[0];
-  if (!t) return { content: [{ type: "text", text: "Unknown tool: " + name }], isError: true };
+  if (!t || !allowed(t, s)) return { content: [{ type: "text", text: t ? "This person's role doesn't allow that. Nidhi can change it in Users & roles." : "Unknown tool: " + name }], isError: true };
+  const { count } = await db.from("audit_log").select("*", { count: "exact", head: true }).eq("username", s.u).like("action", "mcp:%").gt("at", new Date(Date.now() - 60000).toISOString());
+  if ((count || 0) >= 60) return { content: [{ type: "text", text: "That is a lot of requests in one minute. Wait a minute, then go on." }], isError: true };
   const a = args && typeof args === "object" ? args : {};
   try {
     const out = await t.run(a, s);
-    const keyish = a.key || a.client_key || a.doc_id || a.booking_id || a.query || "";
+    const keyish = a.key || a.client_key || a.doc_id || a.booking_id || a.school_key || a.code || a.query || "";
     await audit(s.u, "mcp:" + name, String(keyish).slice(0, 120));
     return { content: [{ type: "text", text: JSON.stringify(out, null, 1) }], structuredContent: out, isError: false };
   } catch (e) {
