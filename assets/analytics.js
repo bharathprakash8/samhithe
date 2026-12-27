@@ -5,7 +5,7 @@
    - Sends only page addresses and which button was pressed, never anything typed into a form. */
 (function () {
   "use strict";
-  var MEASUREMENT_ID = "";                 // paste the ID from Google Analytics here, e.g. "G-XXXXXXXXXX"
+  var MEASUREMENT_ID = "G-K2TPJ0FVTM";     // from Google Analytics (Admin > Data streams)
   var LIVE_HOST = "www.samhithe.in";       // previews and copies of the site are not counted
   var KEY = "samhithe-analytics-choice";
 
