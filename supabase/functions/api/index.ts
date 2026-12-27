@@ -9,6 +9,7 @@ import { geminiGenerate } from "./google.ts";
 import * as G from "./gwork.ts";
 import * as A from "./activity.ts";
 import * as B from "./blog.ts";
+import { analytics } from "./analytics.ts";
 import * as O from "./outreach.ts";
 import * as P from "./push.ts";
 import * as VID from "./videos.ts";
@@ -514,6 +515,7 @@ const API: Record<string, Api> = {
   pushKey: { run: P.pushKey, need: V("schools") }, pushOn: { run: P.pushOn, need: V("schools") }, pushOff: { run: P.pushOff },
   blogList: { run: B.blogList, need: V("blog") }, blogPost: { run: B.blogPost, need: V("blog") }, blogNew: { run: B.blogNew, need: E("blog") }, blogSave: { run: B.blogSave, need: E("blog") }, blogMove: { run: B.blogMove, need: E("blog") },
   videos: { run: VID.videos, need: V("gallery") }, videoFile: { run: VID.videoFile, need: V("gallery") }, videoSave: { run: VID.videoSave, need: E("gallery") },
+  analytics: { run: (b, s) => analytics(b, s, can), need: V("analytics") },
   studioStatus: { run: studioStatus, need: V("create") }, studioSetKey: { run: studioSetKey, admin: true }, studioWrite: { run: studioWrite, need: E("create") },
   studioSave: { run: G.studioSave, need: E("create") }, studioAddPost: { run: studioAddPost, need: E("create", "calendar") },
   mcpConnections: { run: mcpConnections, admin: true }, mcpRevoke: { run: mcpRevoke, admin: true },
