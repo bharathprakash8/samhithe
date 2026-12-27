@@ -51,3 +51,8 @@ are approved and due, builds their pages, and refreshes the redirects, list and 
 admin, not in the published folders, because the build writes over those.
 
 `blog/views.js` counts views without cookies, as daily totals per post (`blog_views`).
+
+## Analytics
+The **Analytics** app in the admin adds up sales, marketing, website, blog and practice (`supabase/functions/api/analytics.ts`).
+Website numbers come from the first part of `assets/analytics.js` and the `site` function: daily totals only, no cookies
+(`site_counts`). Google Analytics is separate and counts only visitors who accept its cookies.

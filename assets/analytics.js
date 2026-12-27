@@ -1,3 +1,42 @@
+/* Our own count for the admin's Analytics app: visits, pages opened and button clicks, as daily totals.
+   No cookies, nothing is saved in the browser, and nothing about the visitor is sent. Blog post views have their own counter (blog/views.js).
+   Runs on the home page, blog and privacy policy; never on /booking/ or the admin. */
+(function () {
+  "use strict";
+  if (!/^(www\.)?samhithe\.in$/.test(location.hostname)) return;                  // previews are not counted
+  try { if (localStorage.getItem("sam_admin_t") || sessionStorage.getItem("sam_admin_t")) return; } catch (e) {}   // staff signed in to the admin
+  var page = location.pathname.replace(/index\.html$/, "");
+  function send(k, l) {
+    var u = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/site", d = JSON.stringify({ k: k, p: page, l: l || "" });
+    try { if (!(navigator.sendBeacon && navigator.sendBeacon(u, d))) fetch(u, { method: "POST", body: d, keepalive: true }).catch(function () {}); } catch (e) {}
+  }
+  function source() {
+    var h = ""; try { h = new URLSearchParams(location.search).get("utm_source") || (document.referrer ? new URL(document.referrer).hostname : ""); } catch (e) {}
+    h = h.toLowerCase();
+    return !h ? "direct" : /(^|\.)samhithe\.in$/.test(h) ? "samhithe"
+      : /chatgpt|openai|claude|anthropic|perplexity|gemini|copilot/.test(h) ? "ai"
+      : /google\.|bing\.|duckduckgo|yahoo|ecosia|brave/.test(h) ? "search"
+      : /whatsapp|^wa\.me$/.test(h) ? "whatsapp" : /instagram/.test(h) ? "instagram"
+      : /facebook|linkedin|lnkd|youtube|t\.co$|twitter|x\.com$|threads/.test(h) ? "social" : "other";
+  }
+  function open() {
+    var nav = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {};
+    if (nav.type === "reload" || nav.type === "back_forward") return;              // a refresh or the back button is not a new visit
+    var s = source(); if (s !== "samhithe") send("visit", s);
+    send("view");
+  }
+  if (document.prerendering) document.addEventListener("prerenderingchange", open, { once: true }); else open();
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a"); if (!a) return; var h = a.href || "";
+    if (/^https:\/\/wa\.me\//.test(h)) send("click", "whatsapp");
+    else if (/^mailto:/.test(h)) send("click", "email");
+    else if (/^https:\/\/(www\.)?instagram\.com\//.test(h)) send("click", "instagram");
+    else if (a.origin === location.origin && /^\/booking\/?$/.test(a.pathname)) send("click", "book");
+    else if (/^(home|about|services|contact)$/.test(a.dataset.go || "")) send("section", a.dataset.go);
+  }, true);
+  document.addEventListener("samhithe:enquiry", function () { send("click", "enquiry"); });
+})();
+
 /* Samhithe website visitor counting (Google Analytics 4).
    - Does nothing at all until MEASUREMENT_ID is filled in.
    - Loads Google's script only after the visitor presses "Accept analytics only".
