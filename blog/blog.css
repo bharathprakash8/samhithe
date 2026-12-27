@@ -127,3 +127,5 @@ footer{background:var(--leaf-d);color:#E9E3D8;margin-top:0}
 .post-card a:hover h2{color:var(--clay)}
 .post-date{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--leaf);margin-bottom:8px}
 .post-card p:last-child{color:var(--ink-2)}
+.post-about{margin-top:28px;font-size:15px!important;color:var(--ink-2);font-style:italic}
+@media (max-width:480px){.prose table{font-size:14px}.prose th,.prose td{padding:8px 9px}}

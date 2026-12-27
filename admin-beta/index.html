@@ -304,6 +304,23 @@ mark{background:#FFE9A8;padding:0 2px;border-radius:3px}
 .item.tplb:hover{border-color:var(--clay)}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:999px;font-weight:600;font-size:14px;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.2)}
 @media(min-width:900px){.toast{bottom:30px}}
+/* blog */
+button.blst{text-align:left;font:inherit;cursor:pointer;width:100%}button.blst:hover{border-color:var(--clay)}
+.blit .t,.blit .s{white-space:normal}.blit .s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.blv{text-align:right;line-height:1.1;min-width:48px}.blv b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.blv small{color:var(--ink-2);font-size:12px}
+.blnums b{display:block;font-family:var(--serif);font-weight:400;font-size:30px;line-height:1.1}.blnums span{font-size:13px;color:var(--ink-2)}
+.blbars{display:flex;align-items:flex-end;gap:3px;height:90px;margin:16px 0 4px}.blbars i{flex:1;background:var(--clay);border-radius:3px 3px 0 0;min-width:0}
+.blsrc{display:flex;align-items:center;gap:10px;font-size:14px;margin-top:6px}.blsrc>span:first-child{flex:0 0 170px}.blsrc b{min-width:34px;text-align:right}.blbar{flex:1;height:8px;border-radius:8px;background:var(--paper-2);overflow:hidden}.blbar i{display:block;height:100%;background:var(--leaf)}
+@media(max-width:520px){.blsrc>span:first-child{flex-basis:128px}}
+.blpg{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:clamp(18px,4vw,40px);font-size:17px;line-height:1.65}
+.blpg>*{max-width:720px}.blpg h1{font-size:clamp(28px,4.4vw,42px);line-height:1.1;margin-bottom:12px}.blde{color:var(--ink-2);font-size:18px}.blme{font-size:14px;color:var(--ink-2);margin:12px 0 22px}
+.blbo{min-height:160px}.blbo h2{font-size:27px;margin:34px 0 12px}.blbo h3{font-size:21px;margin:24px 0 8px}.blbo p,.blbo ul,.blbo ol,.blbo table{margin-bottom:15px}.blbo ul,.blbo ol{padding-left:24px}.blbo li{margin-bottom:6px}.blbo a{color:var(--clay-d)}
+.blbo table{border-collapse:collapse;width:100%;font-size:15px}.blbo th,.blbo td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.blpg [contenteditable]{border-radius:8px;outline:none}.blpg [contenteditable]:hover{box-shadow:0 0 0 6px rgba(203,85,33,.05)}.blpg [contenteditable]:focus{box-shadow:0 0 0 6px rgba(203,85,33,.09)}.blpg [data-ph]:empty::before{content:attr(data-ph);color:#a99b90}
+.blct{background:var(--paper-2);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-top:28px}.blct b{font-family:var(--serif);font-weight:400;font-size:21px}.blct p{color:var(--ink-2);margin:4px 0 10px}.blab{font-size:14px;font-style:italic;color:var(--ink-2);margin-top:18px}
+.bltool{position:sticky;top:70px;z-index:12;display:flex;gap:4px;overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:5px;margin-bottom:8px;box-shadow:0 8px 20px -14px rgba(43,38,34,.5)}.bltool button{padding:8px 12px;white-space:nowrap;border-radius:8px;font-size:14px;font-weight:600}.bltool button:hover{background:var(--paper-2)}
+@media(min-width:900px){.bltool{top:8px}}
+.blsave{display:flex;align-items:center;gap:8px;flex-wrap:wrap}@media(max-width:560px){.blsave .grow{flex:1 1 100%}.blsave .btn{flex:1}}
 </style>
 </head>
 <body>
@@ -348,7 +365,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
   function isAdmin() { return S.user && S.user.role === "admin"; }
   function can(mod, lvl) { if (isAdmin()) return true; var p = (S.user && S.user.perms && S.user.perms[mod]) || "none"; return lvl === "edit" ? p === "edit" : p === "view" || p === "edit"; }
   var NAV_MOD = { today: "today", families: "families", family: "families", pipeline: "pipeline", bookings: "bookings", booking: "bookings", availability: "availability", search: "search",
-    sales: "schools", schools: "schools", school: "schools", followups: "schools", talks: "talks", enquiries: "enquiries", create: "create", gallery: "gallery", plan: "calendar", ideas: "ideas" };
+    sales: "schools", schools: "schools", school: "schools", followups: "schools", talks: "talks", enquiries: "enquiries", create: "create", gallery: "gallery", plan: "calendar", ideas: "ideas", blog: "blog" };
   var ADMIN_ONLY = ["transcripts", "transcript", "tofile", "templates", "users", "drivecheck"];
   function canSee(k) { if (ADMIN_ONLY.indexOf(k) >= 0) return isAdmin(); if (k === "more") return true; return NAV_MOD[k] ? can(NAV_MOD[k], "view") : true; }
   var ICON = {
@@ -358,6 +375,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     create: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
     gallery: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>',
     plan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18M8 14h2M14 14h2M8 18h2"/></svg>',
+    blog: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12l4 4v12H4z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>',
     ideas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>',
     today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>',
     bookings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
@@ -478,7 +496,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
   };
   var APP_OF = { today: "practice", families: "practice", pipeline: "practice", bookings: "practice", transcripts: "practice", tofile: "practice", availability: "practice", templates: "practice", users: "practice", drivecheck: "practice", search: "practice", more: "practice",
     sales: "sales", schools: "sales", followups: "sales", talks: "sales", enquiries: "sales",
-    create: "marketing", gallery: "marketing", plan: "marketing", ideas: "marketing" };
+    create: "marketing", gallery: "marketing", plan: "marketing", ideas: "marketing", blog: "marketing" };
   function appList() { return ["practice", "sales", "marketing"].filter(function (a) { return navItemsAll(true, a).some(function (i) { return i[0] !== "more" && canSee(i[0]); }); }); }
   function appHome(a) { var it = navItemsAll(true, a).filter(function (i) { return i[0] !== "more" && canSee(i[0]); })[0]; return it ? it[0] : "apps"; }
   function curApp(cur) {
@@ -493,7 +511,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
   }
   function navItemsAll(full, app) {
     if (app === "sales") return [["sales", "Pipeline"], ["followups", "Follow-ups"], ["talks", "Talks"], ["enquiries", "Enquiries"]];
-    if (app === "marketing") return [["create", "Create"], ["gallery", "Ready to post"], ["plan", "Calendar"], ["ideas", "Ideas"]];
+    if (app === "marketing") return [["create", "Create"], ["gallery", "Ready to post"], ["plan", "Calendar"], ["ideas", "Ideas"], ["blog", "Blog"]];
     var items = [["today", "Today"], ["families", "Clients"]];
     if (full) items.push(["pipeline", "Client pipeline"]);
     items.push(["bookings", "Bookings"]);
@@ -2371,6 +2389,148 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     }).catch(function (e) { fail("talks", e); });
   }
 
+  /* ── Blog: pipeline, approval and views. Posts from AgentGrow appear once they are on the website. ── */
+  var BL_SRC = { search: "Search engines", ai: "AI assistants", social: "Social media", samhithe: "Other Samhithe pages", other: "Other websites", direct: "Typed in or shared link" };
+  function blLoad(force) {
+    if (S.bl && !force) return Promise.resolve(S.bl);
+    return api("blogList").then(function (r) { if (!r.ok) throw new Error(r.message); S.bl = r; return r; });
+  }
+  function blItems(d) {
+    var on = {}; d.live.forEach(function (p) { on[p.slug] = p; });
+    var ours = d.posts.map(function (p) {
+      var st = p.status === "approved" ? (on[p.slug] ? "live" : p.date <= d.today ? "going" : "approved") : p.status === "hidden" && on[p.slug] ? "leaving" : p.status;
+      return Object.assign({}, p, { st: st, ours: true }); });
+    var mine = {}; ours.forEach(function (p) { mine[p.slug] = 1; });
+    return ours.concat(d.live.filter(function (p) { return !mine[p.slug]; }).map(function (p) { return Object.assign({ st: "live", ours: false }, p); }));
+  }
+  var BL_PILL = { idea: ["n", "Idea"], draft: ["n", "Draft"], review: ["wait", "To approve"], approved: ["ok", "Approved"], going: ["ok", "Going live"], live: ["ok", "Live"], hidden: ["bad", "Taken down"], leaving: ["bad", "Being taken down"] };
+  function blPill(st) { return '<span class="pill ' + BL_PILL[st][0] + '">' + BL_PILL[st][1] + "</span>"; }
+  function blDay(d) { return d ? fmt(d + "T12:00:00+05:30", { weekday: "short", day: "numeric", month: "short" }) : "No date"; }
+  function blNum(n) { return Number(n || 0).toLocaleString("en-IN"); }
+  function blV(d, slug) { return d.views[slug] || { total: 0, d7: 0, d30: 0, sources: {}, days: {} }; }
+  function blogView() {
+    if (!S.bl) loading("blog");
+    var had = !!S.bl;
+    blLoad().then(function (d) { blDraw(d); if (had) blLoad(true).then(function (n) { if (location.hash === "#blog" && !document.querySelector(".modal")) blDraw(n); }).catch(function () {}); }).catch(function (e) { fail("blog", e); });
+  }
+  function blDraw(d) {
+    var all = blItems(d), by = function () { var a = [].slice.call(arguments); return all.filter(function (p) { return a.indexOf(p.st) >= 0; }); };
+    var groups = [["review", "To approve", by("review")], ["approved", "Approved", by("approved", "going")], ["live", "On the website", by("live", "leaving")], ["draft", "Drafts", by("draft", "hidden")], ["idea", "Ideas", by("idea")]];
+    var f = S.blF || (groups[0][2].length ? "review" : "live"), g = groups.filter(function (x) { return x[0] === f; })[0], v7 = 0, tot = 0;
+    Object.keys(d.views).forEach(function (k) { v7 += d.views[k].d7; tot += d.views[k].total; });
+    var next = by("approved", "going").sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0];
+    var rows = g[2].slice().sort(f === "live" ? (S.blS === "views" ? function (a, b) { return blV(d, b.slug).total - blV(d, a.slug).total || (a.date < b.date ? 1 : -1); } : function (a, b) { return a.date < b.date ? 1 : -1; }) : function (a, b) { return (a.date || "9") < (b.date || "9") ? -1 : 1; });
+    var html = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Blog</h1><p class="sub" style="margin-bottom:6px">Read, approve and follow every post on the website.</p></div>' + (can("blog", "edit") ? '<button class="btn p sm" id="bnew">New post</button>' : "") + "</div>" +
+      '<div class="grid three" style="margin:10px 0 14px"><button class="card stat blst" data-bf="review"><b' + (groups[0][2].length ? ' style="color:var(--warn)"' : "") + ">" + groups[0][2].length + "</b><span>Waiting for approval</span></button>" +
+      '<button class="card stat blst" data-bf="live"><b>' + groups[2][2].length + "</b><span>On the website</span></button>" +
+      '<div class="card stat"><b>' + blNum(v7) + "</b><span>Views in 7 days</span></div></div>" +
+      '<p class="small muted" style="margin-bottom:10px">' + (next ? "Next to go live: <b>" + esc(next.title) + "</b>, " + esc(next.st === "going" ? "within about an hour" : blDay(next.date)) + "." : "Nothing is approved to go live yet.") + "</p>" +
+      (d.liveError ? '<div class="err">' + esc(d.liveError) + "</div>" : "") +
+      '<div class="chips">' + groups.map(function (x) { return '<button class="chip' + (x[0] === f ? " on" : "") + '" data-bf="' + x[0] + '">' + x[1] + " · " + x[2].length + "</button>"; }).join("") + "</div>";
+    if (f === "live") html += '<p class="small muted" style="margin:0 2px 10px">' + (d.since ? "Views counted since " + esc(blDay(d.since)) + ": " + blNum(tot) + " in all." : "View counting has just started, so the numbers begin at zero.") + ' <button class="linkbtn" id="bsort">' + (S.blS === "views" ? "Show newest first" : "Show most viewed first") + "</button></p>";
+    if (f === "idea") html += '<p class="small muted" style="margin:0 2px 10px">Topics nobody has written yet. Open one and start typing, and it becomes a draft.</p>';
+    html += rows.length ? rows.map(function (p) {
+      var late = p.st === "review" && p.date && p.date < d.today, v = blV(d, p.slug);
+      var sub = p.st === "live" ? blDay(p.date) + (p.ours ? "" : " · by AgentGrow") : p.st === "idea" ? p.ask : p.st === "going" ? "Approved by " + p.approvedBy + " · on the website within about an hour" :
+        (late ? "Planned for " + blDay(p.date) + ", date has passed" : blDay(p.date)) + (p.st === "approved" ? " · approved by " + p.approvedBy : "") + (p.st === "draft" && p.note ? " · Sent back: " + p.note : "") + (p.audience && p.audience !== "Parents" ? " · for " + p.audience : "");
+      return '<a class="item blit" href="#blog/' + esc(p.slug) + '"><div class="grow"><div class="t">' + esc(p.title) + '</div><div class="s">' + esc(sub) + "</div></div>" + (p.st === "live" ? '<span class="blv"><b>' + blNum(v.total) + "</b><small>views</small></span>" : blPill(p.st)) + "</a>";
+    }).join("") : '<p class="empty">' + (f === "review" ? "Nothing is waiting. " : "Nothing here yet.") + "</p>";
+    shell("blog", html);
+    [].forEach.call(root.querySelectorAll("[data-bf]"), function (b) { b.onclick = function () { S.blF = b.dataset.bf; blDraw(d); }; });
+    if ($("#bsort")) $("#bsort").onclick = function () { S.blS = S.blS === "views" ? "" : "views"; blDraw(d); };
+    if ($("#bnew")) $("#bnew").onclick = blNew;
+  }
+  function blNew() {
+    var m = modal('<h2 style="font-size:22px">New post</h2><div class="field"><label for="bt">Title</label><input id="bt" maxlength="160" placeholder="The question a parent would type" /></div><div class="field"><label for="ba">For</label><select id="ba"><option>Parents</option><option>Teachers</option><option>Principals</option></select></div><div class="err" id="be" hidden></div><button class="btn p" id="bg" style="margin-top:16px">Start writing</button>');
+    m.querySelector("#bt").focus();
+    m.querySelector("#bg").onclick = function () { var b = this; b.disabled = true;
+      api("blogNew", { title: m.querySelector("#bt").value, audience: m.querySelector("#ba").value }).then(function (r) { if (!r.ok) throw new Error(r.message); S.bl = null; m.remove(); location.hash = "#blog/" + r.post.slug; })
+        .catch(function (e) { b.disabled = false; var x = m.querySelector("#be"); x.textContent = e.message; x.hidden = false; }); };
+  }
+  function blStats(d, slug) {
+    var v = blV(d, slug), days = [], max = 1, i; for (i = 29; i >= 0; i--) { var k = addDays(d.today, -i), n = Number(v.days[k] || 0); days.push([k, n]); if (n > max) max = n; }
+    var src = Object.keys(v.sources).map(function (k) { return [k, Number(v.sources[k])]; }).sort(function (a, b) { return b[1] - a[1]; });
+    return '<div class="card"><div class="grid three blnums"><div><b>' + blNum(v.total) + "</b><span>Views in all</span></div><div><b>" + blNum(v.d7) + "</b><span>Last 7 days</span></div><div><b>" + blNum(v.d30) + "</b><span>Last 30 days</span></div></div>" +
+      (v.total ? '<div class="blbars" role="img" aria-label="Views per day, last 30 days">' + days.map(function (x) { return '<i title="' + esc(blDay(x[0]) + ": " + x[1]) + '" style="height:' + (x[1] ? Math.max(6, Math.round(x[1] / max * 100)) : 2) + '%"></i>'; }).join("") + '</div><div class="row small muted"><span class="grow">' + esc(blDay(days[0][0])) + "</span><span>Today</span></div>" +
+        '<p class="sub3">Where readers came from</p>' + src.map(function (x) { return '<div class="blsrc"><span>' + esc(BL_SRC[x[0]] || x[0]) + "</span><span class=\"blbar\"><i style=\"width:" + Math.round(x[1] / v.total * 100) + '%"></i></span><b>' + blNum(x[1]) + "</b></div>"; }).join("") : '<p class="small muted" style="margin-top:10px">No views counted yet.</p>') + "</div>";
+  }
+  function blogPostView(slug) {
+    if (!S.bl || !S.blP || S.blP.slug !== slug) loading("blog");
+    blLoad().then(function (d) {
+      var it = blItems(d).filter(function (p) { return p.slug === slug; })[0];
+      if (!it) { shell("blog", '<a class="back" href="#blog">← Blog</a><p class="empty">This post was not found.</p>'); return; }
+      if (!it.ours) { shell("blog", '<a class="back" href="#blog">← Blog</a><h1 class="h1">' + esc(it.title) + '</h1><p class="sub">Live since ' + esc(blDay(it.date)) + " · by AgentGrow</p>" + blStats(d, slug) + '<div class="btns" style="margin-top:14px"><a class="btn p" href="/blog/' + esc(slug) + '/" target="_blank" rel="noopener">Read it on the website</a><button class="btn o" id="bcp">Copy link</button></div><p class="small muted" style="margin-top:14px">AgentGrow writes and publishes this post straight to the website, so it can’t be edited or approved here.</p>'); blCopy(slug); return; }
+      return api("blogPost", { slug: slug }).then(function (r) { if (!r.ok) throw new Error(r.message); if (location.hash === "#blog/" + slug) blEditor(d, Object.assign({}, it, r.post, { st: it.st })); });
+    }).catch(function (e) { fail("blog", e); });
+  }
+  function blCopy(slug) { var b = $("#bcp"); if (b) b.onclick = function () { navigator.clipboard.writeText("https://www.samhithe.in/blog/" + slug + "/").then(function () { toast("Link copied"); }, function () { toast("Couldn't copy"); }); }; }
+  /* The server cleans every save. This copy only guards what is drawn on this screen. */
+  function blSafe(h) { var t = document.createElement("template"); t.innerHTML = h; [].forEach.call(t.content.querySelectorAll("*"), function (e) { if (!/^(H2|H3|P|UL|OL|LI|STRONG|EM|A|BR|BLOCKQUOTE|TABLE|THEAD|TBODY|TR|TH|TD)$/.test(e.tagName)) { e.remove(); return; } [].slice.call(e.attributes).forEach(function (a) { if (!(e.tagName === "A" && a.name === "href" && /^(https:|mailto:|\/)/.test(a.value))) e.removeAttribute(a.name); }); }); return t.innerHTML; }
+  function blEditor(d, p) {
+    S.blP = p; S.blDirty = false;
+    var admin = isAdmin(), live = p.st === "live" || p.st === "going", edit = can("blog", "edit") && !(live && !admin) && p.st !== "hidden" && p.st !== "leaving";
+    var c = p.cta || {}, foot = "";
+    var b = function (id, cls, t) { return '<button class="btn ' + cls + '" id="' + id + '">' + t + "</button>"; };
+    if (edit) foot += b("bsave", "o", "Save changes");
+    if (edit && !admin && (p.st === "draft" || p.st === "idea")) foot += b("bsub", "p", "Send for approval");
+    if (admin && (p.st === "review" || p.st === "draft" || p.st === "hidden")) foot += b("bapp", "p", "Approve for website");
+    if (admin && p.st === "review") foot += b("bback", "o", "Send back");
+    if (admin && p.st === "approved") foot += b("bun", "o", "Undo approval");
+    if (admin && live) foot += b("bhide", "q", "Take off the website");
+    shell("blog", '<a class="back" href="#blog">← Blog</a>' +
+      '<div class="row" style="flex-wrap:wrap;margin-bottom:10px">' + blPill(p.st) + '<span class="small muted grow">' + esc(p.st === "live" ? "On the website since " + blDay(p.date) : p.st === "going" ? "On the website within about an hour" : p.st === "leaving" ? "Leaves the website within about an hour" : p.date ? "Planned for " + blDay(p.date) : "No date yet") + (p.approvedBy && p.status === "approved" ? " · approved by " + esc(p.approvedBy) : "") + "</span>" +
+        (p.st === "live" ? '<a class="btn o sm" href="/blog/' + esc(p.slug) + '/" target="_blank" rel="noopener">Open on website</a><button class="btn o sm" id="bcp">Copy link</button>' : "") + "</div>" +
+      (p.st === "live" ? blStats(d, p.slug) : "") +
+      (p.note && p.status === "draft" ? '<div class="card" style="border-color:var(--warn);margin-bottom:12px"><b>Sent back</b><p>' + esc(p.note) + "</p></div>" : "") +
+      (p.ask && !live ? '<div class="card" style="background:var(--leaf-soft);border-color:transparent;margin-bottom:12px"><b>' + (p.st === "idea" ? "Notes" : "For Nidhi") + "</b><p>" + esc(p.ask) + (p.st === "idea" ? "" : " A line or two from your own work, with no names, makes this post yours.") + "</p></div>" : "") +
+      (edit ? '<p class="small muted" style="margin:12px 2px 6px">This is how it reads on the website. Tap anywhere in the text to change it.</p><div class="bltool" hidden>' + [["bold", "<b>B</b>", "Bold"], ["h2", "Heading", "Heading"], ["h3", "Small heading", "Small heading"], ["p", "Text", "Normal text"], ["ul", "List", "List"], ["link", "Link", "Link"]].map(function (t) { return '<button data-tl="' + t[0] + '" aria-label="' + t[2] + '">' + t[1] + "</button>"; }).join("") + "</div>" : "") +
+      '<article class="blpg"><h1 id="bti"' + (edit ? ' contenteditable="true" role="textbox" aria-label="Title"' : "") + ">" + esc(p.title) + '</h1><p class="blde" id="bde"' + (edit ? ' contenteditable="true" role="textbox" aria-label="Short description" data-ph="Short description: one or two sentences, also shown in Google"' : "") + ">" + esc(p.description) + '</p><p class="blme">Nidhi Rao, Samhithe · ' + esc(p.date ? fmt(p.date + "T12:00:00+05:30", { day: "numeric", month: "short", year: "numeric" }) : "date to be decided") + "</p>" +
+        '<div class="blbo" id="bbo"' + (edit ? ' contenteditable="true" role="textbox" aria-multiline="true" aria-label="Post text" data-ph="Start writing here"' : "") + ">" + blSafe(p.body) + '</div><div class="blct"><b>' + esc(c.heading) + "</b><p>" + blSafe(c.text || "") + '</p><span class="btn p sm">' + esc(c.label) + '</span></div><p class="blab">' + esc(p.about) + "</p></article>" +
+      (edit && !live ? '<div class="card" style="margin-top:14px"><div class="field" style="margin-top:0"><label for="bda">Planned date</label><input type="date" id="bda" value="' + esc(p.date) + '" min="' + esc(d.today) + '" /></div><p class="small muted" style="margin-top:10px">Web address: samhithe.in/blog/' + esc(p.slug) + "/</p></div>" : "") +
+      (foot ? '<div class="savebar blsave"><span class="small muted grow" id="bmsg">' + (p.updatedBy ? "Last changed by " + esc(p.updatedBy) : "") + "</span>" + foot + "</div>" : ""));
+    blCopy(p.slug);
+    var bo = $("#bbo"), ti = $("#bti"), de = $("#bde"), da = $("#bda"), tl = root.querySelector(".bltool");
+    [].forEach.call(root.querySelectorAll(".blpg a"), function (a) { a.addEventListener("click", function (e) { e.preventDefault(); if (!edit) window.open(a.href, "_blank", "noopener"); }); });
+    function dirty() { S.blDirty = true; var m = $("#bmsg"); if (m) m.textContent = "Not saved yet"; }
+    if (edit) {
+      [ti, de, bo].forEach(function (e) { e.addEventListener("input", dirty);
+        e.addEventListener("paste", function (x) { x.preventDefault(); var t = (x.clipboardData || window.clipboardData).getData("text/plain"); document.execCommand(e === bo ? "insertText" : "insertText", false, e === bo ? t : t.replace(/\s+/g, " ")); }); });
+      [ti, de].forEach(function (e) { e.addEventListener("keydown", function (x) { if (x.key === "Enter") x.preventDefault(); }); });
+      if (da) da.onchange = dirty;
+      try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch (e) {}
+      if (!bo.textContent.trim()) bo.innerHTML = "";
+      bo.addEventListener("focus", function () { tl.hidden = false; }); bo.addEventListener("blur", function () { setTimeout(function () { if (document.activeElement !== bo) tl.hidden = true; }, 150); });
+      [].forEach.call(tl.querySelectorAll("button"), function (x) { x.onmousedown = function (e) { e.preventDefault(); }; x.onclick = function () { var k = x.dataset.tl;
+        if (k === "bold") document.execCommand("bold"); else if (k === "ul") document.execCommand("insertUnorderedList"); else if (k === "link") { var u = prompt("Paste the link (https://…)"); if (u && /^(https:\/\/|\/)[^\s"'<>]+$/.test(u.trim())) document.execCommand("createLink", false, u.trim()); else if (u) toast("Links should start with https://"); }
+        else document.execCommand("formatBlock", false, k); dirty(); }; });
+    }
+    function done(r, msg) { if (!r.ok) throw new Error(r.message); S.blDirty = false; S.bl = null; if (msg) toast(msg); return r.post; }
+    function save() {
+      if (!edit || !S.blDirty) return Promise.resolve(p);
+      return api("blogSave", { slug: p.slug, version: p.version, title: ti.textContent, description: de.textContent, body: bo.innerHTML, date: da ? da.value : undefined }).then(function (r) { p = Object.assign(p, done(r)); return p; });
+    }
+    function move(to, extra, msg) { return api("blogMove", Object.assign({ slug: p.slug, version: p.version, to: to }, extra || {})).then(function (r) { done(r, msg); }); }
+    function wire(id, fn) { var x = $("#" + id); if (x) x.onclick = function () { x.disabled = true; Promise.resolve(fn()).catch(function (e) { toast(e.message); }).then(function () { x.disabled = false; }); }; }
+    var again = function () { blogPostView(p.slug); };
+    wire("bsave", function () { if (!S.blDirty) { toast("Nothing to save"); return; } var was = p.status; return save().then(function (n) { toast(was === "approved" && n.status === "review" ? "Saved. It needs approval again." : live ? "Saved. The website updates within about an hour." : "Saved"); again(); }); });
+    wire("bsub", function () { return save().then(function () { return move("submit", {}, "Sent for approval"); }).then(again); });
+    wire("bun", function () { return save().then(function () { return move("unapprove", {}, "Approval undone"); }).then(again); });
+    wire("bapp", function () { return save().then(function () {
+      var m = modal('<h2 style="font-size:22px">Approve for the website</h2><p class="muted" style="margin-top:6px">' + esc(p.title) + '</p><div class="field"><label for="bad">Goes live on</label><input type="date" id="bad" min="' + esc(d.today) + '" value="' + esc(p.date && p.date > d.today ? p.date : d.today) + '" /></div><label class="check" style="margin-top:14px"><input type="checkbox" id="bok" /> <span>I have read this post, including the part on when to get help.</span></label><p class="small muted" style="margin-top:12px">It appears by itself on that day. If you pick today, it is on the website within about an hour.</p><div class="err" id="be" hidden></div><button class="btn p" id="bgo" style="margin-top:16px" disabled>Approve</button>');
+      var go = m.querySelector("#bgo"), ok = m.querySelector("#bok"); ok.onchange = function () { go.disabled = !ok.checked; };
+      go.onclick = function () { go.disabled = true; move("approve", { read: ok.checked, date: m.querySelector("#bad").value }, "Approved").then(function () { m.remove(); S.blF = null; location.hash = "#blog"; }).catch(function (e) { go.disabled = false; var x = m.querySelector("#be"); x.textContent = e.message; x.hidden = false; }); };
+    }); });
+    wire("bback", function () { return save().then(function () {
+      var m = modal('<h2 style="font-size:22px">Send back</h2><div class="field"><label for="bno">What should change?</label><textarea id="bno" maxlength="1000"></textarea></div><div class="err" id="be" hidden></div><button class="btn p" id="bgo" style="margin-top:16px">Send back</button>');
+      m.querySelector("#bno").focus(); m.querySelector("#bgo").onclick = function () { var go = this; go.disabled = true; move("back", { note: m.querySelector("#bno").value }, "Sent back").then(function () { m.remove(); again(); }).catch(function (e) { go.disabled = false; var x = m.querySelector("#be"); x.textContent = e.message; x.hidden = false; }); };
+    }); });
+    wire("bhide", function () {
+      var m = modal('<h2 style="font-size:22px">Take this post off the website?</h2><p style="margin-top:8px">It leaves the website within about an hour. Links people have shared will stop working. The text stays here, and you can approve it again later.</p><button class="btn p" id="bgo" style="margin-top:16px">Take it off</button>');
+      m.querySelector("#bgo").onclick = function () { var go = this; go.disabled = true; move("hide", {}, "It will leave the website shortly").then(function () { m.remove(); again(); }).catch(function (e) { go.disabled = false; toast(e.message); }); };
+    });
+  }
+  window.addEventListener("beforeunload", function (e) { if (S.blDirty) { e.preventDefault(); e.returnValue = ""; } });
+
   /* ── MARKETING ── */
   function mview(cur, draw) {
     if (!S.mkt) loading(cur);
@@ -2587,6 +2747,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     if (p[0] === "gallery") return galleryView();
     if (p[0] === "plan") return planView();
     if (p[0] === "ideas") return ideasView();
+    if (p[0] === "blog") return p[1] ? blogPostView(id) : blogView();
     if (p[0] === "marketing") { location.replace("#" + ({ calendar: "plan", library: "gallery", seeds: "ideas", leads: "talks" }[p[1]] || "create")); return; }
     if (p[0] === "pipeline") return pipelineView();
     if (p[0] === "school") return schoolView(id);
@@ -2603,7 +2764,10 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     if (!canSee("today")) { var al2 = appList(); location.replace("#" + (al2.length ? appHome(al2[0]) : "apps")); return; }
     return todayView();
   }
-  window.addEventListener("hashchange", route);
+  window.addEventListener("hashchange", function (e) {
+    if (S.blDirty) { if (!confirm("You have changes in this post that aren't saved. Leave without saving?")) { history.replaceState(null, "", e.oldURL); return; } S.blDirty = false; }
+    route();
+  });
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); S.bip = e; });
   if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
   route();

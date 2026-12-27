@@ -40,3 +40,14 @@ transcripts it is a small CRM for Nidhi: client profiles with every document in 
 school accounts, reminders, smart search, an Inbox folder that files documents automatically, and a
 "Prep next session with Claude" pack. Documents are never stored twice in Drive.
 
+
+## Blog
+Posts reach the blog in two ways:
+- **AgentGrow** adds teacher posts through `blog/posts.json`, `_post.html` and `_index.html`.
+- **Our own posts** are written and approved in the admin (Marketing > Blog) and kept in the `blog_posts` table, never in this public repo.
+
+`.github/workflows/blog.yml` runs `blog/_tools/build.py` about twice an hour. It asks the `blog` function for posts that
+are approved and due, builds their pages, and refreshes the redirects, list and `sitemap.xml`. Change our posts in the
+admin, not in the published folders, because the build writes over those.
+
+`blog/views.js` counts views without cookies, as daily totals per post (`blog_views`).
