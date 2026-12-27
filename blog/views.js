@@ -14,7 +14,8 @@
   var ref = !h ? "direct" : /(^|\.)samhithe\.in$/.test(h) ? "samhithe"
     : /chatgpt|openai|claude|anthropic|perplexity|gemini|copilot/.test(h) ? "ai"
     : /google\.|bing\.|duckduckgo|yahoo|ecosia|brave/.test(h) ? "search"
-    : /instagram|facebook|linkedin|lnkd|whatsapp|youtube|t\.co$|twitter|x\.com$|threads/.test(h) ? "social" : "other";
+    : /whatsapp|^wa\.me$/.test(h) ? "whatsapp" : /instagram/.test(h) ? "instagram"
+    : /facebook|linkedin|lnkd|youtube|t\.co$|twitter|x\.com$|threads/.test(h) ? "social" : "other";
   var send = function () { var u = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/blog", d = JSON.stringify({ slug: m[1], ref: ref });
     try { if (!(navigator.sendBeacon && navigator.sendBeacon(u, d))) fetch(u, { method: "POST", body: d, keepalive: true }).catch(function () {}); } catch (e) {} };
   if (document.prerendering) document.addEventListener("prerenderingchange", send, { once: true }); else send();
