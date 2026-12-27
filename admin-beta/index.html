@@ -2013,14 +2013,20 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
   }
 
   /* ── drawing ── */
+  var ST_LOGO = null;
   function stFonts() {
     if (S.stFonts) return S.stFonts;
     if (!document.getElementById("stfonts")) { var l = document.createElement("link"); l.id = "stfonts"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@400;600;700;800&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap"; document.head.appendChild(l); }
-    S.stFonts = new Promise(function (res) {
+    var logo = new Promise(function (res) {   // the real Samhithe logo, drawn on every design
+      if (ST_LOGO) { res(); return; } var i = new Image(); setTimeout(res, 8000);
+      i.onload = function () { ST_LOGO = i; res(); }; i.onerror = function () { S.stFonts = null; res(); }; i.src = "../assets/logo-full.webp";
+    });
+    var fonts = new Promise(function (res) {
       setTimeout(res, 8000);
       var go = function () { Promise.all(["600 60px Fraunces", "500 60px Fraunces", "400 40px Nunito", "600 40px Nunito", "700 40px Nunito", "800 40px Nunito"].map(function (f) { return document.fonts.load(f, "abc"); })).then(function () { return document.fonts.ready; }).then(res, res); };
       var l = document.getElementById("stfonts"); if (!document.fonts) res(); else if (l.sheet) go(); else { l.onload = go; l.onerror = res; }
     });
+    S.stFonts = Promise.all([fonts, logo]);
     return S.stFonts;
   }
   function wrapLines(ctx, text, maxW) {
@@ -2054,10 +2060,11 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     var tall = H / W > 1.5, pad = Math.round(W * .085), cw = W - pad * 2;
     ctx.fillStyle = th.bg; ctx.fillRect(0, 0, W, H); motif(ctx, W, H, th);
     // header
-    leaf(ctx, pad, pad - 6, 46, k === "cta" || opt.theme === "leaf" || opt.theme === "clay" ? th.head : B.g);
-    ctx.fillStyle = th.head; ctx.font = "800 34px " + SANS; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("samhithe", pad + 58, pad + 17);
-    if (opt.count) { ctx.textAlign = "right"; ctx.font = "700 28px " + SANS; ctx.fillStyle = th.soft; ctx.fillText(opt.count, W - pad, pad + 17); }
-    var top = pad + 90, bottom = H - pad - 70;
+    var gw = Math.round(W * .25), gh = Math.round(gw * 564 / 862), gx = Math.round(W - pad * .6 - gw), gy = tall ? 210 : Math.round(pad * .5);   // logo top right; lower on tall frames, where Instagram covers the top
+    if (ST_LOGO) { ctx.save(); rr(ctx, gx, gy, gw, gh, 24); ctx.clip(); ctx.drawImage(ST_LOGO, 19, 30, 862, 564, gx, gy, gw, gh); ctx.restore(); }
+    else { ctx.font = "800 34px " + SANS; ctx.fillStyle = th.head; ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText("Samhithe", W - pad, gy + gh / 2); leaf(ctx, W - pad - ctx.measureText("Samhithe").width - 58, gy + gh / 2 - 23, 46, th.head); }
+    if (opt.count) { ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = "700 28px " + SANS; ctx.fillStyle = th.soft; ctx.fillText(opt.count, pad, gy + gh / 2); }
+    var top = gy + gh + 30, bottom = H - pad - 70;
     ctx.save(); ctx.globalAlpha = e; ctx.translate(0, (1 - e) * 40);
     if (k === "cover") {
       var y = top;
