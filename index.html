@@ -1090,7 +1090,7 @@ footer{background:var(--leaf-d);color:#E9E3D8;margin-top:0}
     <div class="foot-bottom"><span>© <span id="yr"></span> Samhithe – Child and Family Wellness, Bengaluru</span><a href="#" class="privlink" data-priv>Privacy note</a></div>
     <div class="privacy" id="privacy" hidden>
       <h4>Privacy note</h4>
-      <p>When you contact Samhithe or book a session, we collect only what's needed to respond and support you — such as your name, contact details, your child's age and what you choose to share. This is used solely by Nidhi to reply, schedule sessions and provide support. It is stored securely, never sold, and never shared with anyone without your consent, except where a child's safety is at risk or the law requires it. To see, correct or delete your information, email <a href="mailto:nidhi@samhithe.in">nidhi@samhithe.in</a>.</p>
+      <p>When you contact Samhithe or book a session, we collect only what's needed to respond and support you — such as your name, contact details, your child's age and what you choose to share. This is used solely by Nidhi to reply, schedule sessions and provide support. If you accept analytics cookies, we also count website visits with Google Analytics; see our <a href="/privacy/">privacy policy</a>. Your information is stored securely, never sold, and never shared with anyone without your consent, except where a child's safety is at risk or the law requires it. To see, correct or delete your information, email <a href="mailto:nidhi@samhithe.in">nidhi@samhithe.in</a>.</p>
     </div>
   </div>
 </footer>
@@ -1202,7 +1202,7 @@ $("#cform").onsubmit = e => {
   const contact = [email, phone].filter(Boolean).join(" / "), pref = phone ? "whatsapp" : "email";
   const btn = $("#send"), html = btn.innerHTML; btn.disabled = true; btn.textContent = "Sending…";
   const payload = { name, age, role, message: msg, email, phone, website: $("#f-website").value };
-  const done = () => { btn.disabled = false; btn.innerHTML = html; $("#cform").style.display = "none"; $("#ok").style.display = "block"; };
+  const done = () => { btn.disabled = false; btn.innerHTML = html; $("#cform").style.display = "none"; $("#ok").style.display = "block"; document.dispatchEvent(new Event("samhithe:enquiry")); };
   const fail = () => { btn.disabled = false; btn.innerHTML = html; toast("Couldn't send right now — please WhatsApp or email nidhi@samhithe.in.", true); };
   if (window.google && google.script && google.script.run) {
     google.script.run.withSuccessHandler(done).withFailureHandler(fail).submitContact(payload);
@@ -1220,5 +1220,6 @@ $("#cform").onsubmit = e => {
 };
 $("#again").onclick = () => { $("#cform").reset(); $("#cform").style.display = "block"; $("#ok").style.display = "none"; };
 </script>
+<script src="/assets/analytics.js" defer></script>
 </body>
 </html>
