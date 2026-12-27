@@ -2363,13 +2363,34 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     on("#eb", function (b) { var x = m.querySelector("#nbx"); if (x.hidden) { x.hidden = false; b.textContent = "Send back"; m.querySelector("#en").focus(); return; } go(b, { to: "back", note: m.querySelector("#en").value }, "Sent back"); });
     on("#ee", function () { m.remove(); emailForm(e); }); on("#ec", function (b) { if (confirmBtn(b)) go(b, { to: "cancel" }, "Cancelled"); });
   }
+  /* Without a Google AI key: the person pastes this into Gemini and brings the answer back. Real names are filled in here, never sent. */
+  function emPrompt(about) {
+    return ["Write one email for Samhithe – Child and Family Wellness, a child psychology practice in Bengaluru run by Nidhi Rao, child psychologist. It goes to a school principal, owner or coordinator, from Nidhi.",
+      "What the email should cover:", "-----", about, "-----",
+      "Tone: warm, plain Indian English. Short sentences. Respectful, never pushy. One clear next step for the reader.",
+      "Rules: use only the facts given above. Never invent names, dates, prices, numbers, results, clients or testimonials. Never claim to diagnose or cure. No promises. No emojis. No links unless given above.",
+      'Start with "Dear {contact}," and write the school\'s name only as {school}. Keep both exactly like that, in curly brackets, and use no others. Sign off as: Nidhi Rao, Child Psychologist, Samhithe – Child and Family Wellness.',
+      "At most 150 words. Subject under 60 characters.",
+      "Reply with only the email, as plain text. First line: Subject: (the subject). Then an empty line, then the email. No other words before or after it."].join("\n");
+  }
+  function emParse(text, school, contact) {
+    var t = String(text || "").replace(/\r/g, "").replace(/^\s*```.*$/gm, "").replace(/\*\*/g, "").trim(), k = t.match(/^[ \t#>*]*subject(?: line)?[ \t]*:[ \t]*(.+)$/im);
+    if (!t) throw new Error("Paste Gemini's answer first.");
+    if (/^Write one email for Samhithe/.test(t)) throw new Error("That is the question, not Gemini's answer. Paste it in Gemini, then copy what Gemini writes.");
+    var body = (k ? t.slice(k.index + k[0].length) : t).trim(), a = body.search(/^Dear\b/m); if (a > 0) body = body.slice(a);
+    if (!k || body.length < 20) throw new Error("I couldn't find the subject and the email. Copy Gemini's whole answer, starting from “Subject:”, and paste it again.");
+    var p = String(contact || "").trim().split(/\s+/), who = /^(mrs?|ms|miss|dr|smt|sri|shri|prof)\.?$/i.test(p[0]) ? p.slice(0, 2).join(" ") : p[0];
+    var fill = function (v) { return v.replace(/\{contact\}/gi, function () { return who || "Sir / Madam"; }).replace(/\{school\}/gi, function () { return school; }); };
+    return { subject: fill(k[1]).trim().slice(0, 200), body: fill(body).slice(0, 5000) };
+  }
   function emailForm(e, schoolKey) {
     var r = S.em, key = e ? e.school : schoolKey, list = r.schools, known = list.filter(function (x) { return x.key === key; })[0];
     if (key && !known) { toast("Add an email address to this school's contacts first"); return; }
     if (!list.length) { toast("No school has an email address saved yet"); return; }
     var m = modal('<h2 style="font-size:22px">' + (e ? "Change the email" : "New email") + "</h2>" + (e && e.status === "back" ? '<div class="emnote"><b>Please change:</b> ' + esc(e.note) + "</div>" : "") + (e && e.status === "approved" && !isAdmin() ? '<div class="emnote">This email is approved. If you change it, it needs approval again.</div>' : "") +
       '<div class="grid two"><div class="field"><label for="es">School</label><select id="es"' + (key ? " disabled" : "") + ">" + (key ? "" : '<option value="">Choose…</option>') + list.map(function (x) { return '<option value="' + esc(x.key) + '"' + (x.key === key ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + '</select></div><div class="field"><label for="et">To</label><select id="et"></select></div></div>' +
-      '<div class="aibox"><div class="field"><label for="ex">What should this email say?</label><textarea id="ex" rows="3" maxlength="1500" placeholder="e.g. We met on Tuesday. She liked the free parent talk. Offer 14 or 16 January and ask which suits them.">' + esc(e ? e.context : "") + '</textarea></div><p class="small muted" style="margin-top:6px">' + (r.ai ? "Google AI sees only this box, not the school's or contact's name. " : "Google AI isn't connected yet, so please write the email below. ") + 'Don\'t write about children or families.</p><button class="btn p sm" id="ew" style="margin-top:8px"' + (r.ai ? "" : " disabled") + ">✨ Write with Google AI</button></div>" +
+      '<div class="aibox"><div class="field"><label for="ex">What should this email say?</label><textarea id="ex" rows="3" maxlength="1500" placeholder="e.g. We met on Tuesday. She liked the free parent talk. Offer 14 or 16 January and ask which suits them.">' + esc(e ? e.context : "") + '</textarea></div><p class="small muted" style="margin-top:6px">' + (r.ai ? "Google AI sees only this box, not the school's or contact's name. " : "Gemini gets only this box, not the school's or contact's name. ") + 'Don\'t write about children or families.</p>' + (r.ai ? '<button class="btn p sm" id="ew" style="margin-top:8px">✨ Write with Google AI</button>' :
+        '<ol class="stol" style="margin-top:8px"><li><button class="btn p sm" id="ecg">✨ Copy &amp; open Gemini</button> <span class="small muted">then paste (Ctrl+V, or long-press → Paste) and send</span></li><li>Copy Gemini\'s whole answer and paste it here:</li></ol><div class="field"><textarea id="erp" rows="4" aria-label="Gemini\'s answer" placeholder="Paste Gemini\'s answer here…"></textarea></div><button class="btn o sm" id="eus" style="margin-top:8px">Put it in the email ↓</button>') + "</div>" +
       '<div class="field"><label for="ej">Subject</label><input id="ej" maxlength="200" value="' + esc(e ? e.subject : "") + '" /></div><div class="field"><label for="eo">Email</label><textarea id="eo" maxlength="5000" style="min-height:230px">' + esc(e ? e.body : "") + "</textarea></div>" +
       '<div class="field"><label>When should it go?</label><label class="radio"><input type="radio" name="ew2" value="now"' + (e && e.sendAt ? "" : " checked") + " /> " + (isAdmin() ? "Now" : "As soon as it's approved") + '</label><label class="radio"><input type="radio" name="ew2" value="at"' + (e && e.sendAt ? " checked" : "") + ' /> At a set time</label><input type="datetime-local" id="ed2" aria-label="Date and time" value="' + (e && e.sendAt ? localDT(e.sendAt) : "") + '"' + (e && e.sendAt ? "" : " hidden") + " /></div>" +
       '<div class="btns" style="margin-top:16px"><button class="btn p" id="eg">' + (isAdmin() ? "Approve" : "Send for approval") + '</button><button class="btn o" id="ev">Save as draft</button></div><div id="mm"></div>');
@@ -2377,7 +2398,18 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     m.onclick = function (x) { if (x.target.className === "x" && (!$m("#eo").value || ($m("#eo").value === (e ? e.body : "")) || confirm("Close without saving?"))) m.remove(); };   // a tap outside must not lose the text
     var tos = function () { var sc = list.filter(function (x) { return x.key === $m("#es").value; })[0]; $m("#et").innerHTML = sc ? sc.contacts.map(function (c) { return '<option value="' + esc(c.email) + '"' + (e && e.to === c.email ? " selected" : "") + ">" + esc((c.name ? c.name + " · " : "") + c.email) + "</option>"; }).join("") : ""; }; tos(); $m("#es").onchange = tos;
     [].forEach.call(m.querySelectorAll('[name="ew2"]'), function (x) { x.onchange = function () { $m("#ed2").hidden = m.querySelector('[name="ew2"]:checked').value !== "at"; }; });
-    $m("#ew").onclick = function () {
+    if ($m("#ecg")) $m("#ecg").onclick = function () {
+      var about = $m("#ex").value.trim(); if (about.length < 10) { err("First write what the email should say, in a sentence or two."); $m("#ex").focus(); return; }
+      err(""); var p = emPrompt(about); stCopyFallback(p); stCopy(p, this); window.open("https://gemini.google.com/app", "_blank", "noopener"); toast("Copied. Paste it in Gemini.");
+    };
+    if ($m("#eus")) $m("#eus").onclick = function () {
+      if (!$m("#es").value) { err("Choose the school first."); return; }
+      var sc = list.filter(function (x) { return x.key === $m("#es").value; })[0], c = sc.contacts.filter(function (x) { return x.email === $m("#et").value; })[0], d;
+      try { d = emParse($m("#erp").value, sc.name, c && c.name); } catch (x) { err(x.message); return; }
+      if ($m("#eo").value.trim() && !confirm("Replace the email below with this one?")) return;
+      err(""); $m("#ej").value = d.subject; $m("#eo").value = d.body; $m("#erp").value = ""; $m("#ej").scrollIntoView({ block: "center" }); toast("Please read it before you send it for approval");
+    };
+    if ($m("#ew")) $m("#ew").onclick = function () {
       var b = this; if (!$m("#es").value) { err("Choose the school first."); return; } if ($m("#eo").value.trim() && !confirm("Replace the email below with a new draft?")) return;
       b.disabled = true; b.textContent = "Writing…"; err("");
       api("emailDraft", { school: $m("#es").value, to: $m("#et").value, context: $m("#ex").value }).then(function (x) { if (!x.ok) throw new Error(x.message); $m("#ej").value = x.subject; $m("#eo").value = x.body; toast("Please read it before you send it for approval"); }).catch(function (x) { err(x.message); }).then(function () { b.disabled = false; b.textContent = "✨ Write again"; });
