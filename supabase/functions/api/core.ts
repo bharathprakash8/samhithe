@@ -67,7 +67,7 @@ function fileOut(r: any) {
 export function schoolRowOut(r: any) {
   return { key: String(r.key), name: String(r.name || ""), type: String(r.type || ""), city: String(r.city || ""), status: String(r.status || "Lead"),
     since: r.since ? ymdStr(r.since) : "", contacts: Array.isArray(r.contacts) ? r.contacts : [], followUp: r.follow_up ? ymdStr(r.follow_up) : "",
-    followNote: String(r.follow_up_note || ""), notes: String(r.notes || ""), folderId: String(r.folder_id || ""), folders: r.folders || {}, enquiryRow: Number(r.enquiry_row) || 0 };
+    followNote: String(r.follow_up_note || ""), notes: String(r.notes || ""), folderId: String(r.folder_id || ""), folders: r.folders || {}, enquiryRow: Number(r.enquiry_row) || 0, custom: r.custom || {} };
 }
 function workshopOut(r: any) {
   return { id: String(r.id), school: String(r.school_key || ""), date: r.date ? ymdStr(r.date) : "", title: String(r.title || ""), teachers: Number(r.teachers) || 0,

@@ -14,6 +14,7 @@ import * as AI from "./ai.ts";
 import * as O from "./outreach.ts";
 import * as P from "./push.ts";
 import * as VID from "./videos.ts";
+import * as C from "./custom.ts";
 import { GoogleNotConnected } from "../_shared/gapi.ts";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, GET, OPTIONS" };
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -318,14 +319,14 @@ async function schoolOut(ctx: Ctx, sc: any) {
     lastWorkshop: ws.map((w: any) => w.date).sort().pop() || "" };
   delete o.folders; return o;
 }
-async function schoolsList(_b: any, s: any) { const ctx = new Ctx(s), out = []; for (const sc of await ctx.schools()) out.push(await schoolOut(ctx, sc)); return { ok: true, schools: out, statuses: U.SCHOOL_STATUSES }; }
+async function schoolsList(_b: any, s: any) { const ctx = new Ctx(s), out = []; for (const sc of await ctx.schools()) out.push(await schoolOut(ctx, sc)); return { ok: true, schools: out, statuses: U.SCHOOL_STATUSES, custom: await C.forPages() }; }
 async function school(b: any, s: any) {
   const ctx = new Ctx(s), sc = (await ctx.schools()).filter((x: any) => x.key === String(b.key))[0];
   if (!sc) return { ok: false, message: "School not found." };
   const fam = await ctx.families(), n = U.norm(sc.name);
   const kids = (await ctx.clients()).filter((c: any) => c.school && U.norm(c.school) === n).map((c: any) => { const f = famGet(fam, c.key); return f ? { key: f.key, name: (f.children[0] || "") + " · " + (f.parents[0] || "") } : null; }).filter(Boolean);
   return { ok: true, school: await schoolOut(ctx, sc), workshops: (await ctx.workshops()).filter((w: any) => w.school === sc.key).sort((a: any, b2: any) => a.date < b2.date ? 1 : -1),
-    files: s.role === "admin" ? (await G.ownerFiles(ctx, "school:" + sc.key, sc, true).catch(() => null) ?? ownerFilesFromIndex(await ctx.files(), "school:" + sc.key, sc)) : [], children: kids, workshopStatuses: U.WORKSHOP_STATUSES };
+    files: s.role === "admin" ? (await G.ownerFiles(ctx, "school:" + sc.key, sc, true).catch(() => null) ?? ownerFilesFromIndex(await ctx.files(), "school:" + sc.key, sc)) : [], children: kids, workshopStatuses: U.WORKSHOP_STATUSES, custom: await C.forPages() };
 }
 async function saveSchool(b: any, s: any) {
   const name = String(b.name || "").trim().slice(0, 120); if (!name) return { ok: false, message: "Please enter the school’s name." };
@@ -339,11 +340,15 @@ async function saveSchool(b: any, s: any) {
   if (b.since != null) row.since = U.ymdOk(b.since) || null;
   if (b.followUp != null) row.follow_up = U.ymdOk(b.followUp) || null;
   if (b.followNote != null) row.follow_up_note = String(b.followNote).slice(0, 300);
+  const cv = await C.formValues(b, cur ? cur.custom : {}); if (cv && cv.message) return { ok: false, message: cv.message };
+  if (cv) row.custom = cv.out;
   const key = cur ? cur.key : U.uuid8();
   if (cur) await q(db.from("schools").update(row).eq("key", key));
   else await q(db.from("schools").insert({ ...row, key, enquiry_row: b.enquiryRow ? Number(b.enquiryRow) : null }));
   if (cur && cur.folderId && U.norm(cur.name) !== U.norm(name)) G.renameSchoolFolder(cur.folderId, name, key).catch(() => {});
   await audit(s.u, cur ? "update-school" : "add-school", name);
+  if (!cur) await C.fire([{ on: "added" }], key, s);
+  else await C.fire([...(cur.status !== row.status ? [{ on: "status", status: row.status }] : []), ...(cv && cv.changed.length ? [{ on: "field", fields: cv.changed }] : [])], key, s);
   return { ok: true, key };
 }
 async function schoolFromEnquiry(b: any, s: any) {
@@ -363,6 +368,7 @@ async function schoolFollow(b: any, s: any) {
   if (b.done) row.notes = (U.fmt(new Date(), { day: "numeric", month: "short", year: "numeric" }) + " – follow-up done" + (sc.followNote ? ": " + sc.followNote : "") + "\n" + sc.notes).slice(0, 2000);
   if (Object.keys(row).length) await q(db.from("schools").update(row).eq("key", sc.key));
   await audit(s.u, "school-follow-up", sc.name);
+  if (row.status && row.status !== sc.status) await C.fire([{ on: "status", status: row.status }], sc.key, s);
   return school({ key: sc.key }, s);
 }
 async function saveWorkshop(b: any, s: any) {
@@ -375,6 +381,7 @@ async function saveWorkshop(b: any, s: any) {
   await q(db.from("workshops").upsert({ id: cur ? cur.id : U.uuid8(), school_key: sc.key, date: U.ymdOk(b.date), title: String(b.title).slice(0, 120), teachers: String(Number(b.teachers) || 0),
     status: st, fee: Number(b.fee) || 0, paid: !!b.paid, notes: String(b.notes || "").slice(0, 1000) }));
   await audit(s.u, cur ? "update-workshop" : "add-workshop", sc.name + ": " + b.title);
+  if (!cur || cur.status !== st) await C.fire([{ on: "workshop", status: st }], sc.key, s);
   return school({ key: sc.key }, s);
 }
 
@@ -508,6 +515,7 @@ const API: Record<string, Api> = {
   toggleTask: { run: (b, s) => A.toggleTask(b, s, can), need: E("schools", "families", "pipeline") },
   myTasks: { run: (b, s) => A.myTasks(b, s, can), need: V("schools") }, saveSchool: { run: saveSchool, need: E("schools") },
   schoolFromEnquiry: { run: schoolFromEnquiry, need: E("schools") }, schoolFollow: { run: schoolFollow, need: E("schools") }, saveWorkshop: { run: saveWorkshop, need: E("schools", "talks") },
+  saveSchoolFields: { run: C.saveFields, need: E("schools") }, customGet: { run: C.customGet, admin: true }, customSave: { run: C.customSave, admin: true }, autoCheck: { run: C.autoCheck, admin: true },
   driveCheck: { run: G.driveCheck, admin: true }, trashDupes: { run: G.trashDupes, admin: true },
   mkt: { run: mkt, need: V("create", "gallery", "calendar", "ideas", "talks"), filter: mktFilter }, mktSetPost: { run: mktSetPost, need: E("calendar") },
   mktSaveSeed: { run: mktSaveSeed, need: E("ideas", "create") }, mktSaveSignup: { run: mktSaveSignup, need: E("talks") }, mktDeleteSignup: { run: mktDeleteSignup, need: E("talks") },
@@ -535,6 +543,7 @@ Deno.serve(async (req) => {
     if (a === "forgot") return json(await forgot(b));
     if (a === "reset") return json(await reset(b));
     if (a === "emailTick") return json(await O.emailTick(b));
+    if (a === "autoTick") return json(await C.autoTick(b));
     const s = await session(b.token);
     if (!s) return json({ ok: false, code: "AUTH", message: "Please sign in again." });
     const api = API[a]; if (!api) return json({ ok: false, message: "Unknown request." });
