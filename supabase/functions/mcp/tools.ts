@@ -5,6 +5,7 @@ import * as U from "../api/util.ts";
 import * as G from "../api/gwork.ts";
 import { GoogleNotConnected } from "../_shared/gapi.ts";
 import * as O from "../api/outreach.ts";
+import * as C from "../api/custom.ts";
 import type { Sess } from "./oauth.ts";
 
 type Tool = { name: string, title: string, description: string, inputSchema: any, write?: boolean, need?: [string, "view" | "edit"][], run: (a: any, s: Sess) => Promise<any> };
@@ -163,7 +164,8 @@ export const TOOLS: Tool[] = [
     description: "One school's record: contacts, status, notes, follow-up, workshops and linked client families.",
     inputSchema: obj({ key: str("School key from list_schools.") }, ["key"]),
     run: async (a, s) => {
-      const ctx = new Ctx(s), sc = await getSchool(ctx, a.key), o: any = { ...sc }; delete o.folders;
+      const ctx = new Ctx(s), sc = await getSchool(ctx, a.key), o: any = { ...sc }; delete o.folders; delete o.custom;
+      const extra: any = {}; for (const f of (await C.forPages()).fields) if (sc.custom[f.id] !== undefined) extra[f.label] = sc.custom[f.id]; if (Object.keys(extra).length) o.details = extra;
       const workshops = (await ctx.workshops()).filter((w: any) => w.school === sc.key);
       if (s.role !== "admin") return { school: o, workshops };
       const fam = await ctx.families(), n = U.norm(sc.name);
@@ -190,6 +192,7 @@ export const TOOLS: Tool[] = [
       const ctx = new Ctx(s), sc = await getSchool(ctx, a.key), row: any = { follow_up: dateOrBlank(a.date), follow_up_note: String(a.note || "").slice(0, 300) };
       if (a.status) { if (!U.SCHOOL_STATUSES.includes(a.status)) throw new UserError("Unknown status."); row.status = a.status; }
       await q(db.from("schools").update(row).eq("key", sc.key));
+      if (row.status && row.status !== sc.status) await C.fire([{ on: "status", status: row.status }], sc.key, { u: s.u });
       return { saved: true, key: sc.key, followUp: row.follow_up || "", note: row.follow_up_note, status: row.status || sc.status };
     },
   },

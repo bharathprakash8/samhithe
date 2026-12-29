@@ -3,9 +3,11 @@
 import { db, q, getSetting, setSetting, audit, Ctx, famGet } from "./core.ts";
 import * as U from "./util.ts";
 import { gmail, googleConnected } from "../_shared/gapi.ts";
+import { fire } from "./custom.ts";
 
 export const ACT_TYPES = ["call", "email", "whatsapp", "meeting", "task", "note", "visit"];
 export const OUTCOMES = ["Connected", "No answer", "Call back", "Interested", "Not interested"];
+const OWN = ["manual", "auto"];   // written by a person or by an automation: can be changed. Emails picked up by the system can't.
 const SYS = { u: "system", name: "system", role: "admin" };
 
 const actOut = (r: any) => ({
@@ -31,7 +33,7 @@ export async function activities(b: any, s: any, can: any) {
   return { ok: true, activities: rows.map(actOut), types: ACT_TYPES, outcomes: OUTCOMES, gmail: g.connected, canEdit: canOwner(can, s, ownerType, "edit") };
 }
 
-async function syncSchoolFollowUp(key: string, due: string, subject: string) {
+export async function syncSchoolFollowUp(key: string, due: string, subject: string) {
   const r = await q<any[]>(db.from("schools").select("follow_up").eq("key", key).limit(1)); if (!r.length) return;
   const cur = r[0].follow_up ? U.ymdStr(r[0].follow_up) : "";
   if (!cur || cur > due) await q(db.from("schools").update({ follow_up: due, follow_up_note: subject.slice(0, 300) }).eq("key", key));
@@ -51,7 +53,7 @@ export async function saveActivity(b: any, s: any, can: any) {
   if (b.id) {
     const cur = (await q<any[]>(db.from("activities").select("*").eq("id", String(b.id)).limit(1)))[0];
     if (!cur) return { ok: false, message: "That activity was not found." };
-    if (cur.source !== "manual") return { ok: false, message: "Automatic entries can't be edited." };
+    if (!OWN.includes(cur.source)) return { ok: false, message: "Automatic entries can't be edited." };
     if (cur.created_by !== s.u && s.role !== "admin") return { ok: false, message: "Only the person who logged this (or an admin) can edit it." };
     if (b.done != null) { row.done = !!b.done; row.done_at = b.done ? new Date().toISOString() : null; }
     await q(db.from("activities").update(row).eq("id", cur.id));
@@ -61,15 +63,16 @@ export async function saveActivity(b: any, s: any, can: any) {
     await q(db.from("activities").insert(row));
   }
   if (type === "task" && ownerType === "school" && !b.done) await syncSchoolFollowUp(key, due, subject || body);
+  const auto = b.id || ownerType !== "school" ? 0 : await fire([{ on: "activity", type, outcome }], key, s);
   await audit(s.u, b.id ? "activity-update" : "activity-add", ownerType + ":" + key + " " + type + " " + subject.slice(0, 60));
-  return activities({ ownerType, key }, s, can);
+  return { ...await activities({ ownerType, key }, s, can), auto };
 }
 
 export async function deleteActivity(b: any, s: any, can: any) {
   const cur = (await q<any[]>(db.from("activities").select("*").eq("id", String(b.id || "")).limit(1)))[0];
   if (!cur) return { ok: false, message: "That activity was not found." };
   if (!canOwner(can, s, cur.owner_type, "edit")) return { ok: false, message: "Your role can't change this." };
-  if (cur.source !== "manual") return { ok: false, message: "Automatic entries can't be deleted." };
+  if (!OWN.includes(cur.source)) return { ok: false, message: "Automatic entries can't be deleted." };
   if (cur.created_by !== s.u && s.role !== "admin") return { ok: false, message: "Only the person who logged this (or an admin) can delete it." };
   await q(db.from("activities").delete().eq("id", cur.id));
   await audit(s.u, "activity-delete", cur.owner_type + ":" + cur.owner_key + " " + cur.type);

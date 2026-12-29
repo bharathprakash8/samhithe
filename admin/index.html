@@ -331,6 +331,16 @@ mark{background:#FFE9A8;padding:0 2px;border-radius:3px}
 .item.tplb:hover{border-color:var(--clay)}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:999px;font-weight:600;font-size:14px;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.2)}
 @media(min-width:900px){.toast{bottom:30px}}
+/* customization */
+.req{color:var(--bad)}.cfg .wide,.cfv .wide{grid-column:1/-1}.cfm{display:flex;flex-wrap:wrap;gap:8px 16px;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--paper)}.cfm label{font-weight:400;font-size:15px;display:flex;gap:7px;align-items:center}.cfm input{width:18px;height:18px;accent-color:var(--clay)}
+.cfv{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px 20px}.cfv span{font-size:13.5px;color:var(--ink-2)}.cfv b{display:block;font-weight:600;overflow-wrap:anywhere}.cfv b>span{font-size:inherit;color:inherit}.cfv b>.muted{color:var(--ink-2)}
+.czp{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 12px}.czp+.czp{margin-top:8px}.czp .t{font-weight:600}.czp.off{background:transparent;border-style:dashed}.czp.off .t,.czp.off .czt,.czp.off .czfs{opacity:.5}
+.czar{display:inline-flex;gap:4px;flex:none}.czar button{width:32px;height:32px;border-radius:9px;border:1.5px solid var(--line);background:#fff;font-weight:700;color:var(--ink-2)}.czar button:hover{border-color:var(--ink)}.czar button:disabled{opacity:.3;cursor:default}
+.czt{border:1.5px solid var(--line);border-radius:10px;padding:7px 10px;background:var(--paper);font-weight:600;width:100%;max-width:340px}.czfs{margin:10px 0 0 6px;border-left:3px solid var(--clay-soft);padding-left:12px;display:grid;gap:7px;grid-template-columns:minmax(0,1fr)}.czfs select{border:1.5px solid var(--line);border-radius:9px;padding:6px 8px;background:var(--paper);font-size:14px;max-width:44%;min-width:0}@media(max-width:560px){.czfs{margin-left:0;padding-left:8px}.czfs .row{flex-wrap:wrap;gap:6px 10px}.czfs select{max-width:none;margin-left:78px;flex:1 1 60%}}
+.czr .t{font-weight:700;font-size:16.5px}.czrb{text-align:left}.czrd{display:grid;gap:3px;text-align:left}.czrd:hover{border-color:var(--clay)}
+.czsw{flex:none;width:48px;height:28px;border-radius:99px;background:#CFC4BA;padding:3px;transition:background .15s}.czsw i{display:block;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}.czsw.on{background:var(--leaf)}.czsw.on i{transform:translateX(20px)}
+.czc{display:flex;gap:8px;align-items:flex-start;background:var(--paper-2);border-radius:14px;padding:10px}.czc+.czc{margin-top:8px}.czin{display:grid;gap:8px;flex:1;min-width:0;grid-template-columns:minmax(0,1fr)}.czc .xbtn{flex:none}.czin select,.czin input,.czin textarea{border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff;font-size:16px;width:100%;min-width:0}.czl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.czl .n{width:78px}.czl select{width:auto}
+@media(max-width:899px){.app-sales .bnav a{font-size:11px}}
 /* blog */
 button.blst{text-align:left;font:inherit;cursor:pointer;width:100%}button.blst:hover{border-color:var(--clay)}
 .blit .t,.blit .s{white-space:normal}.blit .s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -437,9 +447,10 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
   function can(mod, lvl) { if (isAdmin()) return true; var p = (S.user && S.user.perms && S.user.perms[mod]) || "none"; return lvl === "edit" ? p === "edit" : p === "view" || p === "edit"; }
   var NAV_MOD = { today: "today", families: "families", family: "families", pipeline: "pipeline", bookings: "bookings", booking: "bookings", availability: "availability", search: "search",
     sales: "schools", schools: "schools", school: "schools", followups: "schools", emails: "schools", talks: "talks", enquiries: "enquiries", create: "create", gallery: "gallery", videos: "gallery", plan: "calendar", ideas: "ideas", blog: "blog" };
-  var ADMIN_ONLY = ["transcripts", "transcript", "tofile", "templates", "users", "drivecheck"];
+  var ADMIN_ONLY = ["customize", "transcripts", "transcript", "tofile", "templates", "users", "drivecheck"];
   function canSee(k) { if (ADMIN_ONLY.indexOf(k) >= 0) return isAdmin(); if (k === "more") return true; if (AN_NEED[k] != null) return can("analytics", "view") && (!AN_NEED[k] || can(AN_NEED[k], "view")); return NAV_MOD[k] ? can(NAV_MOD[k], "view") : true; }
   var ICON = {
+    customize: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>',
     analytics: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M10 20V4M16 20v-6M21 20H3"/></svg>',
     awebsite: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.8 5.7 3.8 9s-1.2 6.3-3.8 9c-2.6-2.7-3.8-5.7-3.8-9S9.4 5.7 12 3z"/></svg>',
     sales: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/></svg>',
@@ -574,7 +585,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     analytics: { name: "Analytics", sub: "See how everything is doing", home: "analytics", icon: "analytics" }
   };
   var APP_OF = { today: "practice", families: "practice", pipeline: "practice", bookings: "practice", transcripts: "practice", tofile: "practice", availability: "practice", templates: "practice", users: "practice", drivecheck: "practice", search: "practice", more: "practice",
-    sales: "sales", schools: "sales", followups: "sales", emails: "sales", talks: "sales", enquiries: "sales",
+    sales: "sales", schools: "sales", followups: "sales", emails: "sales", talks: "sales", enquiries: "sales", customize: "sales",
     create: "marketing", gallery: "marketing", videos: "marketing", plan: "marketing", ideas: "marketing", blog: "marketing",
     analytics: "analytics", asales: "analytics", amarketing: "analytics", awebsite: "analytics", ablog: "analytics", apractice: "analytics" };
   function appList() { return ["practice", "sales", "marketing", "analytics"].filter(function (a) { return navItemsAll(true, a).some(function (i) { return i[0] !== "more" && canSee(i[0]); }); }); }
@@ -590,7 +601,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     return all;
   }
   function navItemsAll(full, app) {
-    if (app === "sales") return [["sales", "Pipeline"], ["followups", "Follow-ups"], ["emails", "Emails"], ["talks", "Talks"], ["enquiries", "Enquiries"]];
+    if (app === "sales") return [["sales", "Pipeline"], ["followups", "Follow-ups"], ["emails", "Emails"], ["talks", "Talks"], ["enquiries", "Enquiries"], ["customize", full ? "Customization" : "Customize"]];
     if (app === "analytics") return [["analytics", "Overview"], ["asales", "Sales"], ["amarketing", "Marketing"], ["awebsite", "Website"], ["ablog", "Blog"], ["apractice", "Practice"]];
     if (app === "marketing") return [["create", "Create"], ["videos", "Videos"], ["gallery", "Ready to post"], ["plan", "Calendar"], ["ideas", "Ideas"], ["blog", "Blog"]];
     var items = [["today", "Today"], ["families", "Clients"]];
@@ -1811,12 +1822,12 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
       '<p class="t" style="margin-top:16px">Contacts</p>' + contacts.map(function (c, i) {
         return '<div class="grid-c" data-c="' + i + '"><input placeholder="Name" data-k="name" value="' + esc(c.name || "") + '" /><input placeholder="Role" data-k="role" value="' + esc(c.role || "") + '" /><input placeholder="Phone" data-k="phone" value="' + esc(c.phone || "") + '" /><input placeholder="Email" data-k="email" value="' + esc(c.email || "") + '" /></div>';
       }).join("") +
-      '<div class="field"><label for="s6">Notes</label><textarea id="s6" style="min-height:90px">' + esc(sc.notes || "") + '</textarea></div><div class="btns" style="margin-top:14px"><button class="btn p">Save</button></div></form><div id="mm"></div>');
+      '<div class="field"><label for="s6">Notes</label><textarea id="s6" style="min-height:90px">' + esc(sc.notes || "") + '</textarea></div>' + cfGroups(true).map(function (g) { return cfForm(g, sc, sc.custom || {}); }).join("") + '<div class="btns" style="margin-top:14px"><button class="btn p">Save</button></div></form><div id="mm"></div>');
     m.querySelector("#sf").onsubmit = function (ev) {
       ev.preventDefault(); var b = this.querySelector("button.p"); b.disabled = true;
       var cs = [].map.call(m.querySelectorAll("[data-c]"), function (row) { var o = {}; [].forEach.call(row.querySelectorAll("input"), function (i) { o[i.dataset.k] = i.value.trim(); }); return o; });
       var v = function (id) { return m.querySelector(id).value.trim(); };
-      api("saveSchool", { key: sc.key, name: v("#s1"), type: v("#s2"), city: v("#s3"), status: v("#s4"), since: v("#s5"), notes: v("#s6"), contacts: cs }).then(function (r) {
+      api("saveSchool", { key: sc.key, name: v("#s1"), type: v("#s2"), city: v("#s3"), status: v("#s4"), since: v("#s5"), notes: v("#s6"), contacts: cs, custom: cfAll().length ? cfRead(m) : undefined }).then(function (r) {
         if (!r.ok) throw new Error(r.message); m.remove(); S.crm = null; if (r.message) toast(r.message); else toast("Saved");
         if (location.hash === "#school/" + r.key) schoolView(r.key); else location.hash = "#school/" + r.key;
       }).catch(function (e) { b.disabled = false; m.querySelector("#mm").innerHTML = '<div class="err">' + esc(e.message) + "</div>"; });
@@ -1842,6 +1853,232 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
   }
   function confirmBtn(b) { if (b.dataset.sure) return true; b.dataset.sure = 1; b.textContent = "Tap again to confirm"; return false; }
 
+  /* ── Custom fields on schools (set up by an admin in Sales > Customization) ── */
+  var CF0 = { fields: [], layout: { card: [], blocks: ["stats", "follow", "activity", "workshops", "contacts", "documents", "children", "notes"].map(function (k) { return { id: k }; }) } };   // until the server answers with a layout
+  function cfAll() { return (S.cf && S.cf.fields) || []; }
+  function cfBy(id) { return cfAll().filter(function (f) { return f.id === id; })[0]; }
+  function cfText(f, v) {
+    if (v === undefined || v === null || v === "") return "";
+    return f.type === "money" ? "₹" + Number(v).toLocaleString("en-IN") : f.type === "number" ? Number(v).toLocaleString("en-IN") : f.type === "date" ? ymdLabel(v) : f.type === "yesno" ? (v ? "Yes" : "No") : Array.isArray(v) ? v.join(", ") : String(v);
+  }
+  function cfShow(f, v) {
+    var t = cfText(f, v); if (!t) return '<span class="muted">–</span>';
+    return f.type === "link" && /^https?:\/\//i.test(t) ? '<a href="' + esc(t) + '" target="_blank" rel="noopener">' + esc(t.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 60)) + "</a>" : f.type === "long" ? '<span style="white-space:pre-wrap">' + esc(t) + "</span>" : esc(t);
+  }
+  function cfInput(f, v) {
+    var id = "cf_" + f.id, a = ' id="' + id + '" data-cf="' + f.id + '" data-ct="' + f.type + '"', opt = function (l, cur) { return '<option value="">–</option>' + l.map(function (o) { return "<option" + (o === cur ? " selected" : "") + ">" + esc(o) + "</option>"; }).join(""); }, h;
+    v = v === undefined || v === null ? "" : v;
+    if (f.type === "long") h = "<textarea" + a + ' maxlength="4000" style="min-height:80px">' + esc(v) + "</textarea>";
+    else if (f.type === "yesno") h = "<select" + a + ">" + opt(["Yes", "No"], v === "" ? "" : v ? "Yes" : "No") + "</select>";
+    else if (f.type === "pick") h = "<select" + a + ">" + opt(v && f.options.indexOf(v) < 0 ? f.options.concat(v) : f.options, v) + "</select>";
+    else if (f.type === "multi") { var on = Array.isArray(v) ? v : []; h = '<div class="cfm"' + a + ' role="group" aria-label="' + esc(f.label) + '">' + f.options.concat(on.filter(function (x) { return f.options.indexOf(x) < 0; })).map(function (o) { return '<label><input type="checkbox" value="' + esc(o) + '"' + (on.indexOf(o) >= 0 ? " checked" : "") + " /> " + esc(o) + "</label>"; }).join("") + "</div>"; }
+    else h = "<input" + a + (f.type === "date" ? ' type="date"' : f.type === "number" || f.type === "money" ? ' inputmode="decimal"' : f.type === "link" ? ' type="url" placeholder="https://"' : ' maxlength="300"') + ' value="' + esc(v) + '" />';
+    return '<div class="field' + (f.type === "long" || f.type === "multi" ? " wide" : "") + '"><label' + (f.type === "multi" ? "" : ' for="' + id + '"') + ">" + esc(f.label) + (f.type === "money" ? " (₹)" : "") + (f.required ? ' <span class="req" title="Needed">*</span>' : "") + "</label>" + h + (f.help ? '<span class="small muted">' + esc(f.help) + "</span>" : "") + "</div>";
+  }
+  function cfRead(box) {
+    var o = {}; [].forEach.call(box.querySelectorAll("[data-cf]"), function (e) {
+      var t = e.dataset.ct; o[e.dataset.cf] = t === "multi" ? [].filter.call(e.querySelectorAll("input"), function (i) { return i.checked; }).map(function (i) { return i.value; }) : t === "yesno" ? e.value.toLowerCase() : e.value.trim();
+    }); return o;
+  }
+  function cfGroups(all) { return ((S.cf && S.cf.layout.blocks) || []).filter(function (b) { return b.fields && b.fields.length && (all || !b.hidden); }); }
+  function cfForm(g, sc, vals, title) {
+    return '<h3 class="sub3">' + esc(title || g.title) + '</h3><div class="grid two cfg">' + g.fields.map(cfBy).filter(Boolean).map(function (f) { return cfInput(f, vals[f.id]); }).join("") + "</div>";
+  }
+  function cfSection(g, vals, ed) {
+    return '<div class="row" style="align-items:flex-end"><h2 class="sec grow">' + esc(g.title) + "</h2>" + (ed ? '<button class="btn o sm" data-cfg="' + esc(g.id) + '" style="margin-bottom:10px">Edit</button>' : "") + '</div><div class="card cfv">' +
+      g.fields.map(cfBy).filter(Boolean).map(function (f) { return '<div class="' + (f.type === "long" ? "wide" : "") + '"><span>' + esc(f.label) + "</span><b>" + cfShow(f, vals[f.id]) + "</b></div>"; }).join("") + "</div>";
+  }
+  function cfModal(sc, g) {
+    var m = modal('<h2 style="font-size:22px">' + esc(g.title) + '</h2><p class="small muted">' + esc(sc.name) + '</p><form id="cff"><div class="grid two cfg">' + g.fields.map(cfBy).filter(Boolean).map(function (f) { return cfInput(f, (sc.custom || {})[f.id]); }).join("") + '</div><div class="btns" style="margin-top:16px"><button class="btn p">Save</button></div></form><div id="mm"></div>');
+    m.querySelector("#cff").onsubmit = function (ev) {
+      ev.preventDefault(); var b = this.querySelector("button.p"); b.disabled = true;
+      api("saveSchoolFields", { key: sc.key, custom: cfRead(m) }).then(function (r) { if (!r.ok) throw new Error(r.message); m.remove(); S.sch = null; S.crm = null; toast("Saved"); schoolView(sc.key); })
+        .catch(function (e) { b.disabled = false; m.querySelector("#mm").innerHTML = '<div class="err">' + esc(e.message) + "</div>"; });
+    };
+  }
+
+  /* ── Sales > Customization (admins only) ── */
+  var CZ_TYPES = [["text", "Short text"], ["long", "Long text"], ["number", "Number"], ["money", "Money (₹)"], ["date", "Date"], ["yesno", "Yes / No"], ["pick", "Pick one from a list"], ["multi", "Pick several from a list"], ["link", "Web link"]];
+  var CZ_PART = { stats: ["Status and totals", "Stage, workshops and money outstanding"], follow: ["Next follow-up", "The date and what it is about"], activity: ["Activity", "Calls, emails, visits, tasks and notes"], workshops: ["Workshops", ""], contacts: ["Contacts", ""], documents: ["Documents", "Only admins see this part"], children: ["Children from this school", "Shown only when there are some"], notes: ["Notes", ""] };
+  var CZ_IDEAS = [["School board", "pick", ["CBSE", "ICSE", "State", "IB / Cambridge", "Not applicable"]], ["Number of children", "number"], ["Has a counsellor", "yesno"], ["Decision-maker", "text"], ["Package", "pick", ["Starter", "Growth", "Comprehensive"]], ["Proposal value", "money"], ["Pilot start date", "date"], ["Franchise head office", "text"]];
+  var CZ_TABS = [["", "Custom fields"], ["layouts", "Layouts"], ["automations", "Automations"]];
+  function czCopy(o) { return JSON.parse(JSON.stringify(o)); }
+  function czType(t) { return CZ_TYPES.filter(function (x) { return x[0] === t; })[0][1]; }
+  function czLive() { return S.cz.fields.filter(function (f) { return !f.off; }); }
+  function czTake(r) { if (!r.ok) { if (r.code === "STALE") { S.cz = null; S.czL = null; customizeView(S.czTab); } throw new Error(r.message); } S.cz = r; S.sch = null; S.cf = { fields: r.fields.filter(function (f) { return !f.off; }), layout: r.layout }; return r; }
+  function czSave(part, value, more) { return api("customSave", Object.assign({ part: part, value: value, version: S.cz.version }, more || {})).then(czTake); }
+  function customizeView(tab) {
+    tab = CZ_TABS.some(function (t) { return t[0] === tab; }) ? tab : ""; S.czTab = tab;
+    var head = '<h1 class="h1">Customization</h1><p class="sub" style="margin-bottom:12px">Shape the Sales app to the way you work. Only admins can see this page.</p><div class="anseg" style="margin-bottom:16px">' + CZ_TABS.map(function (t) { return '<button data-cz="' + t[0] + '" class="' + (t[0] === tab ? "on" : "") + '" aria-pressed="' + (t[0] === tab) + '">' + t[1] + "</button>"; }).join("") + "</div>";
+    var draw = function () {
+      shell("customize", head + '<div id="czb"></div>');
+      [].forEach.call(root.querySelectorAll("[data-cz]"), function (b) { b.onclick = function () { location.hash = "#customize" + (b.dataset.cz ? "/" + b.dataset.cz : ""); }; });
+      if (tab === "layouts") czLayouts(); else if (tab === "automations") czAutos(); else czFields();
+    };
+    if (S.cz) return draw();
+    loading("customize"); api("customGet").then(czTake).then(draw).catch(function (e) { fail("customize", e); });
+  }
+
+  function czFields() {
+    var live = czLive(), off = S.cz.fields.filter(function (f) { return f.off; }), where = {}, have = live.map(function (f) { return f.label.toLowerCase(); }), ideas = CZ_IDEAS.filter(function (x) { return have.indexOf(x[0].toLowerCase()) < 0; });
+    S.cz.layout.blocks.forEach(function (b) { (b.fields || []).forEach(function (i) { where[i] = b.title; }); });
+    $("#czb").innerHTML = '<div class="row" style="flex-wrap:wrap;margin-bottom:12px"><p class="grow small muted">Extra details you want to keep for every school. They show on the school\'s page and in its Edit form.</p><button class="btn p sm" id="czn">+ Add field</button></div>' +
+      (live.length ? live.map(function (f) { return '<button class="item" data-f="' + f.id + '" style="width:100%;text-align:left"><div class="grow"><div class="t">' + esc(f.label) + '</div><div class="s">' + esc(czType(f.type)) + (f.options ? ": " + esc(f.options.join(", ")) : "") + " · in " + esc(where[f.id] || "Details") + "</div></div>" + (f.required ? '<span class="pill wait">Needed</span>' : "") + "</button>"; }).join("") : '<div class="anemp">No custom fields yet. Add your own, or start from a suggestion below.</div>') +
+      (ideas.length ? '<h3 class="sub3">Suggestions</h3><div class="chips stwrap">' + ideas.map(function (x) { return '<button class="chip" data-idea="' + CZ_IDEAS.indexOf(x) + '">+ ' + esc(x[0]) + "</button>"; }).join("") + "</div>" : "") +
+      (off.length ? '<details class="fold"><summary><span>Removed fields</span> <span class="pill n">' + off.length + '</span></summary><p class="small muted" style="margin:6px 2px 8px">What was filled in is kept. Bring a field back to see it again.</p>' + off.map(function (f) { return '<div class="item"><div class="grow"><div class="t">' + esc(f.label) + '</div><div class="s">' + esc(czType(f.type)) + '</div></div><button class="btn o sm" data-back="' + f.id + '">Bring back</button></div>'; }).join("") + "</details>" : "");
+    $("#czn").onclick = function () { czField(null); };
+    [].forEach.call(root.querySelectorAll("[data-f]"), function (b) { b.onclick = function () { czField(S.cz.fields.filter(function (f) { return f.id === b.dataset.f; })[0]); }; });
+    [].forEach.call(root.querySelectorAll("[data-idea]"), function (b) { b.onclick = function () { var x = CZ_IDEAS[+b.dataset.idea]; czField(null, { label: x[0], type: x[1], options: x[2] }); }; });
+    [].forEach.call(root.querySelectorAll("[data-back]"), function (b) { b.onclick = function () { b.disabled = true; czSave("fields", S.cz.fields.map(function (f) { return f.id === b.dataset.back ? Object.assign({}, f, { off: false }) : f; })).then(function () { toast("The field is back"); czFields(); }).catch(function (e) { b.disabled = false; toast(e.message); }); }; });
+  }
+  function czField(f, idea) {
+    var x = f || Object.assign({ label: "", type: "text", options: [], help: "", required: false }, idea || {}), gs = S.cz.layout.blocks.filter(function (b) { return b.fields; }), at = f ? (gs.filter(function (g) { return g.fields.indexOf(f.id) >= 0; })[0] || {}).id : (gs[0] || {}).id;
+    var m = modal('<h2 style="font-size:22px">' + (f ? "Edit field" : "Add a field") + '</h2><form id="czf"><div class="field"><label for="z1">Name</label><input id="z1" required maxlength="60" value="' + esc(x.label) + '" placeholder="e.g. School board" /></div>' +
+      '<div class="field"><label for="z2">Type</label><select id="z2"' + (f ? " disabled" : "") + ">" + CZ_TYPES.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === x.type ? " selected" : "") + ">" + t[1] + "</option>"; }).join("") + "</select>" + (f ? '<span class="small muted">The type can\'t change once a field is made.</span>' : "") + "</div>" +
+      '<div class="field" id="z3w"><label for="z3">Choices, one on each line</label><textarea id="z3" style="min-height:110px">' + esc((x.options || []).join("\n")) + "</textarea>" + (f ? '<span class="small muted">Schools keep a choice you take out until someone changes it.</span>' : "") + "</div>" +
+      (gs.length ? '<div class="field"><label for="z4">Section on the school page</label><select id="z4">' + gs.map(function (g) { return '<option value="' + g.id + '"' + (g.id === at ? " selected" : "") + ">" + esc(g.title) + "</option>"; }).join("") + "</select></div>" : "") +
+      '<div class="field"><label for="z5">Help text (optional)</label><input id="z5" maxlength="140" value="' + esc(x.help || "") + '" /></div>' +
+      '<label class="check"><input type="checkbox" id="z6"' + (x.required ? " checked" : "") + ' /><span>Must be filled in<br><span class="small muted">People can\'t save a school\'s Edit form without it. This also applies to schools already in the list.</span></span></label>' +
+      '<div class="btns" style="margin-top:16px"><button class="btn p">Save</button>' + (f ? '<button type="button" class="btn q" id="zd">Remove field</button>' : "") + '</div></form><div id="mm"></div>');
+    var $m = function (s) { return m.querySelector(s); }, opts = function () { $m("#z3w").hidden = ["pick", "multi"].indexOf($m("#z2").value) < 0; }; $m("#z2").onchange = opts; opts(); if (!f) $m("#z1").focus();
+    var send = function (n, msg) {
+      var list = f ? S.cz.fields.map(function (o) { return o.id === f.id ? n : o; }) : S.cz.fields.concat(n);
+      return czSave("fields", list, $m("#z4") && !n.off ? { place: $m("#z4").value === at && f ? null : { field: n.id, group: $m("#z4").value } } : {}).then(function () { m.remove(); toast(msg); czFields(); }).catch(function (e) { [].forEach.call(m.querySelectorAll(".btn"), function (b) { b.disabled = false; }); $m("#mm").innerHTML = '<div class="err">' + esc(e.message) + "</div>"; });
+    };
+    $m("#czf").onsubmit = function (ev) { ev.preventDefault(); $m("button.p").disabled = true;
+      send({ id: f ? f.id : "f_" + Math.random().toString(36).slice(2, 10).padEnd(8, "0"), label: $m("#z1").value, type: $m("#z2").value, options: $m("#z3").value.split("\n"), help: $m("#z5").value, required: $m("#z6").checked, off: false }, "Saved"); };
+    if (f) $m("#zd").onclick = function () { if (confirmBtn(this)) { this.disabled = true; send(Object.assign({}, f, { off: true }), "Field removed. What was filled in is kept."); } };
+  }
+
+  function czLayouts() {
+    if (!S.czL) S.czL = czCopy(S.cz.layout); var d = S.czL, dirty = JSON.stringify(d) !== JSON.stringify(S.cz.layout), fs = {}; S.czDirty = dirty; czLive().forEach(function (f) { fs[f.id] = f; });
+    var gs = d.blocks.filter(function (b) { return b.fields; }), arrows = function (k, i, n, name) { return '<span class="czar"><button data-' + k + '="' + i + ',-1" aria-label="Move ' + esc(name) + ' up"' + (i === 0 ? " disabled" : "") + '>↑</button><button data-' + k + '="' + i + ',1" aria-label="Move ' + esc(name) + ' down"' + (i === n - 1 ? " disabled" : "") + ">↓</button></span>"; };
+    $("#czb").innerHTML = '<h2 class="sec" style="margin-top:0">School page</h2><p class="small muted" style="margin-bottom:10px">Put the parts in the order you want, and hide what you don\'t need. This is the same for everyone. Fields in a hidden section stay in the Edit form.</p>' + d.blocks.map(function (b, i) {
+      var nm = b.fields ? b.title : CZ_PART[b.id][0];
+      return '<div class="czp' + (b.hidden ? " off" : "") + '"><div class="row">' + arrows("mv", i, d.blocks.length, nm) + '<div class="grow">' + (b.fields ? '<input class="czt" data-title="' + i + '" maxlength="60" aria-label="Section name" value="' + esc(b.title) + '" />' : '<div class="t">' + CZ_PART[b.id][0] + "</div>" + (CZ_PART[b.id][1] ? '<div class="small muted">' + CZ_PART[b.id][1] + "</div>" : "")) + '</div><button class="btn o sm" data-hide="' + i + '">' + (b.hidden ? "Show" : "Hide") + "</button></div>" +
+        (b.fields ? '<div class="czfs">' + (b.fields.length ? b.fields.map(function (id, j) { return '<div class="row">' + arrows("fv", i + "," + j, 0, fs[id].label).replace(/ disabled/g, "") + '<span class="grow">' + esc(fs[id].label) + "</span>" + (gs.length > 1 ? '<select data-to="' + i + "," + j + '" aria-label="Section for ' + esc(fs[id].label) + '">' + gs.map(function (g) { return '<option value="' + g.id + '"' + (g === b ? " selected" : "") + ">" + esc(g.title) + "</option>"; }).join("") + "</select>" : "") + "</div>"; }).join("") : '<p class="small muted">No fields here yet. ' + (gs.length > 1 ? 'An empty section isn\'t shown. <button class="linkbtn" data-gdel="' + i + '">Delete section</button>' : 'Add some under <a href="#customize">Custom fields</a>.') + "</p>") + "</div>" : "") + "</div>";
+    }).join("") + '<button class="btn o sm" id="czg" style="margin-top:10px">+ Add section</button>' +
+      '<h2 class="sec">Pipeline cards</h2><p class="small muted" style="margin-bottom:8px">Show up to 3 custom fields on each school\'s card in the Pipeline.</p>' + (czLive().length ? '<div class="chips stwrap">' + czLive().map(function (f) { var on = d.card.indexOf(f.id) >= 0; return '<button class="chip' + (on ? " on" : "") + '" aria-pressed="' + on + '" data-card="' + f.id + '">' + esc(f.label) + "</button>"; }).join("") + "</div>" : '<p class="empty">Add a custom field first.</p>') +
+      '<div class="savebar btns"><button class="btn p" id="czs"' + (dirty ? "" : " disabled") + ">Save layout</button>" + (dirty ? '<button class="btn q" id="czu">Undo changes</button>' : "") + "</div>";
+    var all = function (sel, fn) { [].forEach.call(root.querySelectorAll(sel), fn); }, swap = function (l, i, by) { var j = i + by; if (j < 0 || j >= l.length) return; var t = l[i]; l[i] = l[j]; l[j] = t; };
+    all("[data-mv]", function (b) { b.onclick = function () { var p = b.dataset.mv.split(",").map(Number); swap(d.blocks, p[0], p[1]); czLayouts(); }; });
+    all("[data-fv]", function (b) { b.onclick = function () { var p = b.dataset.fv.split(",").map(Number); swap(d.blocks[p[0]].fields, p[1], p[2]); czLayouts(); }; });
+    all("[data-hide]", function (b) { b.onclick = function () { var x = d.blocks[+b.dataset.hide]; x.hidden = !x.hidden; czLayouts(); }; });
+    all("[data-title]", function (i) { i.onchange = function () { d.blocks[+i.dataset.title].title = i.value.trim() || "Details"; czLayouts(); }; i.oninput = function () { $("#czs").disabled = false; S.czDirty = true; }; });
+    all("[data-to]", function (s) { s.onchange = function () { var p = s.dataset.to.split(",").map(Number), id = d.blocks[p[0]].fields.splice(p[1], 1)[0]; gs.filter(function (g) { return g.id === s.value; })[0].fields.push(id); czLayouts(); }; });
+    all("[data-gdel]", function (b) { b.onclick = function () { d.blocks.splice(+b.dataset.gdel, 1); czLayouts(); }; });
+    all("[data-card]", function (b) { b.onclick = function () { var i = d.card.indexOf(b.dataset.card); if (i >= 0) d.card.splice(i, 1); else if (d.card.length >= 3) { toast("You can show up to 3"); return; } else d.card.push(b.dataset.card); czLayouts(); }; });
+    $("#czg").onclick = function () { if (d.blocks.length >= 20) { toast("That's the most sections you can have"); return; } var last = d.blocks.lastIndexOf(gs[gs.length - 1]); d.blocks.splice(last + 1, 0, { id: "g_" + Math.random().toString(36).slice(2, 8), title: "New section", hidden: false, fields: [] }); czLayouts(); var i = root.querySelector('[data-title="' + (last + 1) + '"]'); if (i) { i.focus(); i.select(); } };
+    $("#czs").onclick = function () { var b = this; if (document.activeElement && document.activeElement.dataset.title) d.blocks[+document.activeElement.dataset.title].title = document.activeElement.value; b.disabled = true; czSave("layout", d).then(function () { S.czL = null; S.czDirty = false; toast("Layout saved"); if (S.czTab === "layouts") czLayouts(); }).catch(function (e) { b.disabled = false; toast(e.message); }); };
+    if ($("#czu")) $("#czu").onclick = function () { S.czL = null; czLayouts(); };
+  }
+
+  /* automations: when something happens → only if … → do these things */
+  var CZ_WHEN = [["status", "A school moves to a stage"], ["added", "A school is added"], ["activity", "A call, visit or other activity is logged"], ["workshop", "A workshop is added or its status changes"], ["field", "A custom field changes"], ["overdue", "A follow-up is overdue"], ["quiet", "Nobody has been in touch for a while"], ["date", "A date field is coming up or has passed"]];
+  var CZ_DO = [["task", "Create a task"], ["follow", "Set the follow-up date"], ["status", "Move to a stage"], ["email", "Prepare an email for approval"], ["tell", "Send a notification"], ["note", "Add a note"], ["field", "Fill in a custom field"]];
+  var CZ_ACTS = ["call", "whatsapp", "email", "meeting", "visit", "task", "note"], CZ_TIMED = ["overdue", "quiet", "date"];
+  var CZ_READY = [
+    { name: "Interested after a call", sub: "Creates a task to send the proposal and moves the school to In talks.", when: { on: "activity", type: "call", outcome: "Interested" }, only: [{ what: "status", is: "is", value: "Lead" }], then: [{ do: "status", status: "In talks" }, { do: "task", text: "Send the proposal to {school}", days: 1 }] },
+    { name: "Fix the meeting", sub: "When a school moves to In talks, creates a task to fix the meeting.", when: { on: "status", status: "In talks" }, only: [], then: [{ do: "task", text: "Fix a meeting date with {contact}", days: 2 }] },
+    { name: "Overdue follow-ups", sub: "Tells admins when a follow-up is 3 days late.", when: { on: "overdue", days: 3 }, only: [], then: [{ do: "tell", who: "admins", text: "{school}: the follow-up is late" }] },
+    { name: "Gone quiet", sub: "In talks, but nobody has been in touch for 14 days: sets a follow-up for today.", when: { on: "quiet", days: 14 }, only: [{ what: "status", is: "is", value: "In talks" }], then: [{ do: "follow", days: 0, text: "No contact for 2 weeks. Check in with {contact}" }] },
+    { name: "After a workshop", sub: "Creates a task for the report and prepares a thank-you email for approval.", when: { on: "workshop", status: "Held" }, only: [], then: [{ do: "task", text: "Send the workshop report to {school}", days: 3 }, { do: "email", subject: "Thank you from Samhithe", body: "Dear {contact},\n\nThank you for having us at {school}. It was a pleasure to spend time with your team.\n\nI will send you a short report in the next few days. If any questions have come up since, please do write to me.\n\nWarm regards,\nNidhi Rao\nChild Psychologist, Samhithe – Child and Family Wellness" }] }];
+  function czF(id) { var f = S.cz.fields.filter(function (x) { return x.id === id; })[0]; return f ? f.label : "a field"; }
+  function czDays(n, zero) { n = Number(n); return n === 0 ? zero : n + (Math.abs(n) === 1 ? " day" : " days"); }
+  function czWho(w) { return w === "admins" ? "the admins" : w === "doer" ? "the person who did it" : (S.cz.people.filter(function (p) { return "@" + p.u === w; })[0] || { name: String(w).slice(1) }).name; }
+  function czSay(r) {
+    var w = r.when, q = function (s) { return "<b>" + esc(s) + "</b>"; }, d = Number(w.days);
+    var when = w.on === "status" ? "a school moves to " + (w.status ? q(w.status) : "another stage") : w.on === "added" ? "a school is added" : w.on === "activity" ? (w.type ? "a " + q(ACT_NAME[w.type].replace(/^[A-Z](?=[a-z]+$)/, function (c) { return c.toLowerCase(); })) : "any activity") + " is logged" + (w.outcome ? " as " + q(w.outcome) : "") : w.on === "workshop" ? "a workshop is " + (w.status ? q(w.status) : "added or changed") : w.on === "field" ? q(czF(w.field)) + " changes" :
+      w.on === "overdue" ? "a follow-up is " + q(czDays(Math.max(d, 1))) + " late" : w.on === "quiet" ? "nobody has been in touch for " + q(czDays(d)) : d < 0 ? q(czDays(-d)) + " before " + q(czF(w.field)) : d === 0 ? "it is the day of " + q(czF(w.field)) : q(czDays(d)) + " after " + q(czF(w.field));
+    var only = r.only.map(function (c) { var n = c.what === "status" ? "stage" : c.what === "type" ? "type" : c.what === "city" ? "area" : czF(c.what); return esc(n) + " " + ({ is: "is", not: "is not", has: "contains", filled: "is filled in", empty: "is empty" })[c.is] + (c.value ? " " + q(c.value) : ""); });
+    var then = r.then.map(function (a) { return a.do === "task" ? "create the task " + q(a.text) + ", due " + (a.days ? "in " + czDays(a.days) : "the same day") : a.do === "follow" ? "set the follow-up for " + (a.days ? czDays(a.days) + " later" : "the same day") : a.do === "status" ? "move to " + q(a.status) : a.do === "note" ? "add a note" : a.do === "tell" ? "notify " + esc(czWho(a.who)) : a.do === "email" ? "prepare the email " + q(a.subject) + " for approval" : "set " + esc(czF(a.field)) + " to " + q(cfText(S.cz.fields.filter(function (f) { return f.id === a.field; })[0] || {}, a.value)); });
+    return "When " + when + (only.length ? ", only if " + only.join(" and ") : "") + ": " + then.join("; ") + ".";
+  }
+  function czTell() { return S.cz.people.some(function (p) { return p.phone; }) ? "" : "Nobody has turned on notifications yet, so these won't reach anyone. Each person can turn them on under Emails."; }
+  function czAutos() {
+    var l = S.cz.autos, have = l.map(function (a) { return a.name; }), ready = CZ_READY.filter(function (x) { return have.indexOf(x.name) < 0; });
+    $("#czb").innerHTML = '<div class="row" style="flex-wrap:wrap;margin-bottom:12px"><p class="grow small muted">Let the app do the routine steps. Emails are never sent by themselves: each one waits for an admin to approve it.</p><button class="btn p sm" id="czn">+ New automation</button></div>' +
+      (l.length ? l.map(function (a, i) { return '<div class="card czr"><div class="row"><button class="grow czrb" data-r="' + i + '"><span class="t">' + esc(a.name) + "</span></button>" + '<button class="czsw' + (a.on ? " on" : "") + '" role="switch" aria-checked="' + a.on + '" aria-label="' + esc(a.name) + '" data-sw="' + i + '"><i></i></button></div><p class="small" style="margin-top:4px">' + czSay(a) + '</p><button class="linkbtn small" data-r="' + i + '" style="margin-top:6px">Edit</button></div>'; }).join("") : '<div class="anemp">No automations yet. Start from a ready-made one below, or make your own.</div>') +
+      (ready.length ? '<h3 class="sub3">Ready-made</h3><div class="grid two">' + ready.map(function (x) { return '<button class="card czrd" data-ready="' + CZ_READY.indexOf(x) + '"><b>' + esc(x.name) + '</b><span class="small muted">' + esc(x.sub) + "</span></button>"; }).join("") + "</div>" : "") +
+      (S.cz.runs.length ? '<details class="fold"' + (S.czRuns ? " open" : "") + ' id="czrl"><summary><span>What ran lately</span></summary>' + S.cz.runs.map(function (r) { return '<div class="act"><div class="ai">' + (r.ok ? "⚙️" : "⚠️") + '</div><div class="grow"><div class="t">' + (r.key ? '<a href="#school/' + esc(r.key) + '">' + esc(r.school) + "</a>" : esc(r.school)) + '</div><div class="small">' + esc(r.result || "Didn't finish") + '</div><div class="small muted">' + esc(r.rule) + " · " + esc(dDate(r.at)) + ", " + esc(dTime(r.at)) + "</div></div></div>"; }).join("") + "</details>" : "") +
+      '<p class="annote">Automations that wait for a date run once a day at 9 am. What an automation does never starts another one. Changes made through a connected Claude count too.</p>';
+    $("#czn").onclick = function () { czRule(null); };
+    if ($("#czrl")) $("#czrl").ontoggle = function () { S.czRuns = this.open; };
+    [].forEach.call(root.querySelectorAll("[data-r]"), function (b) { b.onclick = function () { czRule(l[+b.dataset.r]); }; });
+    [].forEach.call(root.querySelectorAll("[data-ready]"), function (b) { b.onclick = function () { var x = czCopy(CZ_READY[+b.dataset.ready]); delete x.sub; x.on = true; czRule(x); }; });
+    [].forEach.call(root.querySelectorAll("[data-sw]"), function (b) { b.onclick = function () { var a = Object.assign({}, l[+b.dataset.sw]); a.on = !a.on; b.disabled = true; czRuleSave(a).then(function (done) { if (done) toast(a.on ? "Switched on" : "Switched off"); czAutos(); }).catch(function (e) { b.disabled = false; toast(e.message); }); }; });
+  }
+  /* A date-based rule can act on many schools at once, so say how many before it is switched on. */
+  function czRuleSave(r) {
+    var go = function () { return czSave("rule", r).then(function () { return true; }); };
+    if (!r.on || CZ_TIMED.indexOf(r.when.on) < 0) return go();
+    return api("autoCheck", { rule: r }).then(function (c) { if (!c.ok) throw new Error(c.message); if (!c.count) return go();
+      return confirm("Right now this fits " + c.count + (c.count === 1 ? " school" : " schools") + ": " + c.names.join(", ") + (c.count > c.names.length ? " and " + (c.count - c.names.length) + " more" : "") + ".\n\nIt will act on " + (c.count === 1 ? "it" : "them") + " at the next 9 am run" + (c.count > c.perDay ? ", up to " + c.perDay + " a day" : "") + ". Switch it on?") ? go() : false; });
+  }
+  function czRule(src) {
+    var d = czCopy(src || { name: "", on: true, when: { on: "status", status: "In talks" }, only: [], then: [{ do: "task", text: "", days: 2 }] }), live = czLive(), dates = live.filter(function (f) { return f.type === "date"; });
+    var m = modal('<h2 style="font-size:22px">' + (d.id ? "Edit automation" : "New automation") + '</h2><div class="field"><label for="yn">Name</label><input id="yn" maxlength="80" value="' + esc(d.name) + '" placeholder="e.g. Fix the meeting" /></div><div id="yb"></div><label class="check"><input type="checkbox" id="yo"' + (d.on ? " checked" : "") + ' /><span>Switched on</span></label><div class="btns" style="margin-top:14px"><button class="btn p" id="ys">Save</button>' + (d.id ? '<button class="btn q" id="yd">Delete</button>' : "") + '</div><div id="mm"></div>');
+    var sel = function (p, l, v, re, lab) { return '<select data-p="' + p + '"' + (re ? " data-re" : "") + ' aria-label="' + esc(lab || "") + '">' + l.map(function (o) { o = Array.isArray(o) ? o : [o, o]; return '<option value="' + esc(o[0]) + '"' + (String(v) === String(o[0]) ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>"; };
+    var num = function (p, v, lab) { return '<input data-p="' + p + '" type="number" min="0" max="365" inputmode="numeric" class="n" value="' + esc(v) + '" aria-label="' + esc(lab) + '" />'; }, inp = function (p, v, ph, max) { return '<input data-p="' + p + '" value="' + esc(v || "") + '" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '" maxlength="' + (max || 200) + '" />'; };
+    var fl = function (l) { return l.map(function (f) { return [f.id, f.label]; }); }, any = function (l, s) { return [["", s]].concat(l); };
+    var val = function (p, f, v) {
+      if (f.type === "yesno") return sel(p, any([["yes", "Yes"], ["no", "No"]], "Choose…"), v === true ? "yes" : v === false ? "no" : v, false, "Value"); if (f.type === "pick" || f.type === "multi") return sel(p, any(f.options, "Choose…"), Array.isArray(v) ? v[0] : v, false, "Value");
+      return '<input data-p="' + p + '"' + (f.type === "date" ? ' type="date"' : "") + ' value="' + esc(v === undefined ? "" : v) + '" aria-label="Value" placeholder="Value" maxlength="120" />'; };
+    function when() {
+      var w = d.when, h = sel("when.on", CZ_WHEN, w.on, true, "When");
+      if (w.on === "status") h += sel("when.status", any(S.cz.statuses, "Any stage"), w.status, false, "Stage");
+      if (w.on === "activity") h += sel("when.type", any(CZ_ACTS.map(function (t) { return [t, ACT_NAME[t]]; }), "Anything"), w.type, true, "What is logged") + (w.type === "call" || w.type === "meeting" ? sel("when.outcome", any(S.cz.outcomes, "Any outcome"), w.outcome, false, "Outcome") : "");
+      if (w.on === "workshop") h += sel("when.status", any(S.cz.workshopStatuses, "Any status"), w.status, false, "Workshop status");
+      if (w.on === "field") h += live.length ? sel("when.field", fl(live), w.field, false, "Field") : '<p class="small muted">Add a custom field first.</p>';
+      if (w.on === "overdue") h += '<span class="czl">' + num("when.days", w.days, "Days late") + " days late</span>";
+      if (w.on === "quiet") h += '<span class="czl">for ' + num("when.days", w.days, "Days") + ' days</span><p class="small muted">Counts calls, emails, WhatsApp messages, meetings and visits. A school with none is counted from the day it was added.</p>';
+      if (w.on === "date") h += dates.length ? '<span class="czl">' + num("when._n", w._n, "Days") + " days " + sel("when._s", [["-1", "before"], ["1", "after"]], w._s, false, "Before or after") + "</span>" + sel("when.field", fl(dates), w.field, false, "Date field") : '<p class="small muted">Add a custom field of the type Date first.</p>';
+      return h;
+    }
+    function cond(c, i) {
+      var f = live.filter(function (x) { return x.id === c.what; })[0], h = sel("only." + i + ".what", [["status", "Stage"], ["type", "Type of school"], ["city", "Area"]].concat(fl(live)), c.what, true, "Only if");
+      if (c.what === "status") h += sel("only." + i + ".is", [["is", "is"], ["not", "is not"]], c.is, false, "Compare") + sel("only." + i + ".value", S.cz.statuses, c.value, false, "Stage");
+      else if (!f) h += '<span class="czl">contains</span>' + inp("only." + i + ".value", c.value, c.what === "city" ? "e.g. Jayanagar" : "e.g. Preschool", 120);
+      else { h += sel("only." + i + ".is", [["filled", "is filled in"], ["empty", "is empty"]].concat(["pick", "multi", "yesno", "text", "number", "money"].indexOf(f.type) >= 0 ? [["is", "is"], ["not", "is not"]] : []), c.is, true, "Compare"); if (c.is === "is" || c.is === "not") h += val("only." + i + ".value", f, c.value); }
+      return '<div class="czc"><div class="grow czin">' + h + '</div><button class="xbtn" data-x="only,' + i + '" aria-label="Remove">×</button></div>';
+    }
+    function doing(a, i) {
+      var p = "then." + i + ".", h = sel(p + "do", CZ_DO.filter(function (x) { return x[0] !== "field" || live.length; }), a.do, true, "Do this");
+      if (a.do === "task") h += inp(p + "text", a.text, "What needs doing") + '<span class="czl">due in ' + num(p + "days", a.days, "Days") + " days</span>";
+      if (a.do === "follow") h += '<span class="czl">to ' + num(p + "days", a.days, "Days") + " days from then</span>" + inp(p + "text", a.text, "What it is about (optional)");
+      if (a.do === "status") h += sel(p + "status", S.cz.statuses, a.status, false, "Stage");
+      if (a.do === "note") h += inp(p + "text", a.text, "The note", 500);
+      if (a.do === "tell") h += sel(p + "who", [["admins", "All admins"], ["doer", "The person who did it"]].concat(S.cz.people.map(function (x) { return ["@" + x.u, x.name]; })), a.who, false, "Who") + inp(p + "text", a.text, "What it should say") + (czTell() ? '<p class="small" style="color:var(--warn)">' + czTell() + "</p>" : "");
+      if (a.do === "field") { var f = live.filter(function (x) { return x.id === a.field; })[0] || live[0]; h += sel(p + "field", fl(live), a.field, true, "Field") + val(p + "value", f, a.value); }
+      if (a.do === "email") h += inp(p + "subject", a.subject, "Subject") + '<textarea data-p="' + p + 'body" rows="8" maxlength="5000" aria-label="Email" placeholder="Dear {contact},">' + esc(a.body || "") + '</textarea><p class="small muted">Goes to the school\'s first contact with an email address. It waits under Emails until an admin approves it.</p>';
+      return '<div class="czc"><div class="grow czin">' + h + '</div><button class="xbtn" data-x="then,' + i + '" aria-label="Remove">×</button></div>';
+    }
+    function draw() {
+      var w = d.when; if (w.on === "date" && w._n === undefined) { w._n = Math.abs(Number(w.days) || 0); w._s = Number(w.days) > 0 ? "1" : "-1"; }
+      m.querySelector("#yb").innerHTML = '<h3 class="sub3">When</h3><div class="czc"><div class="grow czin">' + when() + '</div></div><h3 class="sub3">Only if</h3>' + (d.only.length ? d.only.map(cond).join('<p class="small muted" style="margin:4px 2px">and</p>') : '<p class="small muted">Every school. Add a condition to narrow it down.</p>') + (d.only.length < 5 ? '<button class="btn o sm" data-add="only" style="margin-top:8px">+ Condition</button>' : "") +
+        '<h3 class="sub3">Do this</h3>' + d.then.map(doing).join("") + (d.then.length < 6 ? '<button class="btn o sm" data-add="then" style="margin-top:8px">+ Step</button>' : "") + '<p class="small muted" style="margin-top:10px">Write {school} or {contact} and the real name is filled in.</p>';
+      [].forEach.call(m.querySelectorAll("[data-p]"), function (e) {
+        var set = function () { var p = e.dataset.p.split("."), o = d; p.slice(0, -1).forEach(function (k) { o = o[k]; }); o[p[p.length - 1]] = e.value; return p; };
+        if (e.tagName !== "SELECT") { e.oninput = set; return; }
+        e.onchange = function () { var p = set(), v = e.value, k = p[p.length - 1];
+          if (k === "on") d.when = v === "status" ? { on: v, status: "In talks" } : v === "activity" ? { on: v, type: "call", outcome: "" } : v === "workshop" ? { on: v, status: "Held" } : v === "field" ? { on: v, field: (live[0] || {}).id } : v === "date" ? { on: v, field: (dates[0] || {}).id, days: -7 } : v === "added" ? { on: v } : { on: v, days: v === "quiet" ? 14 : 3 };
+          if (k === "type") d.when.outcome = "";
+          if (k === "what") d.only[p[1]] = v === "status" ? { what: v, is: "is", value: "In talks" } : v === "type" || v === "city" ? { what: v, is: "has", value: "" } : { what: v, is: "filled", value: "" };
+          if (k === "do") d.then[p[1]] = v === "task" ? { do: v, text: "", days: 2 } : v === "follow" ? { do: v, text: "", days: 3 } : v === "status" ? { do: v, status: "In talks" } : v === "tell" ? { do: v, who: "admins", text: "" } : v === "field" ? { do: v, field: live[0].id, value: "" } : { do: v, text: "" };
+          if (k === "field" && p[0] === "then") d.then[p[1]].value = "";
+          if (e.dataset.re !== undefined) { draw(); var n = m.querySelector('[data-p="' + e.dataset.p + '"]'); if (n) n.focus(); } };
+      });
+      [].forEach.call(m.querySelectorAll("[data-x]"), function (b) { b.onclick = function () { var p = b.dataset.x.split(","); d[p[0]].splice(+p[1], 1); draw(); }; });
+      [].forEach.call(m.querySelectorAll("[data-add]"), function (b) { b.onclick = function () { if (b.dataset.add === "only") d.only.push({ what: "status", is: "is", value: "In talks" }); else d.then.push({ do: "task", text: "", days: 2 }); draw(); }; });
+    }
+    draw(); var err = function (e) { m.querySelector("#ys").disabled = false; m.querySelector("#mm").innerHTML = '<div class="err">' + esc(e.message) + "</div>"; };
+    m.querySelector("#ys").onclick = function () {
+      var b = this, r = czCopy(d); r.name = m.querySelector("#yn").value; r.on = m.querySelector("#yo").checked; if (r.when.on === "date") r.when.days = r.when._n === "" ? "" : Number(r.when._n) * Number(r.when._s);
+      b.disabled = true; m.querySelector("#mm").innerHTML = ""; czRuleSave(r).then(function (ok) { b.disabled = false; if (!ok) return; m.remove(); toast("Saved"); czAutos(); }).catch(err);
+    };
+    if (d.id) m.querySelector("#yd").onclick = function () { if (confirmBtn(this)) { this.disabled = true; czSave("ruleDelete", d.id).then(function () { m.remove(); toast("Deleted"); czAutos(); }).catch(err); } };
+  }
+
   /* ── Activity log (schools and clients) ── */
   var ACT_ICON = { call: "📞", email: "✉️", whatsapp: "💬", meeting: "🤝", task: "✅", note: "📝", visit: "🚶" };
   var ACT_NAME = { call: "Call", email: "Email", whatsapp: "WhatsApp", meeting: "Meeting", task: "Task", note: "Note", visit: "Visit" };
@@ -1862,7 +2099,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
       var aw = m.querySelector("#aw"), ad = m.querySelector("#ad"), ao = m.querySelector("#ao");
       api("saveActivity", { id: cur ? cur.id : "", ownerType: ownerType, key: key, type: type, subject: m.querySelector("#as").value, body: m.querySelector("#ab").value,
         outcome: ao ? ao.value : "", dueDate: ad ? ad.value : "", happenedAt: aw && aw.value ? new Date(aw.value).toISOString() : "" })
-        .then(function (r) { if (!r.ok) throw new Error(r.message); m.remove(); toast("Saved"); S.sch = null; if (type === "task" && ad && ad.value && ownerType === "school" && location.hash === "#school/" + key) { schoolView(key); return; } done(r); })
+        .then(function (r) { if (!r.ok) throw new Error(r.message); m.remove(); toast("Saved"); S.sch = null; if ((r.auto || (type === "task" && ad && ad.value)) && ownerType === "school" && location.hash === "#school/" + key) { schoolView(key); return; } done(r); })
         .catch(function (e) { b.disabled = false; toast(e.message); });
     };
   }
@@ -1880,7 +2117,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
         (r.canEdit ? '<div class="actbtns">' + r.types.map(function (t) { return '<button class="btn o sm" data-alog="' + t + '">' + ACT_ICON[t] + " " + ACT_NAME[t] + "</button>"; }).join("") + "</div>" : "") +
         (r.gmail ? "" : '<p class="small muted" style="margin:8px 0 0">Emails sent from the admin are logged automatically. ' + (isAdmin() ? "Connect Google (Users &amp; roles) to also log emails sent from Gmail." : "Emails sent from Gmail will be logged once Google is connected.") + "</p>") +
         (list.length ? '<div class="acts">' + list.map(function (a, i) {
-          var task = a.type === "task", over = task && !a.done && a.dueDate && a.dueDate < td, mine = a.source === "manual" && (a.by === me || isAdmin()) && r.canEdit;
+          var task = a.type === "task", over = task && !a.done && a.dueDate && a.dueDate < td, mine = (a.source === "manual" || a.source === "auto") && (a.by === me || isAdmin()) && r.canEdit;
           var long = a.body.length > 220;
           return '<div class="act' + (task && a.done ? " done" : "") + '"><div class="ai">' + (task && r.canEdit ? '<input type="checkbox" data-atask="' + esc(a.id) + '"' + (a.done ? " checked" : "") + ' aria-label="Mark task done" />' : ACT_ICON[a.type] || "•") + "</div>" +
             '<div class="grow"><div class="t">' + (task ? "" : '<span class="muted" style="font-weight:600">' + ACT_NAME[a.type] + (a.direction === "in" ? " in" : "") + " · </span>") + esc(a.subject || (a.body || "").slice(0, 60)) +
@@ -1888,7 +2125,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
             (a.body && a.subject ? '<div class="small actb' + (long ? " clip" : "") + '" data-ai="' + i + '">' + esc(a.body) + "</div>" + (long ? '<button class="linkbtn small" data-more="' + i + '">Show more</button>' : "") : "") +
             '<div class="small muted">' + (task ? (a.done ? "Done" : (over ? '<b style="color:var(--bad)">Overdue · due ' + esc(ymdLabel(a.dueDate)) + "</b>" : "Due " + esc(ymdLabel(a.dueDate)))) + " · " : "") +
             esc(a.by) + " · " + esc(dDate(a.at)) + ", " + esc(dTime(a.at)) +
-            (a.source === "gmail" ? ' · <span class="pill n">auto · Gmail</span>' : a.source === "admin" ? ' · <span class="pill n">sent from admin</span>' : "") + "</div></div>" +
+            (a.source === "gmail" ? ' · <span class="pill n">auto · Gmail</span>' : a.source === "admin" ? ' · <span class="pill n">sent from admin</span>' : a.source === "auto" ? ' · <span class="pill n">automation</span>' : "") + "</div></div>" +
             (mine ? '<div class="btns" style="flex:none"><button class="linkbtn small" data-aed="' + i + '">Edit</button><button class="linkbtn small" data-adel="' + i + '">Delete</button></div>' : "") + "</div>";
         }).join("") + "</div>" : '<p class="empty" style="margin-top:10px">Nothing logged yet.' + (r.canEdit ? " Use the buttons above after every call, visit or email." : "") + "</p>") + "</div>";
       box.innerHTML = html;
@@ -1924,35 +2161,38 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     loading("schools");
     api("school", { key: key }).then(function (r) {
       if (!r.ok) throw new Error(r.message);
-      var sc = r.school, td = today10();
+      var sc = r.school, td = today10(); S.cf = r.custom || CF0;
       function draw() {
         var html = '<a class="back" href="#sales">← Schools pipeline</a><div class="row" style="flex-wrap:wrap;align-items:flex-end"><div class="grow"><h1 class="h1">' + esc(sc.name) + '</h1><p class="sub" style="margin-bottom:6px">' +
           [sc.type, sc.city, sc.since ? "partner since " + ymdLabel(sc.since) : ""].filter(String).map(esc).join(" · ") + "</p></div>" +
-          '<div class="btns">' + (isAdmin() ? '<button class="btn o sm" id="up">Upload</button>' : "") + '' + (can("schools", "edit") ? '<button class="btn o sm" id="em">✉️ Write email</button>' : "") + '<button class="btn o sm" id="ed">Edit</button><button class="btn p sm" id="aw">+ Log workshop</button></div></div>' +
-          '<div class="grid three" style="margin-top:12px"><div class="card stat"><b>' + esc(sc.status) + '</b><span>Status</span></div><div class="card stat"><b>' + r.workshops.length + '</b><span>Workshops · ' + r.workshops.reduce(function (a, w) { return a + w.teachers; }, 0) + ' people reached</span></div>' +
-          '<div class="card stat"><b>₹' + sc.outstanding.toLocaleString("en-IN") + '</b><span>Outstanding of ₹' + sc.invoiced.toLocaleString("en-IN") + " invoiced</span></div></div>" +
-          '<div class="card" style="margin-top:12px"><div class="grid two"><div class="field" style="margin-top:0"><label for="sfu">Next follow-up</label><input type="date" id="sfu" value="' + esc(sc.followUp || "") + '" /></div>' +
+          '<div class="btns">' + (isAdmin() ? '<button class="btn o sm" id="up">Upload</button>' : "") + '' + (can("schools", "edit") ? '<button class="btn o sm" id="em">✉️ Write email</button>' : "") + '<button class="btn o sm" id="ed">Edit</button><button class="btn p sm" id="aw">+ Log workshop</button></div></div>', P = {};
+        P.stats = '<div class="grid three" style="margin-top:12px"><div class="card stat"><b>' + esc(sc.status) + '</b><span>Status</span></div><div class="card stat"><b>' + r.workshops.length + '</b><span>Workshops · ' + r.workshops.reduce(function (a, w) { return a + w.teachers; }, 0) + ' people reached</span></div>' +
+          '<div class="card stat"><b>₹' + sc.outstanding.toLocaleString("en-IN") + '</b><span>Outstanding of ₹' + sc.invoiced.toLocaleString("en-IN") + " invoiced</span></div></div>";
+        P.follow = '<div class="card" style="margin-top:12px"><div class="grid two"><div class="field" style="margin-top:0"><label for="sfu">Next follow-up</label><input type="date" id="sfu" value="' + esc(sc.followUp || "") + '" /></div>' +
           '<div class="field" style="margin-top:0"><label for="sfn">About</label><input id="sfn" value="' + esc(sc.followNote || "") + '" placeholder="e.g. send the November report" /></div></div>' +
-          '<div class="btns" style="margin-top:10px"><button class="btn p sm" id="sfs">Save follow-up</button>' + (sc.followUp ? '<button class="btn o sm" id="sfd">Done</button>' : "") + (sc.followUp && sc.followUp <= td ? '<span class="pill bad">' + (sc.followUp < td ? "Overdue" : "Due today") + "</span>" : "") + "</div></div>" +
-          '<div id="actcard"></div>' + '<h2 class="sec">Workshops</h2>' + (r.workshops.length ? r.workshops.map(function (w, i) {
+          '<div class="btns" style="margin-top:10px"><button class="btn p sm" id="sfs">Save follow-up</button>' + (sc.followUp ? '<button class="btn o sm" id="sfd">Done</button>' : "") + (sc.followUp && sc.followUp <= td ? '<span class="pill bad">' + (sc.followUp < td ? "Overdue" : "Due today") + "</span>" : "") + "</div></div>";
+        P.activity = '<div id="actcard"></div>';
+        P.workshops = '<h2 class="sec">Workshops</h2>' + (r.workshops.length ? r.workshops.map(function (w, i) {
             return '<button class="item" data-w="' + i + '" style="width:100%;text-align:left"><div class="when"><b>' + fmt(w.date + "T12:00:00+05:30", { day: "numeric" }) + "</b><small>" + fmt(w.date + "T12:00:00+05:30", { month: "short" }) + '</small></div><div class="grow"><div class="t">' + esc(w.title) + '</div><div class="s">' +
               (w.teachers ? w.teachers + " people · " : "") + (w.fee ? "₹" + w.fee.toLocaleString("en-IN") + (w.paid ? " paid" : " unpaid") : "no fee") + "</div></div>" + '<span class="pill ' + (w.status === "Report sent" ? "ok" : w.status === "Held" ? "wait" : w.status === "Cancelled" ? "x" : "n") + '">' + esc(w.status) + "</span></button>";
-          }).join("") : '<p class="empty">No workshops logged yet.</p>') +
-          '<h2 class="sec">Contacts</h2>' + (sc.contacts.length ? '<div class="card">' + sc.contacts.map(function (c) {
+          }).join("") : '<p class="empty">No workshops logged yet.</p>');
+        P.contacts = '<h2 class="sec">Contacts</h2>' + (sc.contacts.length ? '<div class="card">' + sc.contacts.map(function (c) {
             return '<div class="qa"><div class="t">' + esc(c.name) + (c.role ? ' <span class="muted" style="font-weight:400">· ' + esc(c.role) + "</span>" : "") + '</div><div class="small">' + (c.phone ? '<a href="tel:' + esc(c.phone) + '">' + esc(c.phone) + '</a> · <a href="https://wa.me/' + waNumber(c.phone) + '" target="_blank" rel="noopener">WhatsApp</a>' : "") + (c.email ? ' · <a href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a>" : "") + "</div></div>";
-          }).join("") + "</div>" : '<p class="empty">No contacts yet – use Edit.</p>') +
-          (isAdmin() ? '<h2 class="sec">Documents</h2>' + (sc.folderUrl ? '<p class="small" style="margin-bottom:8px"><a href="' + esc(sc.folderUrl) + '" target="_blank" rel="noopener">Open the school’s Drive folder</a></p>' : "") +
-            SCATS.map(function (c) { var n = r.files.filter(function (x) { return x.cat === c[0]; }); return n.length ? '<h3 class="sub3">' + esc(c[1]) + "</h3>" + n.map(function (x) { return fileRow(x); }).join("") : ""; }).join("") + (r.files.length ? "" : '<p class="empty">No documents yet.</p>') : "") +
-          (r.children.length ? '<h2 class="sec">Children from this school</h2>' + r.children.map(function (c) { return '<a class="item" href="#family/' + encodeURIComponent(c.key) + '"><div class="grow t">' + esc(c.name) + "</div></a>"; }).join("") : "") +
-          (sc.notes ? '<h2 class="sec">Notes</h2><div class="card tx">' + esc(sc.notes) + "</div>" : "");
+          }).join("") + "</div>" : '<p class="empty">No contacts yet – use Edit.</p>');
+        P.documents = (isAdmin() ? '<h2 class="sec">Documents</h2>' + (sc.folderUrl ? '<p class="small" style="margin-bottom:8px"><a href="' + esc(sc.folderUrl) + '" target="_blank" rel="noopener">Open the school’s Drive folder</a></p>' : "") +
+            SCATS.map(function (c) { var n = r.files.filter(function (x) { return x.cat === c[0]; }); return n.length ? '<h3 class="sub3">' + esc(c[1]) + "</h3>" + n.map(function (x) { return fileRow(x); }).join("") : ""; }).join("") + (r.files.length ? "" : '<p class="empty">No documents yet.</p>') : "");
+        P.children = (r.children.length ? '<h2 class="sec">Children from this school</h2>' + r.children.map(function (c) { return '<a class="item" href="#family/' + encodeURIComponent(c.key) + '"><div class="grow t">' + esc(c.name) + "</div></a>"; }).join("") : "");
+        P.notes = (sc.notes ? '<h2 class="sec">Notes</h2><div class="card tx">' + esc(sc.notes) + "</div>" : "");
+        S.cf.layout.blocks.forEach(function (b) { if (!b.hidden) html += b.fields ? (b.fields.length ? cfSection(b, sc.custom || {}, can("schools", "edit")) : "") : P[b.id]; });
         shell("schools", html);
+        [].forEach.call(root.querySelectorAll("[data-cfg]"), function (b) { b.onclick = function () { cfModal(sc, S.cf.layout.blocks.filter(function (g) { return g.id === b.dataset.cfg; })[0]); }; });
         $("#ed").onclick = function () { schoolForm(sc); };
         if ($("#em")) $("#em").onclick = function () { emLoad(true).then(function () { emailForm(null, sc.key); }).catch(function (e) { toast(e.message); }); };
         $("#aw").onclick = function () { workshopForm(sc.key, null, r.workshopStatuses, function (x) { r = x; sc = x.school; draw(); }); };
         [].forEach.call(root.querySelectorAll("[data-w]"), function (b) { b.onclick = function () { workshopForm(sc.key, r.workshops[+b.dataset.w], r.workshopStatuses, function (x) { r = x; sc = x.school; draw(); }); }; });
         if ($("#up")) $("#up").onclick = function () { uploadModal("school:" + sc.key, { school: true, name: sc.name, onDone: function () { schoolView(key); } }); };
         var fsave = function (extra) { return api("schoolFollow", Object.assign({ key: sc.key, followUp: $("#sfu").value, followNote: $("#sfn").value }, extra || {})).then(function (x) { if (!x.ok) throw new Error(x.message); r = x; sc = x.school; S.crm = null; draw(); toast("Saved"); }).catch(function (e) { toast(e.message); }); };
-        $("#sfs").onclick = function () { this.disabled = true; fsave(); };
+        if ($("#sfs")) $("#sfs").onclick = function () { this.disabled = true; fsave(); };
         if ($("#sfd")) $("#sfd").onclick = function () { this.disabled = true; fsave({ followUp: "", followNote: "", done: true }); };
         actRender("school", sc.key);
       }
@@ -2649,7 +2889,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
   }
   function schoolsLoad(force) {
     if (S.sch && !force) return Promise.resolve(S.sch);
-    return api("schools").then(function (r) { if (!r.ok) throw new Error(r.message); S.sch = r; return r; });
+    return api("schools").then(function (r) { if (!r.ok) throw new Error(r.message); S.sch = r; S.cf = r.custom || CF0; return r; });
   }
   function phoneOf(s) { var c = (s.contacts || []).filter(function (x) { return x.phone; })[0]; return c ? c : null; }
   function waMsg(s, c) { return "Hi " + (c && c.name ? (/^(mrs?|ms|miss|dr)\.?\s/i.test(c.name) ? c.name.split(/\s+/).slice(0, 2).join(" ") : first(c.name)) : "") + ", this is " + first(S.user.name) + " from Samhithe – Child and Family Wellness. "; }
@@ -2662,7 +2902,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     if (!S.sch) loading("sales");
     schoolsLoad().then(function (r) {
       var q = (S.sq || "").toLowerCase(), td = today10();
-      var list = r.schools.filter(function (s) { return !q || (s.name + " " + s.city + " " + s.type).toLowerCase().indexOf(q) >= 0; });
+      var list = r.schools.filter(function (s) { return !q || (s.name + " " + s.city + " " + s.type + " " + cfAll().map(function (f) { return cfText(f, (s.custom || {})[f.id]); }).join(" ")).toLowerCase().indexOf(q) >= 0; });
       var html = '<div class="row" style="flex-wrap:wrap"><div class="grow"><h1 class="h1">Schools pipeline</h1><p class="sub" style="margin-bottom:8px">Drag a school to the next column as things move.</p></div>' + (can("schools", "edit") ? '<button class="btn p sm" id="ns">+ Add school</button>' : "") + '</div>' +
         '<div id="emstrip"></div><div id="mytasks"></div>' +
         '<input class="search" id="q" placeholder="Search schools" value="' + esc(S.sq || "") + '" />' +
@@ -2672,6 +2912,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
           return '<section class="kcol' + (st === (S.stage || r.statuses[0]) ? " show" : "") + '" data-stage="' + esc(st) + '"><h2>' + esc(st) + ' <span class="pill n">' + cards.length + '</span></h2><p class="small muted" style="margin:-6px 4px 2px">' + esc(STAGE_NOTE[st] || "") + "</p>" + cards.map(function (s) {
             var due = s.followUp && s.followUp <= td;
             return '<div class="kcard" draggable="true" data-key="' + esc(s.key) + '"><a class="t" href="#school/' + esc(s.key) + '">' + esc(s.name) + '</a><span class="s">' + esc([s.type, s.city].filter(String).join(" · ")) + "</span>" +
+              ((S.cf && S.cf.layout.card) || []).map(cfBy).filter(Boolean).map(function (f) { var t = cfText(f, (s.custom || {})[f.id]); return t ? '<span class="s">' + esc(f.label) + ": <b>" + esc(t.slice(0, 80)) + "</b></span>" : ""; }).join("") +
               (s.followUp ? '<span class="pill ' + (due ? "bad" : "n") + '" style="margin-top:6px">' + (due ? "Follow up now" : "Follow up " + ymdLabel(s.followUp)) + "</span>" : "") +
               (s.followNote ? '<span class="s" style="margin-top:4px">' + esc(s.followNote) + "</span>" : "") +
               '<div class="kact">' + contactBtns(s) + "</div>" +
@@ -2686,7 +2927,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
       var moveTo = function (key, st) {
         var s = r.schools.filter(function (x) { return x.key === key; })[0]; if (!s || s.status === st) return;
         var was = s.status; s.status = st; salesBoardView();
-        api("schoolFollow", { key: key, status: st }).then(function (x) { if (!x.ok) throw new Error(x.message); toast(s.name + " → " + st); })
+        api("schoolFollow", { key: key, status: st }).then(function (x) { if (!x.ok) throw new Error(x.message); toast(s.name + " → " + st); if (x.school.status !== s.status || x.school.followUp !== s.followUp) { Object.assign(s, { status: x.school.status, followUp: x.school.followUp, followNote: x.school.followNote }); if (location.hash === "#sales") salesBoardView(); } })
           .catch(function (e) { s.status = was; salesBoardView(); toast(e.message); });
       };
       [].forEach.call(root.querySelectorAll("[data-move]"), function (sel) { sel.onchange = function () { if (sel.value) moveTo(sel.dataset.move, sel.value); }; });
@@ -3450,6 +3691,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
     if (p[0] === "connect") return connectView();
     if (p[0] === "sales" || p[0] === "schools") { S.sch = null; return salesBoardView(); }
     if (p[0] === "followups") { S.sch = null; return followupsView(); }
+    if (p[0] === "customize" && isAdmin()) { S.cz = null; S.czL = null; S.czDirty = false; return customizeView(p[1] || ""); }
     if (p[0] === "emails") return emailsView(id);
     if (p[0] === "talks") return talksView();
     if (p[0] === "create") return createView();
@@ -3476,6 +3718,7 @@ var BOOKING_API = "https://phmbipzohczgvhsyfdth.supabase.co/functions/v1/booking
   }
   window.addEventListener("hashchange", function (e) {
     if (S.blDirty) { if (!confirm("You have changes in this post that aren't saved. Leave without saving?")) { history.replaceState(null, "", e.oldURL); return; } S.blDirty = false; }
+    if (S.czDirty) { if (!confirm("You have layout changes that aren't saved. Leave without saving?")) { history.replaceState(null, "", e.oldURL); return; } S.czDirty = false; }
     route();
   });
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); S.bip = e; });

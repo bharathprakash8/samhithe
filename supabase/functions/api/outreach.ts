@@ -4,17 +4,18 @@ import * as U from "./util.ts";
 import { geminiGenerate } from "./google.ts";
 import { sendMail } from "../_shared/gapi.ts";
 import { admins, notify } from "./push.ts";
+import { fire } from "./custom.ts";
 
 const T = "school_emails", now = () => new Date().toISOString();
 const clean = (v: unknown, n: number) => String(v || "").replace(/\r/g, "").trim().slice(0, n);
-const first = (n: string) => { const p = String(n || "").trim().split(/\s+/); return /^(mrs?|ms|miss|dr|smt|sri|shri|prof)\.?$/i.test(p[0]) ? p.slice(0, 2).join(" ") : p[0] || ""; };
+export const first = (n: string) => { const p = String(n || "").trim().split(/\s+/); return /^(mrs?|ms|miss|dr|smt|sri|shri|prof)\.?$/i.test(p[0]) ? p.slice(0, 2).join(" ") : p[0] || ""; };
 const isAdmin = (s: any) => s.role === "admin";
 const timeIST = (d: string) => U.fmt(d, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 const out = (r: any, name = "") => ({ id: r.id, school: r.school_key, schoolName: name, to: r.to_email, toName: r.to_name, subject: r.subject, body: r.body, context: r.context, status: r.status, sendAt: U.iso(r.send_at),
   note: r.note, version: r.version, by: r.created_by, created: U.iso(r.created_at), updated: U.iso(r.updated_at), approvedBy: r.approved_by, sentAt: U.iso(r.sent_at), error: r.error });
 async function schoolOf(key: unknown) { return (await q<any[]>(db.from("schools").select("key,name,contacts").eq("key", String(key || "")).limit(1)))[0]; }
-const contactsOf = (sc: any) => (Array.isArray(sc.contacts) ? sc.contacts : []).filter((c: any) => c && U.emailOk(String(c.email || "").trim())).map((c: any) => ({ name: String(c.name || "").trim(), role: String(c.role || ""), email: String(c.email).trim().toLowerCase() }));
+export const contactsOf = (sc: any) => (Array.isArray(sc.contacts) ? sc.contacts : []).filter((c: any) => c && U.emailOk(String(c.email || "").trim())).map((c: any) => ({ name: String(c.name || "").trim(), role: String(c.role || ""), email: String(c.email).trim().toLowerCase() }));
 const getOne = async (id: unknown) => /^[0-9a-f-]{36}$/.test(String(id)) ? (await q<any[]>(db.from(T).select("*").eq("id", String(id)).limit(1)))[0] : null;
 
 export async function emails(b: any, s: any) {
@@ -122,6 +123,7 @@ async function sendOne(e: any) {
   await q(db.from(T).update({ status: "sent", sent_at: now(), updated_at: now(), gmail_id: id }).eq("id", e.id));
   // Same id as the Gmail check uses, so the email shows once in the school's activity.
   await db.from("activities").upsert({ owner_type: "school", owner_key: e.school_key, type: "email", subject: e.subject, body: e.body.slice(0, 4000), direction: "out", source: "admin", created_by: e.created_by, email_message_id: (id || e.id) + ":" + e.school_key }, { onConflict: "email_message_id" });
+  await fire([{ on: "activity", type: "email", outcome: "" }], e.school_key, { u: e.created_by });
   await audit("system", "email-sent", e.school_key + ": " + e.subject.slice(0, 80));
   await notify([e.created_by], { title: "Email sent", body: name + ": " + e.subject, url, tag }); return true;
 }
